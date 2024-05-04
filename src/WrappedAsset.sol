@@ -17,6 +17,7 @@ contract WrappedAsset is Initializable, AccessControlDefaultAdminRulesUpgradeabl
     error CannotMintFromOtherAccounts();
     error CannotBurnOtherAccounts();
     error OperationNotWaiting();
+    error MintLimitReached();
 
     uint256 internal constant EPOCH_DURATION = 1 days;
     uint256 internal constant QUEUE_EXPIRATION = 3 days;
@@ -58,28 +59,30 @@ contract WrappedAsset is Initializable, AccessControlDefaultAdminRulesUpgradeabl
         __ERC20_init(name_, symbol_);
     }
 
-    function mint(uint256 amount) external onlyRole(MINTER_ROLE) {
-        _mintAsset(msg.sender, amount);
+    function mint(uint256 amount, uint256 expiration, bytes memory controlSig)
+        external
+        onlyRole(MINTER_ROLE)
+        returns (uint256)
+    {
+        bytes32 messageHash = _validateHash(MINT_TYPEHASH, msg.sender, amount, expiration);
+
+        return _mint(messageHash, msg.sender, amount, controlSig);
     }
 
     function mint(address minter, uint256 amount, uint256 expiration, bytes memory minterSig, bytes memory controlSig)
         external
+        returns (uint256)
     {
-        if (expiration < block.timestamp) revert SignatureExpired();
-        if (amount == 0) revert ZeroAmount();
+        bytes32 messageHash = _validateHash(MINT_TYPEHASH, msg.sender, amount, expiration);
 
-        bytes32 messageHash = hashSig(MINT_TYPEHASH, minter, amount, expiration);
-
-        address signer = _validateSignature(messageHash, MINTER_ROLE, minterSig);
-        if (signer != minter) {
+        address signerMint = _validateSignature(messageHash, MINTER_ROLE, minterSig);
+        if (signerMint != minter) {
             revert CannotMintFromOtherAccounts();
         }
 
-        _validateSignature(messageHash, CONTROLLER_ROLE, controlSig);
-
         nonces[minter]++;
 
-        _mintAsset(minter, amount);
+        return _mint(messageHash, minter, amount, controlSig);
     }
 
     function burn(uint256 amount) external onlyRole(BURNER_ROLE) {
@@ -104,9 +107,8 @@ contract WrappedAsset is Initializable, AccessControlDefaultAdminRulesUpgradeabl
 
     function executeQueue(address minter, uint256 amount, uint256 timestamp) external onlyRole(EXECUTOR_ROLE) {
         bytes32 id = hashQueue(minter, amount, timestamp);
-        OperationState state = mintQueue[id];
 
-        if (state != OperationState.Waiting) {
+        if (mintQueue[id] != OperationState.Waiting) {
             revert OperationNotWaiting();
         }
 
@@ -132,35 +134,65 @@ contract WrappedAsset is Initializable, AccessControlDefaultAdminRulesUpgradeabl
         return keccak256(abi.encode(minter, amount, timestamp));
     }
 
-    function _mintAsset(address minter, uint256 amount) internal {
-        Epoch memory epoch = lastEpoch[minter];
-
-        uint256 timeDiff = block.timestamp - epoch.startTimestamp;
-        if (timeDiff % EPOCH_DURATION != 0) {
-            // Create new epoch
-            lastEpoch[minter].index = epoch.index + 1;
-            lastEpoch[minter].startTimestamp = uint48(block.timestamp);
-            lastEpoch[minter].totalMinted = uint192(amount);
-
-            _mint(minter, amount);
-        } else {
-            uint256 newAmount = epoch.totalMinted + amount;
-            uint256 underLimit = mintLimit[minter] - newAmount;
-
-            _mint(minter, underLimit);
-
-            if (underLimit != newAmount) {
-                bytes32 queueId = hashQueue(minter, amount, block.timestamp);
-                mintQueue[queueId] = OperationState.Waiting;
-            }
-        }
-    }
-
     function _validateSignature(bytes32 messageHash, bytes32 role, bytes memory signature)
         internal
         returns (address signer)
     {
         signer = messageHash.recover(signature);
         _checkRole(role, signer);
+    }
+
+    function _validateHash(bytes32 typehash, address minter, uint256 amount, uint256 expiration)
+        internal
+        returns (bytes32)
+    {
+        if (expiration < block.timestamp) revert SignatureExpired();
+        if (amount == 0) revert ZeroAmount();
+
+        return hashSig(typehash, minter, amount, expiration);
+    }
+
+    function _calculateMintLimit(address account, uint256 amount) internal returns (uint256) {
+        Epoch memory epoch = lastEpoch[account];
+        uint256 limitAmt = mintLimit[account];
+
+        if (amount > limitAmt) revert MintLimitReached();
+
+        if ((block.timestamp - epoch.startTimestamp) % EPOCH_DURATION != 0) {
+            // Create new epoch
+            lastEpoch[account].index = epoch.index + 1;
+            lastEpoch[account].startTimestamp = uint48(block.timestamp);
+            lastEpoch[account].totalMinted = uint192(amount);
+
+            return amount;
+        } else {
+            if (amount + epoch.totalMinted < limitAmt) {
+                return limitAmt - epoch.totalMinted;
+            } else {
+                return amount;
+            }
+        }
+    }
+
+    function _mint(bytes32 messageHash, address minter, uint256 amount, bytes memory controlSig)
+        internal
+        returns (uint256)
+    {
+        address signerCtl = _validateSignature(messageHash, CONTROLLER_ROLE, controlSig);
+
+        nonces[signerCtl]++;
+
+        uint256 minterAmt = _calculateMintLimit(minter, amount);
+        uint256 ctlAmt = _calculateMintLimit(signerCtl, amount);
+
+        // Mint the lowest amount of both.
+        uint256 mintedAmt = minterAmt < ctlAmt ? minterAmt : ctlAmt;
+        _mint(minter, mintedAmt);
+
+        // Queue the remaining amount
+        bytes32 queueId = hashQueue(minter, amount - mintedAmt, block.timestamp);
+        mintQueue[queueId] = OperationState.Waiting;
+
+        return mintedAmt;
     }
 }
