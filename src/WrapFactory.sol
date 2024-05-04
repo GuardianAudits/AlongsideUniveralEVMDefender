@@ -9,7 +9,7 @@ contract WrapFactory is Ownable2Step {
     UpgradeableBeacon public immutable beacon;
 
     constructor(address implementation, address multisig) Ownable(multisig) {
-        beacon = new UpgradeableBeacon(implementation, msg.sender);
+        beacon = new UpgradeableBeacon(implementation, multisig);
     }
 
     function deployBeaconProxy(string memory name, string memory symbol, bytes32 _salt)
