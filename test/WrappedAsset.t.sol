@@ -6,16 +6,16 @@ import {TestsBase} from "./TestsBase.sol";
 import {WrappedAsset} from "src/WrappedAsset.sol";
 
 contract WrappedAssetTest is TestsBase {
-    address public MINTER;
-    uint256 public MINTER_KEY;
+//     address public MINTER;
+//     uint256 public MINTER_KEY;
 
-    address public BURNER;
-    uint256 public BURNER_KEY;
+//     address public BURNER;
+//     uint256 public BURNER_KEY;
 
-    address public USER;
-    uint256 public USER_KEY;
+//     address public USER;
+//     uint256 public USER_KEY;
 
-    WrappedAsset public asset;
+//     WrappedAsset public asset;
 
     // function setUp() public override {
     //     super.setUp();

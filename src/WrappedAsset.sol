@@ -12,6 +12,8 @@ contract WrappedAsset is Initializable, AccessControlDefaultAdminRulesUpgradeabl
     using MessageHashUtils for bytes32;
     using ECDSA for bytes32;
 
+    event TokensBurnt(address indexed burner, uint256 amount);
+
     error SignatureExpired();
     error ZeroAmount();
     error CannotMintFromOtherAccounts();
@@ -103,6 +105,8 @@ contract WrappedAsset is Initializable, AccessControlDefaultAdminRulesUpgradeabl
         nonces[burner]++;
 
         _burn(burner, amount);
+
+        emit TokensBurnt(burner, amount);
     }
 
     function executeQueue(address minter, uint256 amount, uint256 timestamp) external onlyRole(EXECUTOR_ROLE) {
