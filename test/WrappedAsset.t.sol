@@ -6,32 +6,106 @@ import {TestsBase} from "./TestsBase.sol";
 import {WrappedAsset} from "src/WrappedAsset.sol";
 
 contract WrappedAssetTest is TestsBase {
-//     address public MINTER;
-//     uint256 public MINTER_KEY;
+    address public WITNESS;
+    uint256 public WITNESS_KEY;
 
-//     address public BURNER;
-//     uint256 public BURNER_KEY;
+    address public MINTER;
+    uint256 public MINTER_KEY;
 
-//     address public USER;
-//     uint256 public USER_KEY;
+    address public BURNER;
+    uint256 public BURNER_KEY;
 
-//     WrappedAsset public asset;
+    address public USER;
+    uint256 public USER_KEY;
 
-    // function setUp() public override {
-    //     super.setUp();
+    WrappedAsset public asset;
 
-    //     asset = WrappedAsset(_deployNewAsset("Test Wrapped Asset", "TWA"));
+    function setUp() public override {
+        super.setUp();
 
-    //     (MINTER, MINTER_KEY) = makeAddrAndKey("MINTER");
-    //     (BURNER, BURNER_KEY) = makeAddrAndKey("BURNER");
-    //     (USER, USER_KEY) = makeAddrAndKey("USER");
+        asset = WrappedAsset(_deployNewAsset("Test Wrapped Asset", "TWA"));
 
-    //     vm.startPrank(MULTISIG);
-    //     asset.grantRole(asset.MINTER_ROLE(), MINTER);
-    //     asset.grantRole(asset.BURNER_ROLE(), BURNER);
+        (WITNESS, WITNESS_KEY) = makeAddrAndKey("WITNESS");
+        (MINTER, MINTER_KEY) = makeAddrAndKey("MINTER");
+        (BURNER, BURNER_KEY) = makeAddrAndKey("BURNER");
+        (USER, USER_KEY) = makeAddrAndKey("USER");
 
-    //     vm.stopPrank();
-    // }
+        vm.startPrank(MULTISIG);
+
+        asset.grantRole(asset.WITNESS_ROLE(), WITNESS);
+        asset.grantRole(asset.MINTER_ROLE(), MINTER);
+        asset.grantRole(asset.BURNER_ROLE(), BURNER);
+
+        vm.stopPrank();
+    }
+
+    function test_fuzz_mint_signature(uint256 amount)
+        public
+        returns (bytes memory minterSig, bytes memory witnessSig)
+    {
+        amount = bound(amount, 1, type(uint256).max);
+
+        vm.startPrank(MULTISIG);
+        asset.setMintLimit(MINTER, amount);
+        asset.setMintLimit(WITNESS, amount);
+        vm.stopPrank();
+
+        uint256 expiration = block.timestamp + 10 days;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            operation: WrappedAsset.OperationType.Mint,
+            account: MINTER,
+            amount: amount,
+            expiration: expiration,
+            nonce: asset.nonces(MINTER)
+        });
+
+        bytes32 digest = asset.hashOperation(op);
+        minterSig = _sign(MINTER_KEY, digest);
+        witnessSig = _sign(WITNESS_KEY, digest);
+
+        uint256 balBefore = asset.balanceOf(MINTER);
+
+        asset.mint(MINTER, amount, expiration, minterSig, witnessSig);
+
+        uint256 balAfter = asset.balanceOf(MINTER);
+
+        assertEq(balBefore, balAfter - amount, "Balance mimsmatch");
+    }
+
+    function test_fuzz_burn_signature(uint256 amount) public returns (bytes memory burnerSig) {
+        amount = bound(amount, 1, type(uint256).max);
+
+        test_fuzz_mint_signature(amount);
+        vm.prank(MINTER);
+        asset.transfer(BURNER, amount);
+
+        uint256 expiration = block.timestamp + 10 days;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            operation: WrappedAsset.OperationType.Burn,
+            account: BURNER,
+            amount: amount,
+            expiration: expiration,
+            nonce: asset.nonces(BURNER)
+        });
+
+        bytes32 digest = asset.hashOperation(op);
+        burnerSig = _sign(BURNER_KEY, digest);
+
+        uint256 balBefore = asset.balanceOf(BURNER);
+
+        asset.burn(BURNER, amount, expiration, burnerSig);
+
+        uint256 balAfter = asset.balanceOf(BURNER);
+
+        assertEq(balAfter, balBefore - amount, "Balance mimsmatch");
+    }
+
+    function _sign(uint256 key, bytes32 digest) internal pure returns (bytes memory) {
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(key, digest);
+        return abi.encodePacked(r, s, v);
+    }
 
     // function test_fuzz_mint_direct(uint256 amount) public {
     //     amount = bound(amount, 1, type(uint256).max);
