@@ -38,7 +38,7 @@ contract WrappedAsset is
     bytes32 public constant EXECUTOR_ROLE = keccak256("EXECUTOR_ROLE");
 
     bytes32 public constant OPERATION_TYPEHASH =
-        keccak256("Operation(OperationType operation,address account,uint256 amount,uint256 expiration)");
+        keccak256("Operation(OperationType operation,address account,uint256 amount,uint256 expiration,uint256 nonce)");
 
     enum OperationState {
         Unset,
@@ -158,11 +158,13 @@ contract WrappedAsset is
         _mint(minter, amount);
     }
 
+    function setMintLimit(address minter, uint256 amount) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        mintLimit[minter] = amount;
+    }
+
     function hashOperation(Operation memory op) public view returns (bytes32) {
         return _hashTypedDataV4(
-            keccak256(
-                abi.encodePacked(OPERATION_TYPEHASH, op.operation, op.account, op.amount, op.expiration, op.nonce)
-            )
+            keccak256(abi.encode(OPERATION_TYPEHASH, op.operation, op.account, op.amount, op.expiration, op.nonce))
         );
     }
 
@@ -189,8 +191,6 @@ contract WrappedAsset is
     function _calculateMintLimit(address account, uint256 amount) internal returns (uint256) {
         Epoch memory epoch = lastEpoch[account];
         uint256 limitAmt = mintLimit[account];
-
-        if (amount > limitAmt) revert MintLimitReached();
 
         if ((block.timestamp - epoch.startTimestamp) % EPOCH_DURATION != 0) {
             // Create new epoch
