@@ -6,14 +6,14 @@ import {WrappedAsset} from "src/WrappedAsset.sol";
 import {WrapFactory} from "src/WrapFactory.sol";
 
 contract MockFullDeploymentScript is Script {
+    address multisig = address(0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266);
+    address witness = address(0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266);
     address minter = address(0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266);
     address burner = address(0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266);
 
     function setUp() public {}
 
     function run() public {
-        address multisig = address(0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266);
-
         vm.startBroadcast(msg.sender);
 
         WrappedAsset implementation = new WrappedAsset();
@@ -47,7 +47,9 @@ contract MockFullDeploymentScript is Script {
         );
         wrappedAsset.grantRole(wrappedAsset.MINTER_ROLE(), minter);
         wrappedAsset.grantRole(wrappedAsset.BURNER_ROLE(), burner);
-        // wrappedAsset.mint(100, 123978123872312, bytes("asdklfjldksf"));
+        wrappedAsset.grantRole(wrappedAsset.WITNESS_ROLE(), witness);
+        wrappedAsset.setMintLimit(minter, 100e18);
+        wrappedAsset.setMintLimit(witness, 100e18);
         return address(wrappedAsset);
     }
 }
