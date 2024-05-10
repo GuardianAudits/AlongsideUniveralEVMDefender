@@ -4,6 +4,8 @@ out/
 
 # Ignores development broadcast logs
 !/broadcast
+/broadcast/*/10/
+/broadcast/*/8543/
 /broadcast/*/9001/
 /broadcast/*/9002/
 /broadcast/*/31337/
