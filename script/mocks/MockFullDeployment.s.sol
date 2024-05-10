@@ -6,12 +6,15 @@ import {WrappedAsset} from "src/WrappedAsset.sol";
 import {WrapFactory} from "src/WrapFactory.sol";
 
 contract MockFullDeploymentScript is Script {
+    address minter = address(0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266);
+    address burner = address(0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266);
+
     function setUp() public {}
 
     function run() public {
         address multisig = address(0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266);
 
-        vm.startBroadcast();
+        vm.startBroadcast(msg.sender);
 
         WrappedAsset implementation = new WrappedAsset();
         WrapFactory factory = new WrapFactory(
@@ -30,6 +33,7 @@ contract MockFullDeploymentScript is Script {
         console2.log("Upgradeable Beacon: ", beacon);
         console2.log("Wrapped SOL: ", wrappedSOL);
         console2.log("Wrapped DOGE: ", wrappedDOGE);
+        vm.stopBroadcast();
     }
 
     function deployToken(
@@ -38,7 +42,12 @@ contract MockFullDeploymentScript is Script {
         string memory symbol
     ) public returns (address) {
         bytes32 salt = keccak256(abi.encodePacked(name, symbol));
-        address wrappedAsset = factory.deployBeaconProxy(name, symbol, salt);
-        return wrappedAsset;
+        WrappedAsset wrappedAsset = WrappedAsset(
+            factory.deployBeaconProxy(name, symbol, salt)
+        );
+        wrappedAsset.grantRole(wrappedAsset.MINTER_ROLE(), minter);
+        wrappedAsset.grantRole(wrappedAsset.BURNER_ROLE(), burner);
+        // wrappedAsset.mint(100, 123978123872312, bytes("asdklfjldksf"));
+        return address(wrappedAsset);
     }
 }
