@@ -38,7 +38,7 @@ contract WrappedAsset is
 
     bytes32 public constant OPERATION_TYPEHASH =
         keccak256(
-            "Operation(OperationType operation,address account,uint256 amount,uint256 expiration,uint256 nonce)"
+            "Operation(uint8 operation,address account,uint256 amount,uint256 expiration,uint256 nonce)"
         );
 
     enum OperationState {
