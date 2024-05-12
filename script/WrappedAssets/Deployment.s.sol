@@ -3,8 +3,8 @@ pragma solidity ^0.8.13;
 
 import {Script, console2} from "forge-std/Script.sol";
 
-import {WrappedAsset} from "src/WrappedAsset.sol";
-import {WrapFactory} from "src/WrapFactory.sol";
+import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
+import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
 
 contract DeploymentScript is Script {
     function setUp() public {}

@@ -3,8 +3,8 @@ pragma solidity ^0.8.20;
 
 import {Test} from "forge-std/Test.sol";
 
-import {WrapFactory} from "src/WrapFactory.sol";
-import {WrappedAsset} from "src/WrappedAsset.sol";
+import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
+import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
 
 contract TestsBase is Test {
     address public immutable MULTISIG = makeAddr("MULTISIG");

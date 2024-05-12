@@ -2,8 +2,8 @@
 pragma solidity ^0.8.13;
 
 import {Script, console2} from "forge-std/Script.sol";
-import {WrappedAsset} from "src/WrappedAsset.sol";
-import {WrapFactory} from "src/WrapFactory.sol";
+import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
+import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
 
 contract MockFullDeploymentScript is Script {
     address minter = address(0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266);
@@ -17,18 +17,11 @@ contract MockFullDeploymentScript is Script {
         vm.startBroadcast(msg.sender);
 
         WrappedAsset implementation = new WrappedAsset();
-        WrapFactory factory = new WrapFactory(
-            address(implementation),
-            multisig
-        );
+        WrapFactory factory = new WrapFactory(address(implementation), multisig);
 
         address beacon = address(factory.beacon());
         address wrappedSOL = deployToken(factory, "Solana (Universal)", "uSOL");
-        address wrappedDOGE = deployToken(
-            factory,
-            "Dogecoin (Universal)",
-            "uDOGE"
-        );
+        address wrappedDOGE = deployToken(factory, "Dogecoin (Universal)", "uDOGE");
         console2.log("Wrap Factory: ", address(factory));
         console2.log("Upgradeable Beacon: ", beacon);
         console2.log("Wrapped SOL: ", wrappedSOL);
@@ -36,15 +29,9 @@ contract MockFullDeploymentScript is Script {
         vm.stopBroadcast();
     }
 
-    function deployToken(
-        WrapFactory factory,
-        string memory name,
-        string memory symbol
-    ) public returns (address) {
+    function deployToken(WrapFactory factory, string memory name, string memory symbol) public returns (address) {
         bytes32 salt = keccak256(abi.encodePacked(name, symbol));
-        WrappedAsset wrappedAsset = WrappedAsset(
-            factory.deployBeaconProxy(name, symbol, salt)
-        );
+        WrappedAsset wrappedAsset = WrappedAsset(factory.deployBeaconProxy(name, symbol, salt));
         wrappedAsset.grantRole(wrappedAsset.MINTER_ROLE(), minter);
         wrappedAsset.grantRole(wrappedAsset.BURNER_ROLE(), burner);
         // wrappedAsset.mint(100, 123978123872312, bytes("asdklfjldksf"));

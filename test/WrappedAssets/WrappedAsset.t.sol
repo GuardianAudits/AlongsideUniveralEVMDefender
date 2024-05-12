@@ -3,7 +3,7 @@ pragma solidity ^0.8.20;
 
 import {TestsBase} from "./TestsBase.sol";
 
-import {WrappedAsset} from "src/WrappedAsset.sol";
+import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
 
 contract WrappedAssetTest is TestsBase {
     address public WITNESS;
