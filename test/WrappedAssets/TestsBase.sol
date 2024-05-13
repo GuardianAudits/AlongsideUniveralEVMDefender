@@ -21,9 +21,7 @@ contract TestsBase is Test {
     }
 
     function _deployNewAsset(string memory name, string memory symbol) internal returns (address) {
-        bytes32 salt = keccak256(abi.encodePacked(name, symbol));
-
         vm.prank(MULTISIG);
-        return factory.deployBeaconProxy(name, symbol, salt);
+        return factory.deployBeaconProxy(name, symbol);
     }
 }

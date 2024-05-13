@@ -1,25 +1,22 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.13;
+pragma solidity ^0.8.0;
 
-import {Script, console2} from "forge-std/Script.sol";
+import "script/BaseScript.sol";
 
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
 import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
 
-contract DeploymentScript is Script {
-    function setUp() public {}
-
-    function run() public {
-        address multisig = vm.envAddress("MULTISIG_ADDRESS");
-
-        vm.startBroadcast();
+contract DeployFactoryScript is BaseScript {
+    function run(address multisig) public returns (address factoryAddr, address beacon) {
+        vm.startBroadcast(deployerKey);
 
         WrappedAsset implementation = new WrappedAsset();
         WrapFactory factory = new WrapFactory(address(implementation), multisig);
 
         vm.stopBroadcast();
 
-        address beacon = address(factory.beacon());
+        factoryAddr = address(factory);
+        beacon = address(factory.beacon());
 
         console2.log("Wrap Factory: ", address(factory));
         console2.log("Upgradeable Beacon: ", beacon);
