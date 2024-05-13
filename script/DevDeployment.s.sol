@@ -75,6 +75,10 @@ contract DevDeploymentScript is BaseScript {
         require(newFactory == address(factory), "Factory address mimsmatch");
         require(newBeacon == beacon, "Beacon address mimsmatch");
 
+        if (address(permit2).code.length == 0) {
+            permit2Deployer.run();
+        }
+
         (address newReactor, address newQuoter) = aggregatorDeployer.run(address(permit2), multisig);
         require(newReactor == address(reactor), "Reactor address mimsmatch");
         require(newQuoter == address(quoter), "Quoter address mimsmatch");
