@@ -2,19 +2,14 @@
 pragma solidity ^0.8.20;
 
 import {Initializable} from "openzeppelin-contracts-upgradeable/proxy/utils/Initializable.sol";
-import {ERC20Upgradeable} from "openzeppelin-contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol";
+import {ERC20PermitUpgradeable} from
+    "openzeppelin-contracts-upgradeable/token/ERC20/extensions/ERC20PermitUpgradeable.sol";
 import {AccessControlDefaultAdminRulesUpgradeable} from
     "openzeppelin-contracts-upgradeable/access/extensions/AccessControlDefaultAdminRulesUpgradeable.sol";
-import {EIP712Upgradeable} from "openzeppelin-contracts-upgradeable/utils/cryptography/EIP712Upgradeable.sol";
 import {MessageHashUtils} from "openzeppelin-contracts/utils/cryptography/MessageHashUtils.sol";
 import {ECDSA} from "openzeppelin-contracts/utils/cryptography/ECDSA.sol";
 
-contract WrappedAsset is
-    Initializable,
-    AccessControlDefaultAdminRulesUpgradeable,
-    ERC20Upgradeable,
-    EIP712Upgradeable
-{
+contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDefaultAdminRulesUpgradeable {
     using MessageHashUtils for bytes32;
     using ECDSA for bytes32;
 
@@ -69,7 +64,7 @@ contract WrappedAsset is
     mapping(address => Epoch) public lastEpoch;
     mapping(bytes32 => OperationState) public mintQueue;
     mapping(address => uint256) public mintLimit;
-    mapping(address => uint256) public nonces;
+    mapping(address => uint256) public merchantNonces;
 
     constructor() {
         _disableInitializers();
@@ -78,7 +73,7 @@ contract WrappedAsset is
     function initialize(string memory name_, string memory symbol_, address owner_) external initializer {
         __AccessControlDefaultAdminRules_init(ADMIN_TRANSFER_DELAY, owner_);
         __ERC20_init(name_, symbol_);
-        __EIP712_init(name_, "v1.0");
+        __ERC20Permit_init(name_);
     }
 
     function mint(uint256 amount, uint256 expiration, bytes memory attestationSig)
@@ -86,13 +81,13 @@ contract WrappedAsset is
         onlyRole(MINTER_ROLE)
         returns (uint256)
     {
-        Operation memory op = Operation(OperationType.Mint, msg.sender, amount, expiration, nonces[msg.sender]);
+        Operation memory op = Operation(OperationType.Mint, msg.sender, amount, expiration, merchantNonces[msg.sender]);
         bytes32 digest = _validateAndHash(op);
 
         address witness = _validateSignature(digest, WITNESS_ROLE, attestationSig);
 
         unchecked {
-            nonces[msg.sender]++;
+            merchantNonces[msg.sender]++;
         }
 
         return _mint(msg.sender, witness, amount);
@@ -105,7 +100,7 @@ contract WrappedAsset is
         bytes memory minterSig,
         bytes memory attestationSig
     ) external returns (uint256) {
-        Operation memory op = Operation(OperationType.Mint, minter, amount, expiration, nonces[msg.sender]);
+        Operation memory op = Operation(OperationType.Mint, minter, amount, expiration, merchantNonces[msg.sender]);
         bytes32 digest = _validateAndHash(op);
 
         address witness = _validateSignature(digest, WITNESS_ROLE, attestationSig);
@@ -115,7 +110,7 @@ contract WrappedAsset is
         }
 
         unchecked {
-            nonces[minter]++;
+            merchantNonces[minter]++;
         }
 
         return _mint(minter, witness, amount);
@@ -128,7 +123,7 @@ contract WrappedAsset is
     }
 
     function burn(address burner, uint256 amount, uint256 expiration, bytes memory signature) external {
-        Operation memory op = Operation(OperationType.Burn, burner, amount, expiration, nonces[msg.sender]);
+        Operation memory op = Operation(OperationType.Burn, burner, amount, expiration, merchantNonces[msg.sender]);
         bytes32 digest = _validateAndHash(op);
 
         address signer = _validateSignature(digest, BURNER_ROLE, signature);
@@ -136,7 +131,7 @@ contract WrappedAsset is
             revert CannotBurnOtherAccounts();
         }
 
-        nonces[burner]++;
+        merchantNonces[burner]++;
 
         _burn(burner, amount);
 
