@@ -23,6 +23,9 @@ uint256 constant DEV_BURNER_KEY = 0x9dd50d6a9feb95b0a95f2ae96079e3b243645b7e5d4b
 address constant DEV_WITNESS = 0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2;
 uint256 constant DEV_WITNESS_KEY = 0x0ea3845d5b208dea774e161c6abab0e7de4c2a124f320e630d9ec5447cc52e21;
 
+address constant USDC_OPT = 0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85;
+address constant USDC_BASE = 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913;
+
 contract AssetsHelper is Script {
     Asset[] public assets;
     address public factory;

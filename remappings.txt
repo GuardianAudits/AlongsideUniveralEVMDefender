@@ -14,3 +14,4 @@ permit2/=lib/UniswapX/lib/permit2/
 solmate/=lib/UniswapX/lib/solmate/
 src/=src/
 script/=script/
+test/=test/

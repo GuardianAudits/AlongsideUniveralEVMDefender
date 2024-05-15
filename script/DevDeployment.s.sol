@@ -4,7 +4,7 @@ pragma solidity >=0.8.0;
 import "script/BaseScript.sol";
 
 import {Script, console2} from "forge-std/Script.sol";
-import {DEV_MINTER, DEV_BURNER, DEV_WITNESS, AssetsHelper, Asset} from "script/Config.sol";
+import {DEV_MINTER, DEV_BURNER, DEV_WITNESS, USDC_BASE, USDC_OPT, AssetsHelper, Asset} from "script/Config.sol";
 
 import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
@@ -15,6 +15,8 @@ import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
 import {DeployWrappedAssetsScript} from "./WrappedAssets/DeployWrappedAssets.s.sol";
 import {DeployAggregatorScript} from "./Aggregator/DeployAggregator.s.sol";
 import {DeployPermit2Script} from "./Aggregator/DeployPermit2.s.sol";
+
+import {ERC20Mock} from "test/WrappedAssets/mocks/ERC20Mock.sol";
 
 contract DevDeploymentScript is BaseScript {
     uint256 public immutable baseFork;
@@ -64,13 +66,13 @@ contract DevDeploymentScript is BaseScript {
     function run() public {
         _validateDeployer();
 
-        console2.log("- Deploying Base Chain -");
-        _deployChain(baseFork);
         console2.log("- Deploying Optimism Chain -");
-        _deployChain(optFork);
+        _deployChain(optFork, USDC_OPT);
+        console2.log("- Deploying Base Chain -");
+        _deployChain(baseFork, USDC_BASE);
     }
 
-    function _deployChain(uint256 chain) internal {
+    function _deployChain(uint256 chain, address usdc) internal {
         vm.selectFork(chain);
 
         (address newFactory, address newBeacon, Asset[] memory memAssets) = wrappedAssetsDeployer.run(multisig);
@@ -98,6 +100,10 @@ contract DevDeploymentScript is BaseScript {
             wrappedAsset.setMintLimit(DEV_MINTER, 100_000 ether);
             wrappedAsset.setMintLimit(DEV_WITNESS, 200_000 ether);
             vm.stopBroadcast();
+        }
+
+        if (address(usdc).code.length == 0) {
+            permit2Deployer.run();
         }
     }
 
