@@ -4,7 +4,7 @@ pragma solidity >=0.8.0;
 import "script/BaseScript.sol";
 
 import {Script, console2} from "forge-std/Script.sol";
-import {DEV_MINTER, DEV_BURNER, AssetsHelper, Asset} from "script/Config.sol";
+import {DEV_MINTER, DEV_BURNER, DEV_WITNESS, AssetsHelper, Asset} from "script/Config.sol";
 
 import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
@@ -30,9 +30,11 @@ contract DevDeploymentScript is BaseScript {
     OrderQuoter public immutable quoter;
     IPermit2 public immutable permit2;
 
-    DeployWrappedAssetsScript public wrappedAssetsDeployer;
-    DeployPermit2Script public permit2Deployer;
-    DeployAggregatorScript public aggregatorDeployer;
+    DeployWrappedAssetsScript private wrappedAssetsDeployer;
+    DeployPermit2Script private permit2Deployer;
+    DeployAggregatorScript private aggregatorDeployer;
+
+    Asset[] public assets;
 
     constructor() {
         baseFork = vm.createFork(vm.envString("DEV_RPC_BASE"));
@@ -71,7 +73,7 @@ contract DevDeploymentScript is BaseScript {
     function _deployChain(uint256 chain) internal {
         vm.selectFork(chain);
 
-        (address newFactory, address newBeacon, Asset[] memory assets) = wrappedAssetsDeployer.run(multisig);
+        (address newFactory, address newBeacon, Asset[] memory memAssets) = wrappedAssetsDeployer.run(multisig);
         require(newFactory == address(factory), "Factory address mimsmatch");
         require(newBeacon == beacon, "Beacon address mimsmatch");
 
@@ -83,13 +85,18 @@ contract DevDeploymentScript is BaseScript {
         require(newReactor == address(reactor), "Reactor address mimsmatch");
         require(newQuoter == address(quoter), "Quoter address mimsmatch");
 
-        uint256 length = assets.length;
+        uint256 length = memAssets.length;
         for (uint256 i; i < length; ++i) {
-            WrappedAsset wrappedAsset = WrappedAsset(assets[i].deployedAddress);
+            assets.push(memAssets[i]);
+            WrappedAsset wrappedAsset = WrappedAsset(memAssets[i].deployedAddress);
 
             vm.startBroadcast(multisigKey);
+            wrappedAsset.grantRole(wrappedAsset.WITNESS_ROLE(), DEV_WITNESS);
             wrappedAsset.grantRole(wrappedAsset.MINTER_ROLE(), DEV_MINTER);
             wrappedAsset.grantRole(wrappedAsset.BURNER_ROLE(), DEV_BURNER);
+
+            wrappedAsset.setMintLimit(DEV_MINTER, 100_000 ether);
+            wrappedAsset.setMintLimit(DEV_WITNESS, 200_000 ether);
             vm.stopBroadcast();
         }
     }

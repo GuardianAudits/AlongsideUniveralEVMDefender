@@ -1,27 +1,12 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.20;
 
-import {Test} from "forge-std/Test.sol";
+import {Test, console2} from "forge-std/Test.sol";
 
-import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
-import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
+import {DevDeploymentScript} from "script/DevDeployment.s.sol";
 
-contract TestsBase is Test {
-    address public immutable MULTISIG = makeAddr("MULTISIG");
-
-    WrapFactory public factory;
-
+contract TestsBase is Test, DevDeploymentScript {
     function setUp() public virtual {
-        _deployFactory();
-    }
-
-    function _deployFactory() internal {
-        WrappedAsset implementation = new WrappedAsset();
-        factory = new WrapFactory(address(implementation), MULTISIG);
-    }
-
-    function _deployNewAsset(string memory name, string memory symbol) internal returns (address) {
-        vm.prank(MULTISIG);
-        return factory.deployBeaconProxy(name, symbol);
+        run();
     }
 }

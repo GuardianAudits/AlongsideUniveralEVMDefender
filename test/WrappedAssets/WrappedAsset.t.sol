@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.20;
 
-import {TestsBase} from "./TestsBase.sol";
+import {TestsBase, console2} from "./TestsBase.sol";
+
+import {
+    DEV_MINTER,
+    DEV_MINTER_KEY,
+    DEV_BURNER,
+    DEV_BURNER_KEY,
+    DEV_WITNESS,
+    DEV_WITNESS_KEY,
+    Asset
+} from "script/Config.sol";
+import {DevDeploymentScript} from "script/DevDeployment.s.sol";
 
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
 
@@ -18,37 +29,30 @@ contract WrappedAssetTest is TestsBase {
     address public USER;
     uint256 public USER_KEY;
 
-    WrappedAsset public asset;
-
     function setUp() public override {
-        super.setUp();
+        super.run();
 
-        asset = WrappedAsset(_deployNewAsset("Test Wrapped Asset", "TWA"));
+        (MINTER, MINTER_KEY) = (DEV_MINTER, DEV_MINTER_KEY);
+        (BURNER, BURNER_KEY) = (DEV_BURNER, DEV_BURNER_KEY);
+        (WITNESS, WITNESS_KEY) = (DEV_WITNESS, DEV_WITNESS_KEY);
 
-        (WITNESS, WITNESS_KEY) = makeAddrAndKey("WITNESS");
-        (MINTER, MINTER_KEY) = makeAddrAndKey("MINTER");
-        (BURNER, BURNER_KEY) = makeAddrAndKey("BURNER");
         (USER, USER_KEY) = makeAddrAndKey("USER");
-
-        vm.startPrank(MULTISIG);
-
-        asset.grantRole(asset.WITNESS_ROLE(), WITNESS);
-        asset.grantRole(asset.MINTER_ROLE(), MINTER);
-        asset.grantRole(asset.BURNER_ROLE(), BURNER);
-
-        vm.stopPrank();
     }
 
     function test_fuzz_mint_signature(uint256 amount)
         public
         returns (bytes memory minterSig, bytes memory witnessSig)
     {
+        console2.log(assets.length);
+        WrappedAsset asset = WrappedAsset(assets[0].deployedAddress);
         amount = bound(amount, 1, type(uint256).max);
 
-        vm.startPrank(MULTISIG);
-        asset.setMintLimit(MINTER, amount);
-        asset.setMintLimit(WITNESS, amount);
-        vm.stopPrank();
+        if (amount > 100_000 ether) {
+            vm.startPrank(multisig);
+            asset.setMintLimit(MINTER, amount);
+            asset.setMintLimit(WITNESS, amount);
+            vm.stopPrank();
+        }
 
         uint256 expiration = block.timestamp + 10 days;
 
@@ -74,6 +78,8 @@ contract WrappedAssetTest is TestsBase {
     }
 
     function test_fuzz_burn_signature(uint256 amount) public returns (bytes memory burnerSig) {
+        WrappedAsset asset = WrappedAsset(assets[0].deployedAddress);
+
         amount = bound(amount, 1, type(uint256).max);
 
         test_fuzz_mint_signature(amount);

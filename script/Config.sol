@@ -16,8 +16,12 @@ struct Asset {
 ####################################################################
 */
 
-address constant DEV_MINTER = 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266;
-address constant DEV_BURNER = 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266;
+address constant DEV_MINTER = 0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577;
+uint256 constant DEV_MINTER_KEY = 0x49ae9d5750ee8551a67587949012b47f1191c659dc09be629d0e4592b3262226;
+address constant DEV_BURNER = 0x287F27C4d6705b81cBf12456DA28250E841fdd1f;
+uint256 constant DEV_BURNER_KEY = 0x9dd50d6a9feb95b0a95f2ae96079e3b243645b7e5d4b7522dda6c794cee829a5;
+address constant DEV_WITNESS = 0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2;
+uint256 constant DEV_WITNESS_KEY = 0x0ea3845d5b208dea774e161c6abab0e7de4c2a124f320e630d9ec5447cc52e21;
 
 contract AssetsHelper is Script {
     Asset[] public assets;
