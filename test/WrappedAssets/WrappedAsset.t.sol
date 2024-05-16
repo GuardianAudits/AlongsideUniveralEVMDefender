@@ -58,7 +58,7 @@ contract WrappedAssetTest is TestsBase {
 
         WrappedAsset.Operation memory op = WrappedAsset.Operation({
             operation: WrappedAsset.OperationType.Mint,
-            merchant: MINTER,
+            account: MINTER,
             amount: amount,
             expiration: expiration,
             nonce: asset.nonces(MINTER)
@@ -90,7 +90,7 @@ contract WrappedAssetTest is TestsBase {
 
         WrappedAsset.Operation memory op = WrappedAsset.Operation({
             operation: WrappedAsset.OperationType.Burn,
-            merchant: BURNER,
+            account: BURNER,
             amount: amount,
             expiration: expiration,
             nonce: asset.nonces(BURNER)
