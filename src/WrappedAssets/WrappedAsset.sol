@@ -14,6 +14,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     using ECDSA for bytes32;
 
     event TokensBurnt(address indexed burner, uint256 amount);
+    event UserTokensBurnt(address indexed user, address burner, uint256 amount);
 
     error SignatureExpired();
     error ZeroAmount();
@@ -55,7 +56,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
 
     struct Operation {
         OperationType operation;
-        address account;
+        address merchant;
         uint256 amount;
         uint256 expiration;
         uint256 nonce;
@@ -100,7 +101,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         bytes memory minterSig,
         bytes memory attestationSig
     ) external returns (uint256) {
-        Operation memory op = Operation(OperationType.Mint, minter, amount, expiration, merchantNonces[msg.sender]);
+        Operation memory op = Operation(OperationType.Mint, minter, amount, expiration, merchantNonces[minter]);
         bytes32 digest = _validateAndHash(op);
 
         address witness = _validateSignature(digest, WITNESS_ROLE, attestationSig);
@@ -123,7 +124,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     }
 
     function burn(address burner, uint256 amount, uint256 expiration, bytes memory signature) external {
-        Operation memory op = Operation(OperationType.Burn, burner, amount, expiration, merchantNonces[msg.sender]);
+        Operation memory op = Operation(OperationType.Burn, burner, amount, expiration, merchantNonces[burner]);
         bytes32 digest = _validateAndHash(op);
 
         address signer = _validateSignature(digest, BURNER_ROLE, signature);
@@ -136,6 +137,16 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         _burn(burner, amount);
 
         emit TokensBurnt(burner, amount);
+    }
+
+    function burnUser(uint256 amount, uint256 expiration, bytes memory signature) external onlyRole(BURNER_ROLE) {
+        Operation memory op = Operation(OperationType.Burn, msg.sender, amount, expiration, merchantNonces[msg.sender]);
+        bytes32 digest = _validateAndHash(op);
+
+        address user = digest.recover(signature);
+        _burn(user, amount);
+
+        emit UserTokensBurnt(user, msg.sender, amount);
     }
 
     function executeQueue(address minter, uint256 amount, uint256 timestamp) external onlyRole(EXECUTOR_ROLE) {
@@ -159,7 +170,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
 
     function hashOperation(Operation memory op) public view returns (bytes32) {
         return _hashTypedDataV4(
-            keccak256(abi.encode(OPERATION_TYPEHASH, op.operation, op.account, op.amount, op.expiration, op.nonce))
+            keccak256(abi.encode(OPERATION_TYPEHASH, op.operation, op.merchant, op.amount, op.expiration, op.nonce))
         );
     }
 
