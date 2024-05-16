@@ -33,7 +33,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     bytes32 public constant EXECUTOR_ROLE = keccak256("EXECUTOR_ROLE");
 
     bytes32 public constant OPERATION_TYPEHASH =
-        keccak256("Operation(OperationType operation,address account,uint256 amount,uint256 expiration,uint256 nonce)");
+        keccak256("Operation(uint8 operation,address account,uint256 amount,uint256 expiration,uint256 nonce)");
 
     enum OperationState {
         Unset,
