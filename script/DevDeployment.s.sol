@@ -87,6 +87,7 @@ contract DevDeploymentScript is BaseScript {
         require(newReactor == address(reactor), "Reactor address mimsmatch");
         require(newQuoter == address(quoter), "Quoter address mimsmatch");
 
+        console2.log(memAssets.length);
         uint256 length = memAssets.length;
         for (uint256 i; i < length; ++i) {
             assets.push(memAssets[i]);
@@ -103,7 +104,11 @@ contract DevDeploymentScript is BaseScript {
         }
 
         if (address(usdc).code.length == 0) {
-            permit2Deployer.run();
+            ERC20Mock mockImpl = new ERC20Mock("USD Coin", "USDC");
+            vm.rpc(
+                "anvil_setCode",
+                string(abi.encodePacked("[\"", vm.toString(usdc), "\", \"", vm.toString(address(mockImpl).code), "\"]"))
+            );
         }
     }
 
