@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.20;
 
-import {TestsBase, console2} from "./TestsBase.sol";
+import {TestsBase, console2} from "test/TestsBase.sol";
 
 import {
     DEV_MINTER,
@@ -12,7 +12,6 @@ import {
     DEV_WITNESS_KEY,
     Asset
 } from "script/Config.sol";
-import {DevDeploymentScript} from "script/DevDeployment.s.sol";
 
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
 
