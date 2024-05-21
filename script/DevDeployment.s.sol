@@ -8,7 +8,7 @@ import {DEV_MINTER, DEV_BURNER, DEV_WITNESS, USDC_BASE, USDC_OPT, AssetsHelper, 
 
 import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
-import {DutchOrderReactor} from "UniswapX/src/reactors/DutchOrderReactor.sol";
+import {ExclusiveDutchOrderReactor} from "UniswapX/src/reactors/ExclusiveDutchOrderReactor.sol";
 import {OrderQuoter} from "UniswapX/src/lens/OrderQuoter.sol";
 import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
 
@@ -28,7 +28,7 @@ contract DevDeploymentScript is BaseScript {
 
     WrapFactory public immutable factory;
     address public immutable beacon;
-    DutchOrderReactor public immutable reactor;
+    ExclusiveDutchOrderReactor public immutable reactor;
     OrderQuoter public immutable quoter;
     IPermit2 public immutable permit2;
 
@@ -51,7 +51,7 @@ contract DevDeploymentScript is BaseScript {
         factory = WrapFactory(vm.computeCreateAddress(deployer, 1));
         beacon = vm.computeCreateAddress(address(factory), 1);
         permit2 = IPermit2(0x000000000022D473030F116dDEE9F6B43aC78BA3);
-        reactor = DutchOrderReactor(payable(vm.computeCreateAddress(deployer, 2)));
+        reactor = ExclusiveDutchOrderReactor(payable(vm.computeCreateAddress(deployer, 2)));
         quoter = OrderQuoter(vm.computeCreateAddress(deployer, 3));
 
         wrappedAssetsDeployer = new DeployWrappedAssetsScript();
