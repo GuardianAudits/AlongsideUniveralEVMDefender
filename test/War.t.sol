@@ -2,7 +2,7 @@
 pragma solidity ^0.8.20;
 
 import {Test, console2} from "forge-std/Test.sol";
-import {TestsBase, console2} from "./WrappedAssets/TestsBase.sol";
+import {TestsBase, console2} from "./TestsBase.sol";
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
 import {ExclusiveDutchOrderReactor} from "UniswapX/src/reactors/ExclusiveDutchOrderReactor.sol";
 import {SignedOrder} from "UniswapX/src/base/ReactorStructs.sol";
