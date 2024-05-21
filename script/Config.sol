@@ -23,7 +23,7 @@ uint256 constant DEV_BURNER_KEY = 0x49ae9d5750ee8551a67587949012b47f1191c659dc09
 address constant DEV_WITNESS = 0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2;
 uint256 constant DEV_WITNESS_KEY = 0x0ea3845d5b208dea774e161c6abab0e7de4c2a124f320e630d9ec5447cc52e21;
 
-address constant USDC_OPT = 0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85;
+address constant USDC_ARBITRUM = 0xaf88d065e77c8cC2239327C5EDb3A432268e5831;
 address constant USDC_BASE = 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913;
 
 contract AssetsHelper is Script {
@@ -44,15 +44,33 @@ contract AssetsHelper is Script {
         return assets;
     }
 
-    function _buildAsset(string memory name, string memory symbol) internal view returns (Asset memory) {
-        return Asset({name: name, symbol: symbol, deployedAddress: _precomputeAddress(name, symbol)});
+    function _buildAsset(
+        string memory name,
+        string memory symbol
+    ) internal view returns (Asset memory) {
+        return
+            Asset({
+                name: name,
+                symbol: symbol,
+                deployedAddress: _precomputeAddress(name, symbol)
+            });
     }
 
-    function _precomputeAddress(string memory name, string memory symbol) internal view returns (address) {
+    function _precomputeAddress(
+        string memory name,
+        string memory symbol
+    ) internal view returns (address) {
         bytes32 salt = keccak256(abi.encodePacked(name, symbol));
-        bytes memory data = abi.encodeWithSignature("initialize(string,string,address)", name, symbol, multisig);
+        bytes memory data = abi.encodeWithSignature(
+            "initialize(string,string,address)",
+            name,
+            symbol,
+            multisig
+        );
         bytes memory args = abi.encode(beacon, data);
-        bytes32 initCodeHash = keccak256(abi.encodePacked(vm.getCode("BeaconProxy.sol:BeaconProxy"), args));
+        bytes32 initCodeHash = keccak256(
+            abi.encodePacked(vm.getCode("BeaconProxy.sol:BeaconProxy"), args)
+        );
 
         return vm.computeCreate2Address(salt, initCodeHash, factory);
     }
