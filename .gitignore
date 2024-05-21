@@ -14,8 +14,6 @@ out/
 /broadcast/DevDeployment.s.sol/
 /broadcast/multi/DevDeployment.s.sol-*/
 
-# Ignore War Test
-test/War.t.sol
 
 # Docs
 docs/
