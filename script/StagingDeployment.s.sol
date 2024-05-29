@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: UNLICENSED
+pragma solidity >=0.8.0;
+
+import "script/BaseScript.sol";
+
+import {Script, console2} from "forge-std/Script.sol";
+import {DEV_MINTER, DEV_BURNER, DEV_WITNESS, USDC_BASE, USDC_ARBITRUM, AssetsHelper, Asset} from "script/Config.sol";
+
+import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
+import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
+import {ExclusiveDutchOrderReactor} from "UniswapX/src/reactors/ExclusiveDutchOrderReactor.sol";
+import {OrderQuoter} from "UniswapX/src/lens/OrderQuoter.sol";
+import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
+
+import {DeployWrappedAssetsScript} from "./WrappedAssets/DeployWrappedAssets.s.sol";
+import {DeployAggregatorScript} from "./Aggregator/DeployAggregator.s.sol";
+import {DeployPermit2Script} from "./Aggregator/DeployPermit2.s.sol";
+
+import {ERC20Mock} from "test/WrappedAssets/mocks/ERC20Mock.sol";
+
+contract StagingDeploymentScript is BaseScript {
+    uint256[] public chains;
+
+    WrapFactory public immutable factory;
+    address public immutable beacon;
+    ExclusiveDutchOrderReactor public immutable reactor;
+    OrderQuoter public immutable quoter;
+    IPermit2 public immutable permit2;
+
+    DeployWrappedAssetsScript private wrappedAssetsDeployer;
+    DeployPermit2Script private permit2Deployer;
+    DeployAggregatorScript private aggregatorDeployer;
+
+    Asset[] public assets;
+
+    constructor() {
+        chains.push(baseFork);
+        chains.push(arbitrumFork);
+
+        factory = WrapFactory(vm.computeCreateAddress(deployer, 1));
+        beacon = vm.computeCreateAddress(address(factory), 1);
+        permit2 = IPermit2(0x000000000022D473030F116dDEE9F6B43aC78BA3);
+        reactor = ExclusiveDutchOrderReactor(payable(vm.computeCreateAddress(deployer, 4)));
+        quoter = OrderQuoter(vm.computeCreateAddress(deployer, 5));
+
+        wrappedAssetsDeployer = new DeployWrappedAssetsScript();
+        permit2Deployer = new DeployPermit2Script();
+        aggregatorDeployer = new DeployAggregatorScript();
+
+        vm.makePersistent(address(wrappedAssetsDeployer));
+        vm.makePersistent(address(permit2Deployer));
+        vm.makePersistent(address(aggregatorDeployer));
+    }
+
+    function run() public {
+        _validateDeployer();
+
+        console2.log("- Deploying Arbitrum Chain -");
+        _deployChain(arbitrumFork);
+        console2.log("- Deploying Base Chain -");
+        _deployChain(baseFork);
+    }
+
+    function _deployChain(uint256 chain) internal {
+        vm.selectFork(chain);
+
+        (address newFactory, address newBeacon, Asset[] memory memAssets) = wrappedAssetsDeployer.run(multisig);
+        require(newFactory == address(factory), "Factory address mimsmatch");
+        require(newBeacon == beacon, "Beacon address mimsmatch");
+
+        (address newReactor, address newQuoter) = aggregatorDeployer.run(address(permit2), multisig);
+        require(newReactor == address(reactor), "Reactor address mimsmatch");
+        require(newQuoter == address(quoter), "Quoter address mimsmatch");
+
+        uint256 length = memAssets.length;
+        for (uint256 i; i < length; ++i) {
+            assets.push(memAssets[i]);
+            WrappedAsset wrappedAsset = WrappedAsset(memAssets[i].deployedAddress);
+
+            vm.startBroadcast(multisigKey);
+            wrappedAsset.grantRole(wrappedAsset.WITNESS_ROLE(), witness);
+            wrappedAsset.grantRole(wrappedAsset.MINTER_ROLE(), minter);
+            wrappedAsset.grantRole(wrappedAsset.BURNER_ROLE(), burner);
+
+            wrappedAsset.setMintLimit(minter, 100_000 ether);
+            wrappedAsset.setMintLimit(witness, 200_000 ether);
+            vm.stopBroadcast();
+        }
+    }
+
+    function _validateDeployer() internal {
+        uint256 length = chains.length;
+
+        for (uint256 i; i < length; ++i) {
+            vm.selectFork(chains[i]);
+            require(vm.getNonce(deployer) == 0, "Deployer wallet is not new.");
+        }
+    }
+}

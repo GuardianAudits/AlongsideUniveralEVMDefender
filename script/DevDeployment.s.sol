@@ -19,12 +19,7 @@ import {DeployPermit2Script} from "./Aggregator/DeployPermit2.s.sol";
 import {ERC20Mock} from "test/WrappedAssets/mocks/ERC20Mock.sol";
 
 contract DevDeploymentScript is BaseScript {
-    uint256 public immutable baseFork;
-    uint256 public immutable arbitrumFork;
     uint256[] public chains;
-
-    address public immutable multisig;
-    address public immutable deployer;
 
     WrapFactory public immutable factory;
     address public immutable beacon;
@@ -39,21 +34,13 @@ contract DevDeploymentScript is BaseScript {
     Asset[] public assets;
 
     constructor() {
-        baseFork = vm.createFork(vm.envString("DEV_RPC_BASE"));
-        arbitrumFork = vm.createFork(vm.envString("DEV_RPC_ARBITRUM"));
-
         chains.push(baseFork);
         chains.push(arbitrumFork);
-
-        multisig = vm.addr(multisigKey);
-        deployer = vm.addr(deployerKey);
 
         factory = WrapFactory(vm.computeCreateAddress(deployer, 1));
         beacon = vm.computeCreateAddress(address(factory), 1);
         permit2 = IPermit2(0x000000000022D473030F116dDEE9F6B43aC78BA3);
-        reactor = ExclusiveDutchOrderReactor(
-            payable(vm.computeCreateAddress(deployer, 2))
-        );
+        reactor = ExclusiveDutchOrderReactor(payable(vm.computeCreateAddress(deployer, 2)));
         quoter = OrderQuoter(vm.computeCreateAddress(deployer, 3));
 
         wrappedAssetsDeployer = new DeployWrappedAssetsScript();
@@ -69,19 +56,15 @@ contract DevDeploymentScript is BaseScript {
         _validateDeployer();
 
         console2.log("- Deploying Arbitrum Chain -");
-        _deployChain(arbitrumFork, USDC_ARBITRUM);
+        _deployChain(arbitrumFork, USDC_ARBITRUM, DEV_USDC_WHALE_ARBITRUM);
         console2.log("- Deploying Base Chain -");
-        _deployChain(baseFork, USDC_BASE);
+        _deployChain(baseFork, USDC_BASE, DEV_USDC_WHALE_BASE);
     }
 
-    function _deployChain(uint256 chain, address usdc) internal {
+    function _deployChain(uint256 chain, address usdc, address usdcWhale) internal {
         vm.selectFork(chain);
 
-        (
-            address newFactory,
-            address newBeacon,
-            Asset[] memory memAssets
-        ) = wrappedAssetsDeployer.run(multisig);
+        (address newFactory, address newBeacon, Asset[] memory memAssets) = wrappedAssetsDeployer.run(multisig);
         require(newFactory == address(factory), "Factory address mimsmatch");
         require(newBeacon == beacon, "Beacon address mimsmatch");
 
@@ -89,20 +72,14 @@ contract DevDeploymentScript is BaseScript {
             permit2Deployer.run();
         }
 
-        (address newReactor, address newQuoter) = aggregatorDeployer.run(
-            address(permit2),
-            multisig
-        );
+        (address newReactor, address newQuoter) = aggregatorDeployer.run(address(permit2), multisig);
         require(newReactor == address(reactor), "Reactor address mimsmatch");
         require(newQuoter == address(quoter), "Quoter address mimsmatch");
 
-        console2.log(memAssets.length);
         uint256 length = memAssets.length;
         for (uint256 i; i < length; ++i) {
             assets.push(memAssets[i]);
-            WrappedAsset wrappedAsset = WrappedAsset(
-                memAssets[i].deployedAddress
-            );
+            WrappedAsset wrappedAsset = WrappedAsset(memAssets[i].deployedAddress);
 
             vm.startBroadcast(multisigKey);
             wrappedAsset.grantRole(wrappedAsset.WITNESS_ROLE(), DEV_WITNESS);
@@ -118,17 +95,9 @@ contract DevDeploymentScript is BaseScript {
             ERC20Mock mockImpl = new ERC20Mock("USD Coin", "USDC");
             vm.rpc(
                 "anvil_setCode",
-                string(
-                    abi.encodePacked(
-                        '["',
-                        vm.toString(usdc),
-                        '", "',
-                        vm.toString(address(mockImpl).code),
-                        '"]'
-                    )
-                )
+                string(abi.encodePacked('["', vm.toString(usdc), '", "', vm.toString(address(mockImpl).code), '"]'))
             );
-        }
+        } 
     }
 
     function _validateDeployer() internal {
