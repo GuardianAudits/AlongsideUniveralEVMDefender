@@ -20,7 +20,6 @@ import {ERC20Mock} from "test/WrappedAssets/mocks/ERC20Mock.sol";
 
 contract DevDeploymentScript is BaseScript {
     uint256[] public chains;
-
     WrapFactory public immutable factory;
     address public immutable beacon;
     ExclusiveDutchOrderReactor public immutable reactor;
@@ -56,12 +55,12 @@ contract DevDeploymentScript is BaseScript {
         _validateDeployer();
 
         console2.log("- Deploying Arbitrum Chain -");
-        _deployChain(arbitrumFork, USDC_ARBITRUM, DEV_USDC_WHALE_ARBITRUM);
+        _deployChain(arbitrumFork, USDC_ARBITRUM);
         console2.log("- Deploying Base Chain -");
-        _deployChain(baseFork, USDC_BASE, DEV_USDC_WHALE_BASE);
+        _deployChain(baseFork, USDC_BASE);
     }
 
-    function _deployChain(uint256 chain, address usdc, address usdcWhale) internal {
+    function _deployChain(uint256 chain, address usdc) internal {
         vm.selectFork(chain);
 
         (address newFactory, address newBeacon, Asset[] memory memAssets) = wrappedAssetsDeployer.run(multisig);

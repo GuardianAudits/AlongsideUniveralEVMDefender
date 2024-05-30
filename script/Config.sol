@@ -41,7 +41,7 @@ address constant STAGING_BURNER = 0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863;
 address constant STAGING_WITNESS = 0x3E1d6223614beB882144509E451c64605bc7c8D4;
 
 address constant USDC_ARBITRUM_TESTNET = 0xe40798620b12A6d42808310913552cc7a58eCa09;
-address constant USDC_BASE_TESTNET = 0x6d70f562d8651e8b598a5726abde77bf51681fda;
+address constant USDC_BASE_TESTNET = 0x6d70F562d8651E8B598A5726aBDE77bf51681FdA;
 
 /*
 ####################################################################
