@@ -16,28 +16,6 @@ import {
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
 
 contract WrappedAssetTest is TestsBase {
-    address public WITNESS;
-    uint256 public WITNESS_KEY;
-
-    address public MINTER;
-    uint256 public MINTER_KEY;
-
-    address public BURNER;
-    uint256 public BURNER_KEY;
-
-    address public USER;
-    uint256 public USER_KEY;
-
-    function setUp() public override {
-        super.run();
-
-        (MINTER, MINTER_KEY) = (DEV_MINTER, DEV_MINTER_KEY);
-        (BURNER, BURNER_KEY) = (DEV_BURNER, DEV_BURNER_KEY);
-        (WITNESS, WITNESS_KEY) = (DEV_WITNESS, DEV_WITNESS_KEY);
-
-        (USER, USER_KEY) = makeAddrAndKey("USER");
-    }
-
     function test_fuzz_mint_signature(uint256 amount)
         public
         returns (bytes memory minterSig, bytes memory witnessSig)
@@ -47,7 +25,7 @@ contract WrappedAssetTest is TestsBase {
         amount = bound(amount, 1, type(uint256).max);
 
         if (amount > 100_000 ether) {
-            vm.startPrank(multisig);
+            vm.startPrank(MULTISIG);
             asset.setMintLimit(MINTER, amount);
             asset.setMintLimit(WITNESS, amount);
             vm.stopPrank();
