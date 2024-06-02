@@ -21,7 +21,7 @@ contract DeployWrappedAssetsScript is BaseScript {
 
         for (uint256 i; i < length; ++i) {
             address asset = assetScript.run(factoryAddr, assets[i].name, assets[i].symbol);
-            require(asset == assets[i].deployedAddress, "Asset address mimatch");
+            assets[i].deployedAddress = asset;
         }
     }
 }

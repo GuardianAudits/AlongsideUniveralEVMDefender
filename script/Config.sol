@@ -52,11 +52,11 @@ contract AssetsHelper is Script {
             Asset({
                 name: name,
                 symbol: symbol,
-                deployedAddress: _precomputeAddress(name, symbol)
+                deployedAddress: _precomputeAssetAddress(name, symbol)
             });
     }
 
-    function _precomputeAddress(
+    function _precomputeAssetAddress(
         string memory name,
         string memory symbol
     ) internal view returns (address) {
