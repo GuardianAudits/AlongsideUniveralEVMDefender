@@ -36,11 +36,23 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     bytes32 public constant WITNESS_ROLE = keccak256("WITNESS_ROLE");
     bytes32 public constant EXECUTOR_ROLE = keccak256("EXECUTOR_ROLE");
 
-    bytes32 public constant OPERATION_TYPEHASH =
-        keccak256("Operation(uint8 opType,address account,uint256 amount,uint256 expiration,uint256 nonce)");
-    bytes32 public constant BRIDGE_OPERATION_TYPEHASH =
-        keccak256("BridgeOperation(Operation(uint8 opType,address account,uint256 amount,uint256 expiration,uint256 nonce),uint256 originChain,uint256 destinationChain)");
+    bytes internal constant OPERATION_TYPE = abi.encodePacked(
+        "Operation(",
+        "OperationType opType,",
+        "address account,",
+        "uint256 amount,",
+        "uint256 expiration,",
+        "uint256 nonce)"
+    );
+    bytes internal constant BRIDGE_OPERATION_TYPE = abi.encodePacked(
+        "BridgeOperation(",
+        OPERATION_TYPE,
+        ",uint256 originChain,",
+        "uint256 destinationChain)"
+    );
 
+    bytes32 internal constant OPERATION_TYPE_HASH = keccak256(OPERATION_TYPE);
+    bytes32 internal constant BRIDGE_OPERATION_TYPE_HASH = keccak256(BRIDGE_OPERATION_TYPE);
 
     enum OperationState {
         Unset,
@@ -79,7 +91,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     mapping(address => Epoch) public lastEpoch;
     mapping(bytes32 => OperationState) public mintQueue;
     mapping(address => uint256) public mintLimit;
-    mapping(uint256 => bool) public supportedChains;
+    mapping(uint256 => bool) public chainsWhitelist;
 
     constructor() {
         _disableInitializers();
@@ -99,7 +111,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         Operation memory op = Operation(OperationType.Mint, msg.sender, amount, expiration, nonces(msg.sender));
         bytes32 digest = _validateAndHashOperation(op);
 
-        address witness = _validateSignature(digest, WITNESS_ROLE, attestationSig);
+        address witness = _validateSignatureAndRole(digest, WITNESS_ROLE, attestationSig);
 
         _useNonce(msg.sender);
 
@@ -116,8 +128,8 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         Operation memory op = Operation(OperationType.Mint, minter, amount, expiration, nonces(minter));
         bytes32 digest = _validateAndHashOperation(op);
 
-        address witness = _validateSignature(digest, WITNESS_ROLE, attestationSig);
-        address signerMint = _validateSignature(digest, MINTER_ROLE, minterSig);
+        address witness = _validateSignatureAndRole(digest, WITNESS_ROLE, attestationSig);
+        address signerMint = _validateSignatureAndRole(digest, MINTER_ROLE, minterSig);
         if (signerMint != minter) {
             revert CannotMintFromOtherAccounts();
         }
@@ -137,7 +149,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         Operation memory op = Operation(OperationType.Burn, burner, amount, expiration, nonces(burner));
         bytes32 digest = _validateAndHashOperation(op);
 
-        address signer = _validateSignature(digest, BURNER_ROLE, signature);
+        address signer = _validateSignatureAndRole(digest, BURNER_ROLE, signature);
         if (signer != burner) {
             revert CannotBurnOtherAccounts();
         }
@@ -154,10 +166,10 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         if (expiration < block.timestamp) revert SignatureExpired();
         if (amount == 0) revert ZeroAmount();
         if (originChain != block.chainid) revert NotOriginChain();
-        if (!supportedChains[destinationChain]) revert ChainNotSupported();
+        if (!chainsWhitelist[destinationChain]) revert ChainNotSupported();
         
         BridgeOperation memory op = BridgeOperation(Operation(OperationType.InitiateBridge, user, amount, expiration, nonces(user)), originChain, destinationChain);
-        bytes32 digest = hashOperation(op);
+        bytes32 digest = hash(op);
 
         address signer = digest.recover(signature);
         if(signer != user) {
@@ -173,10 +185,10 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         if (expiration < block.timestamp) revert SignatureExpired();
         if (amount == 0) revert ZeroAmount();
         if (destinationChain != block.chainid) revert NotDestinationChain();
-        if (!supportedChains[originChain]) revert ChainNotSupported();
+        if (!chainsWhitelist[originChain]) revert ChainNotSupported();
         
         BridgeOperation memory op = BridgeOperation(Operation(OperationType.FinishBridge, user, amount, expiration, nonces(witness)), originChain, destinationChain);
-        bytes32 digest = hashOperation(op);
+        bytes32 digest = hash(op);
 
         address signer = digest.recover(signature);
         if(signer != witness) {
@@ -209,20 +221,20 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     }
 
     function whitelistChain(uint256 chain) external onlyRole(DEFAULT_ADMIN_ROLE) {
-        supportedChains[chain] = true;
+        chainsWhitelist[chain] = true;
     }
 
-    function hashOperation(Operation memory op) public view returns (bytes32) {
+    function hash(Operation memory op) public view returns (bytes32) {
         return _hashTypedDataV4(
-            keccak256(abi.encode(OPERATION_TYPEHASH, op.opType, op.account, op.amount, op.expiration, op.nonce))
+            keccak256(abi.encode(OPERATION_TYPE_HASH, op.opType, op.account, op.amount, op.expiration, op.nonce))
         );
     }
 
-    function hashOperation(BridgeOperation memory op) public view returns (bytes32) {
-        bytes32 opHash = keccak256(abi.encode(OPERATION_TYPEHASH, op.operation.opType, op.operation.account, op.operation.amount, op.operation.expiration, op.operation.nonce));
+    function hash(BridgeOperation memory op) public view returns (bytes32) {
+        bytes32 opHash = keccak256(abi.encode(OPERATION_TYPE_HASH, op.operation.opType, op.operation.account, op.operation.amount, op.operation.expiration, op.operation.nonce));
 
         return _hashTypedDataV4(
-            keccak256(abi.encode(BRIDGE_OPERATION_TYPEHASH, opHash, op.originChain, op.destinationChain))
+            keccak256(abi.encode(BRIDGE_OPERATION_TYPE_HASH, opHash, op.originChain, op.destinationChain))
         );
     }
 
@@ -230,7 +242,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         return keccak256(abi.encodePacked(minter, amount, timestamp));
     }
 
-    function _validateSignature(bytes32 digest, bytes32 role, bytes memory signature)
+    function _validateSignatureAndRole(bytes32 digest, bytes32 role, bytes memory signature)
         internal
         view
         returns (address signer)
@@ -243,7 +255,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         if (op.expiration < block.timestamp) revert SignatureExpired();
         if (op.amount == 0) revert ZeroAmount();
 
-        return hashOperation(op);
+        return hash(op);
     }
 
     function _calculateMintLimit(address account, uint256 amount) internal returns (uint256) {
