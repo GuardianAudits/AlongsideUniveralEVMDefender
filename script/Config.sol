@@ -62,8 +62,16 @@ contract AssetsHelper is Script {
         factory = _factory;
         beacon = _beacon;
         multisig = _multisig;
-        assets.push(_buildAsset("Universal Wrapped SOL", "uSOL"));
-        assets.push(_buildAsset("Universal Wrapped DOGE", "uDOGE"));
+        assets.push(_buildAsset("Bitcoin (Universal)", "uBTC"));
+        assets.push(_buildAsset("Solana (Universal)", "uSOL"));
+        assets.push(_buildAsset("XRP (Universal)", "uXRP"));
+        assets.push(_buildAsset("Dogecoin (Universal)", "uDOGE"));
+        assets.push(_buildAsset("Polkadot (Universal)", "uDOT"));
+        assets.push(_buildAsset("NEAR (Universal)", "uNEAR"));
+        assets.push(_buildAsset("Litecoin (Universal)", "uLTC"));
+        assets.push(_buildAsset("Cardano (Universal)", "uADA"));
+        assets.push(_buildAsset("Bitcoin Cash (Universal)", "uBCH"));
+        assets.push(_buildAsset("Algorand (Universal)", "uALGO"));
     }
 
     function getAssets() external view returns (Asset[] memory) {
