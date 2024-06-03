@@ -2,6 +2,7 @@
 pragma solidity ^0.8.0;
 
 import {Script, console2} from "forge-std/Script.sol";
+import "./Config.sol";
 
 abstract contract BaseScript is Script {
     bytes32 private constant DEV_ENV = keccak256(abi.encodePacked("DEV"));
@@ -28,7 +29,7 @@ abstract contract BaseScript is Script {
         } else if (env == STAGING_ENV) {
             deployerKey = vm.envUint("STAGING_DEPLOYER_KEY");
             multisigKey = vm.envUint("STAGING_MULTISIG_KEY");
-
+            
             baseFork = vm.createFork(vm.envString("STAGING_RPC_BASE"));
             arbitrumFork = vm.createFork(vm.envString("STAGING_RPC_ARBITRUM"));
         } else {

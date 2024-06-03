@@ -59,7 +59,6 @@ contract DevDeploymentScript is BaseScript {
 
     function _deployChain(uint256 chain, address usdc) internal {
         vm.selectFork(chain);
-
         (
             address newFactory,
             address newBeacon,
@@ -76,7 +75,7 @@ contract DevDeploymentScript is BaseScript {
         if (address(permit2).code.length == 0) {
             permit2Deployer.run();
         }
-
+        
         (address newReactor, address newQuoter) = aggregatorDeployer.run(
             address(permit2),
             multisig
@@ -89,13 +88,11 @@ contract DevDeploymentScript is BaseScript {
         if(address(quoter) != address(0)) {
             require(newQuoter == address(quoter), "Quoter address mimsmatch");
         }
-
+        
         uint256 length = memAssets.length;
         for (uint256 i; i < length; ++i) {
             assets.push(memAssets[i]);
-            WrappedAsset wrappedAsset = WrappedAsset(
-                memAssets[i].deployedAddress
-            );
+            WrappedAsset wrappedAsset = WrappedAsset(memAssets[i].deployedAddress);
 
             vm.startBroadcast(multisigKey);
             wrappedAsset.grantRole(wrappedAsset.WITNESS_ROLE(), DEV_WITNESS);
@@ -111,16 +108,8 @@ contract DevDeploymentScript is BaseScript {
             ERC20Mock mockImpl = new ERC20Mock("USD Coin", "USDC", 6);
             vm.rpc(
                 "anvil_setCode",
-                string(
-                    abi.encodePacked(
-                        '["',
-                        vm.toString(usdc),
-                        '", "',
-                        vm.toString(address(mockImpl).code),
-                        '"]'
-                    )
-                )
+                string(abi.encodePacked('["', vm.toString(usdc), '", "', vm.toString(address(mockImpl).code), '"]'))
             );
-        }
+        } 
     }
 }

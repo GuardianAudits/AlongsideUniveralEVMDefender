@@ -21,7 +21,7 @@ import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
 contract StagingDeploymentScript is BaseScript {
     address public immutable multisig;
     address public immutable deployer;
-
+    
     WrapFactory public immutable factory;
     address public immutable beacon;
     ExclusiveDutchOrderReactor public immutable reactor;
@@ -37,7 +37,7 @@ contract StagingDeploymentScript is BaseScript {
     constructor() {
         chains.push(baseFork);
         chains.push(arbitrumFork);
-
+        
         multisig = vm.addr(multisigKey);
         deployer = vm.addr(deployerKey);
 
