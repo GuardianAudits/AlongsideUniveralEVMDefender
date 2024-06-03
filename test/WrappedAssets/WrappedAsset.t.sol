@@ -34,7 +34,7 @@ contract WrappedAssetTest is TestsBase {
         uint256 expiration = block.timestamp + 10 days;
 
         WrappedAsset.Operation memory op = WrappedAsset.Operation({
-            operation: WrappedAsset.OperationType.Mint,
+            opType: WrappedAsset.OperationType.Mint,
             account: MINTER,
             amount: amount,
             expiration: expiration,
@@ -66,7 +66,7 @@ contract WrappedAssetTest is TestsBase {
         uint256 expiration = block.timestamp + 10 days;
 
         WrappedAsset.Operation memory op = WrappedAsset.Operation({
-            operation: WrappedAsset.OperationType.Burn,
+            opType: WrappedAsset.OperationType.Burn,
             account: BURNER,
             amount: amount,
             expiration: expiration,
