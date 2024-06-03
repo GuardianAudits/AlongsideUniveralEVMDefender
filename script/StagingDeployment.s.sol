@@ -21,7 +21,7 @@ import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
 contract StagingDeploymentScript is BaseScript {
     address public immutable multisig;
     address public immutable deployer;
-    
+
     WrapFactory public immutable factory;
     address public immutable beacon;
     ExclusiveDutchOrderReactor public immutable reactor;
@@ -37,7 +37,7 @@ contract StagingDeploymentScript is BaseScript {
     constructor() {
         chains.push(baseFork);
         chains.push(arbitrumFork);
-        
+        permit2 = IPermit2(0x000000000022D473030F116dDEE9F6B43aC78BA3);
         multisig = vm.addr(multisigKey);
         deployer = vm.addr(deployerKey);
 
@@ -65,11 +65,14 @@ contract StagingDeploymentScript is BaseScript {
             address newBeacon,
             Asset[] memory memAssets
         ) = wrappedAssetsDeployer.run(multisig);
-        if(address(factory) != address(0)) {
-            require(newFactory == address(factory), "Factory address mimsmatch");
+        if (address(factory) != address(0)) {
+            require(
+                newFactory == address(factory),
+                "Factory address mimsmatch"
+            );
         }
 
-        if(address(beacon) != address(0)) {
+        if (address(beacon) != address(0)) {
             require(newBeacon == beacon, "Beacon address mimsmatch");
         }
 
@@ -82,11 +85,14 @@ contract StagingDeploymentScript is BaseScript {
             multisig
         );
 
-        if(address(reactor) != address(0)) {
-            require(newReactor == address(reactor), "Reactor address mimsmatch");
+        if (address(reactor) != address(0)) {
+            require(
+                newReactor == address(reactor),
+                "Reactor address mimsmatch"
+            );
         }
-        
-        if(address(quoter) != address(0)) {
+
+        if (address(quoter) != address(0)) {
             require(newQuoter == address(quoter), "Quoter address mimsmatch");
         }
 
