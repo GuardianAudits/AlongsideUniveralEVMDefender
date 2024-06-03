@@ -110,7 +110,7 @@ contract UniversalExclusiveDutchReactorTest is TestsBase, PermitSignature {
         uint256 expiration = block.timestamp + 10 days;
 
         WrappedAsset.Operation memory op = WrappedAsset.Operation({
-            operation: WrappedAsset.OperationType.Mint,
+            opType: WrappedAsset.OperationType.Mint,
             account: MINTER,
             amount: output.startAmount,
             expiration: expiration,
@@ -187,7 +187,7 @@ contract UniversalExclusiveDutchReactorTest is TestsBase, PermitSignature {
         uint256 expiration = block.timestamp + 10 days;
 
         WrappedAsset.Operation memory op = WrappedAsset.Operation({
-            operation: WrappedAsset.OperationType.Mint,
+            opType: WrappedAsset.OperationType.Mint,
             account: MINTER,
             amount: output.startAmount,
             expiration: expiration,
