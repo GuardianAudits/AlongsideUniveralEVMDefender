@@ -37,7 +37,7 @@ contract DevDeploymentScript is BaseScript {
     constructor() {
         chains.push(baseFork);
         chains.push(arbitrumFork);
-
+        permit2 = IPermit2(0x000000000022D473030F116dDEE9F6B43aC78BA3);
         multisig = vm.addr(multisigKey);
         deployer = vm.addr(deployerKey);
 
@@ -64,35 +64,43 @@ contract DevDeploymentScript is BaseScript {
             address newBeacon,
             Asset[] memory memAssets
         ) = wrappedAssetsDeployer.run(multisig);
-        if(address(factory) != address(0)) {
-            require(newFactory == address(factory), "Factory address mimsmatch");
+        if (address(factory) != address(0)) {
+            require(
+                newFactory == address(factory),
+                "Factory address mimsmatch"
+            );
         }
 
-        if(address(beacon) != address(0)) {
+        if (address(beacon) != address(0)) {
             require(newBeacon == beacon, "Beacon address mimsmatch");
         }
 
         if (address(permit2).code.length == 0) {
             permit2Deployer.run();
         }
-        
+
         (address newReactor, address newQuoter) = aggregatorDeployer.run(
             address(permit2),
             multisig
         );
 
-        if(address(reactor) != address(0)) {
-            require(newReactor == address(reactor), "Reactor address mimsmatch");
+        if (address(reactor) != address(0)) {
+            require(
+                newReactor == address(reactor),
+                "Reactor address mimsmatch"
+            );
         }
-        
-        if(address(quoter) != address(0)) {
+
+        if (address(quoter) != address(0)) {
             require(newQuoter == address(quoter), "Quoter address mimsmatch");
         }
-        
+
         uint256 length = memAssets.length;
         for (uint256 i; i < length; ++i) {
             assets.push(memAssets[i]);
-            WrappedAsset wrappedAsset = WrappedAsset(memAssets[i].deployedAddress);
+            WrappedAsset wrappedAsset = WrappedAsset(
+                memAssets[i].deployedAddress
+            );
 
             vm.startBroadcast(multisigKey);
             wrappedAsset.grantRole(wrappedAsset.WITNESS_ROLE(), DEV_WITNESS);
@@ -108,8 +116,16 @@ contract DevDeploymentScript is BaseScript {
             ERC20Mock mockImpl = new ERC20Mock("USD Coin", "USDC", 6);
             vm.rpc(
                 "anvil_setCode",
-                string(abi.encodePacked('["', vm.toString(usdc), '", "', vm.toString(address(mockImpl).code), '"]'))
+                string(
+                    abi.encodePacked(
+                        '["',
+                        vm.toString(usdc),
+                        '", "',
+                        vm.toString(address(mockImpl).code),
+                        '"]'
+                    )
+                )
             );
-        } 
+        }
     }
 }

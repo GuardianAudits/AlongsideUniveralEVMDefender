@@ -17,9 +17,7 @@ struct Asset {
 */
 
 address constant DEV_DEPLOYER = 0x72574e97F0c0052180F1A3e062e962B0FC74E3EA;
-uint256 constant DEV_DEPLOYER_KEY = 0x5427c04536e73bc1faf390ead5853ceeeb9664b4a14040d5e7e30fd60edbab6d;
 address constant DEV_MULTISIG = 0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0;
-uint256 constant DEV_MULTISIG_KEY = 0x2553ae3adacba476c6cdb44a08a22b076ec53b3b5487fe29626918151e2cb5d1;
 address constant DEV_MINTER = 0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577;
 uint256 constant DEV_MINTER_KEY = 0x49ae9d5750ee8551a67587949012b47f1191c659dc09be629d0e4592b3262226;
 address constant DEV_BURNER = 0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577;
@@ -95,9 +93,16 @@ contract AssetsHelper is Script {
         string memory symbol
     ) internal view returns (address) {
         bytes32 salt = keccak256(abi.encodePacked(name, symbol));
-        bytes memory data = abi.encodeWithSignature("initialize(string,string,address)", name, symbol, multisig);
+        bytes memory data = abi.encodeWithSignature(
+            "initialize(string,string,address)",
+            name,
+            symbol,
+            multisig
+        );
         bytes memory args = abi.encode(beacon, data);
-        bytes32 initCodeHash = keccak256(abi.encodePacked(vm.getCode("BeaconProxy.sol:BeaconProxy"), args));
+        bytes32 initCodeHash = keccak256(
+            abi.encodePacked(vm.getCode("BeaconProxy.sol:BeaconProxy"), args)
+        );
 
         return vm.computeCreate2Address(salt, initCodeHash, factory);
     }
