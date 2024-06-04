@@ -8,11 +8,12 @@ import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
 
 contract DeployFactoryScript is BaseScript {
     function run(address multisig) public returns (address factoryAddr, address beacon) {
+        bytes32 implSalt = keccak256(abi.encodePacked("Universal Wrapped Asset Implementation", deploySalt));
         bytes32 factorySalt = keccak256(abi.encodePacked("Universal Staging WrapFactory", deploySalt));
 
         vm.startBroadcast(deployerKey);
 
-        WrappedAsset implementation = new WrappedAsset();
+        WrappedAsset implementation = new WrappedAsset{salt: implSalt}();
         WrapFactory factory = new WrapFactory{salt: factorySalt}(address(implementation), multisig);
 
         vm.stopBroadcast();
