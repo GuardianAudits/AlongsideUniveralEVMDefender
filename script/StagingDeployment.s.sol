@@ -4,7 +4,7 @@ pragma solidity >=0.8.0;
 import "script/BaseScript.sol";
 
 import {Script, console2} from "forge-std/Script.sol";
-import {DEV_MINTER, DEV_BURNER, DEV_WITNESS, USDC_BASE, USDC_ARBITRUM, AssetsHelper, Asset} from "script/Config.sol";
+import {DEV_MINTER, DEV_BURNER, DEV_WITNESS, AssetsHelper, Asset} from "script/Config.sol";
 
 import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
@@ -21,7 +21,7 @@ import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
 contract StagingDeploymentScript is BaseScript {
     address public immutable multisig;
     address public immutable deployer;
-    
+
     WrapFactory public immutable factory;
     address public immutable beacon;
     ExclusiveDutchOrderReactor public immutable reactor;
@@ -35,9 +35,7 @@ contract StagingDeploymentScript is BaseScript {
     Asset[] public assets;
 
     constructor() {
-        chains.push(baseFork);
-        chains.push(arbitrumFork);
-        
+        permit2 = IPermit2(0x000000000022D473030F116dDEE9F6B43aC78BA3);
         multisig = vm.addr(multisigKey);
         deployer = vm.addr(deployerKey);
 
@@ -51,13 +49,13 @@ contract StagingDeploymentScript is BaseScript {
     }
 
     function run() public {
-        console2.log("- Deploying Arbitrum Chain -");
-        _deployChain(arbitrumFork, USDC_ARBITRUM);
-        console2.log("- Deploying Base Chain -");
-        _deployChain(baseFork, USDC_BASE);
+        for (uint256 i; i < chains.length; ++i) {
+            console2.log("- Deploying Chain -", chains[i]);
+            _deployChain(chains[i]);
+        }
     }
 
-    function _deployChain(uint256 chain, address usdc) internal {
+    function _deployChain(uint256 chain) internal {
         vm.selectFork(chain);
 
         (
@@ -65,11 +63,14 @@ contract StagingDeploymentScript is BaseScript {
             address newBeacon,
             Asset[] memory memAssets
         ) = wrappedAssetsDeployer.run(multisig);
-        if(address(factory) != address(0)) {
-            require(newFactory == address(factory), "Factory address mimsmatch");
+        if (address(factory) != address(0)) {
+            require(
+                newFactory == address(factory),
+                "Factory address mimsmatch"
+            );
         }
 
-        if(address(beacon) != address(0)) {
+        if (address(beacon) != address(0)) {
             require(newBeacon == beacon, "Beacon address mimsmatch");
         }
 
@@ -82,11 +83,14 @@ contract StagingDeploymentScript is BaseScript {
             multisig
         );
 
-        if(address(reactor) != address(0)) {
-            require(newReactor == address(reactor), "Reactor address mimsmatch");
+        if (address(reactor) != address(0)) {
+            require(
+                newReactor == address(reactor),
+                "Reactor address mimsmatch"
+            );
         }
-        
-        if(address(quoter) != address(0)) {
+
+        if (address(quoter) != address(0)) {
             require(newQuoter == address(quoter), "Quoter address mimsmatch");
         }
 
@@ -106,8 +110,9 @@ contract StagingDeploymentScript is BaseScript {
             wrappedAsset.setMintLimit(DEV_WITNESS, 200_000 ether);
             vm.stopBroadcast();
         }
-
+        vm.startBroadcast(deployerKey);
         ERC20Mock usdcMock = new ERC20Mock("USD Coin", "USDC", 6);
+        vm.stopBroadcast();
         console2.log("Mock USDC: ", address(usdcMock));
     }
 }
