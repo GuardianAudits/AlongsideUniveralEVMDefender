@@ -49,45 +49,28 @@ contract StagingDeploymentScript is BaseScript {
     }
 
     function run() public {
-        for (uint256 i; i < chains.length; ++i) {
-            console2.log("- Deploying Chain -", chains[i]);
-            _deployChain(chains[i]);
-        }
+        // for (uint256 i; i < chains.length; ++i) {
+        // console2.log("- Deploying Chain -", chains[0]);
+        _deployChain(chains[0]);
+        // }
     }
 
     function _deployChain(uint256 chain) internal {
         vm.selectFork(chain);
 
-        (
-            address newFactory,
-            address newBeacon,
-            Asset[] memory memAssets
-        ) = wrappedAssetsDeployer.run(multisig);
+        (address newFactory, address newBeacon, Asset[] memory memAssets) = wrappedAssetsDeployer.run(multisig);
         if (address(factory) != address(0)) {
-            require(
-                newFactory == address(factory),
-                "Factory address mimsmatch"
-            );
+            require(newFactory == address(factory), "Factory address mimsmatch");
         }
 
         if (address(beacon) != address(0)) {
             require(newBeacon == beacon, "Beacon address mimsmatch");
         }
 
-        if (address(permit2).code.length == 0) {
-            permit2Deployer.run();
-        }
-
-        (address newReactor, address newQuoter) = aggregatorDeployer.run(
-            address(permit2),
-            multisig
-        );
+        (address newReactor, address newQuoter) = aggregatorDeployer.run(address(permit2), multisig);
 
         if (address(reactor) != address(0)) {
-            require(
-                newReactor == address(reactor),
-                "Reactor address mimsmatch"
-            );
+            require(newReactor == address(reactor), "Reactor address mimsmatch");
         }
 
         if (address(quoter) != address(0)) {
@@ -97,9 +80,7 @@ contract StagingDeploymentScript is BaseScript {
         uint256 length = memAssets.length;
         for (uint256 i; i < length; ++i) {
             assets.push(memAssets[i]);
-            WrappedAsset wrappedAsset = WrappedAsset(
-                memAssets[i].deployedAddress
-            );
+            WrappedAsset wrappedAsset = WrappedAsset(memAssets[i].deployedAddress);
 
             vm.startBroadcast(multisigKey);
             wrappedAsset.grantRole(wrappedAsset.WITNESS_ROLE(), DEV_WITNESS);

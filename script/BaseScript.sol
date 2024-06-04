@@ -6,8 +6,7 @@ import "./Config.sol";
 
 abstract contract BaseScript is Script {
     bytes32 private constant DEV_ENV = keccak256(abi.encodePacked("DEV"));
-    bytes32 private constant STAGING_ENV =
-        keccak256(abi.encodePacked("STAGING"));
+    bytes32 private constant STAGING_ENV = keccak256(abi.encodePacked("STAGING"));
 
     uint256 internal deployerKey;
     uint256 internal multisigKey;
@@ -37,9 +36,7 @@ abstract contract BaseScript is Script {
 
             arbitrumFork = vm.createFork(vm.envString("STAGING_RPC_ARBITRUM"));
             baseFork = vm.createFork(vm.envString("STAGING_RPC_BASE"));
-            avalancheFork = vm.createFork(
-                vm.envString("STAGING_RPC_AVALANCHE")
-            );
+            avalancheFork = vm.createFork(vm.envString("STAGING_RPC_AVALANCHE"));
             polygonFork = vm.createFork(vm.envString("STAGING_RPC_POLYGON"));
         } else {
             revert("Unsupported");
