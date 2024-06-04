@@ -4,7 +4,7 @@ pragma solidity >=0.8.0;
 import "script/BaseScript.sol";
 
 import {Script, console2} from "forge-std/Script.sol";
-import {DEV_MINTER, DEV_BURNER, DEV_WITNESS, USDC_BASE, USDC_ARBITRUM, AssetsHelper, Asset} from "script/Config.sol";
+import {DEV_MINTER, DEV_BURNER, DEV_WITNESS, AssetsHelper, Asset} from "script/Config.sol";
 
 import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
@@ -35,8 +35,6 @@ contract DevDeploymentScript is BaseScript {
     Asset[] public assets;
 
     constructor() {
-        chains.push(baseFork);
-        chains.push(arbitrumFork);
         permit2 = IPermit2(0x000000000022D473030F116dDEE9F6B43aC78BA3);
         multisig = vm.addr(multisigKey);
         deployer = vm.addr(deployerKey);
@@ -51,13 +49,13 @@ contract DevDeploymentScript is BaseScript {
     }
 
     function run() public {
-        console2.log("- Deploying Arbitrum Chain -");
-        _deployChain(arbitrumFork, USDC_ARBITRUM);
-        console2.log("- Deploying Base Chain -");
-        _deployChain(baseFork, USDC_BASE);
+        for (uint256 i; i < chains.length; ++i) {
+            console2.log("- Deploying Chain -", chains[i]);
+            _deployChain(chains[i]);
+        }
     }
 
-    function _deployChain(uint256 chain, address usdc) internal {
+    function _deployChain(uint256 chain) internal {
         vm.selectFork(chain);
         (
             address newFactory,
@@ -112,20 +110,7 @@ contract DevDeploymentScript is BaseScript {
             vm.stopBroadcast();
         }
 
-        if (address(usdc).code.length == 0) {
-            ERC20Mock mockImpl = new ERC20Mock("USD Coin", "USDC", 6);
-            vm.rpc(
-                "anvil_setCode",
-                string(
-                    abi.encodePacked(
-                        '["',
-                        vm.toString(usdc),
-                        '", "',
-                        vm.toString(address(mockImpl).code),
-                        '"]'
-                    )
-                )
-            );
-        }
+        ERC20Mock usdcMock = new ERC20Mock("USD Coin", "USDC", 6);
+        console2.log("Mock USDC: ", address(usdcMock));
     }
 }

@@ -25,9 +25,6 @@ uint256 constant DEV_BURNER_KEY = 0x49ae9d5750ee8551a67587949012b47f1191c659dc09
 address constant DEV_WITNESS = 0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2;
 uint256 constant DEV_WITNESS_KEY = 0x0ea3845d5b208dea774e161c6abab0e7de4c2a124f320e630d9ec5447cc52e21;
 
-address constant DEV_USDC_WHALE_BASE = 0xee81B5Afc73Cf528778E0ED98622e434E5eFADb4;
-address constant DEV_USDC_WHALE_ARBITRUM = 0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D;
-
 /*
 ####################################################################
 ##                           STAGING                              ##
@@ -37,18 +34,6 @@ address constant DEV_USDC_WHALE_ARBITRUM = 0xB38e8c17e38363aF6EbdCb3dAE12e024358
 address constant STAGING_MINTER = 0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863;
 address constant STAGING_BURNER = 0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863;
 address constant STAGING_WITNESS = 0x3E1d6223614beB882144509E451c64605bc7c8D4;
-
-address constant USDC_ARBITRUM_TESTNET = 0xe40798620b12A6d42808310913552cc7a58eCa09;
-address constant USDC_BASE_TESTNET = 0x6d70F562d8651E8B598A5726aBDE77bf51681FdA;
-
-/*
-####################################################################
-##                           PROD                              ##
-####################################################################
-*/
-
-address constant USDC_ARBITRUM = 0xaf88d065e77c8cC2239327C5EDb3A432268e5831;
-address constant USDC_BASE = 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913;
 
 contract AssetsHelper is Script {
     Asset[] public assets;
