@@ -38,7 +38,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
 
     bytes internal constant OPERATION_TYPE = abi.encodePacked(
         "Operation(",
-        "OperationType opType,",
+        "uint8 opType,",
         "address account,",
         "uint256 amount,",
         "uint256 expiration,",
