@@ -4,7 +4,7 @@ pragma solidity >=0.8.0;
 import "script/BaseScript.sol";
 
 import {Script, console2} from "forge-std/Script.sol";
-import {DEV_MINTER, DEV_BURNER, DEV_WITNESS, AssetsHelper, Asset} from "script/Config.sol";
+import {STAGING_MINTER, STAGING_BURNER, STAGING_WITNESS, AssetsHelper, Asset} from "script/Config.sol";
 
 import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
@@ -83,12 +83,15 @@ contract StagingDeploymentScript is BaseScript {
             WrappedAsset wrappedAsset = WrappedAsset(memAssets[i].deployedAddress);
 
             vm.startBroadcast(multisigKey);
-            wrappedAsset.grantRole(wrappedAsset.WITNESS_ROLE(), DEV_WITNESS);
-            wrappedAsset.grantRole(wrappedAsset.MINTER_ROLE(), DEV_MINTER);
-            wrappedAsset.grantRole(wrappedAsset.BURNER_ROLE(), DEV_BURNER);
+            wrappedAsset.grantRole(
+                wrappedAsset.WITNESS_ROLE(),
+                STAGING_WITNESS
+            );
+            wrappedAsset.grantRole(wrappedAsset.MINTER_ROLE(), STAGING_MINTER);
+            wrappedAsset.grantRole(wrappedAsset.BURNER_ROLE(), STAGING_BURNER);
 
-            wrappedAsset.setMintLimit(DEV_MINTER, 100_000 ether);
-            wrappedAsset.setMintLimit(DEV_WITNESS, 200_000 ether);
+            wrappedAsset.setMintLimit(STAGING_MINTER, 100_000 ether);
+            wrappedAsset.setMintLimit(STAGING_WITNESS, 200_000 ether);
             vm.stopBroadcast();
         }
         vm.startBroadcast(deployerKey);
