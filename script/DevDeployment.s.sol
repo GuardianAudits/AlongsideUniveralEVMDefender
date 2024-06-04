@@ -109,8 +109,9 @@ contract DevDeploymentScript is BaseScript {
             wrappedAsset.setMintLimit(DEV_WITNESS, 200_000 ether);
             vm.stopBroadcast();
         }
-
+        vm.startBroadcast(deployerKey);
         ERC20Mock usdcMock = new ERC20Mock("USD Coin", "USDC", 6);
+        vm.stopBroadcast();
         console2.log("Mock USDC: ", address(usdcMock));
     }
 }
