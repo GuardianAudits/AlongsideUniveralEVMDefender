@@ -107,6 +107,10 @@ contract DevDeploymentScript is BaseScript {
 
             wrappedAsset.setMintLimit(DEV_MINTER, 100_000 ether);
             wrappedAsset.setMintLimit(DEV_WITNESS, 200_000 ether);
+
+            for (uint256 j; j < chainIds.length; ++j) {
+                wrappedAsset.whitelistChain(chainIds[j]);
+            }
             vm.stopBroadcast();
         }
         vm.startBroadcast(deployerKey);

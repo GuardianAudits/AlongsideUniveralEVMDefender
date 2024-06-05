@@ -6,7 +6,8 @@ import "./Config.sol";
 
 abstract contract BaseScript is Script {
     bytes32 private constant DEV_ENV = keccak256(abi.encodePacked("DEV"));
-    bytes32 private constant STAGING_ENV = keccak256(abi.encodePacked("STAGING"));
+    bytes32 private constant STAGING_ENV =
+        keccak256(abi.encodePacked("STAGING"));
 
     uint256 internal deployerKey;
     uint256 internal multisigKey;
@@ -16,6 +17,7 @@ abstract contract BaseScript is Script {
     uint256 public avalancheFork;
     uint256 public polygonFork;
     uint256[] public chains;
+    uint256[] public chainIds;
 
     bytes32 public deploySalt;
 
@@ -36,7 +38,9 @@ abstract contract BaseScript is Script {
 
             arbitrumFork = vm.createFork(vm.envString("STAGING_RPC_ARBITRUM"));
             baseFork = vm.createFork(vm.envString("STAGING_RPC_BASE"));
-            avalancheFork = vm.createFork(vm.envString("STAGING_RPC_AVALANCHE"));
+            avalancheFork = vm.createFork(
+                vm.envString("STAGING_RPC_AVALANCHE")
+            );
             polygonFork = vm.createFork(vm.envString("STAGING_RPC_POLYGON"));
         } else {
             revert("Unsupported");
@@ -46,5 +50,9 @@ abstract contract BaseScript is Script {
         chains.push(baseFork);
         chains.push(avalancheFork);
         chains.push(polygonFork);
+        chainIds.push(4216142);
+        chainIds.push(845321);
+        chainIds.push(431133);
+        chainIds.push(800011);
     }
 }
