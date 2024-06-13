@@ -3,15 +3,16 @@ pragma solidity ^0.8.20;
 
 import {Test, console2} from "forge-std/Test.sol";
 
+import {BaseScript} from "script/BaseScript.sol";
+
 import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
 import {ExclusiveDutchOrderReactor} from "UniswapX/src/reactors/ExclusiveDutchOrderReactor.sol";
 import {OrderQuoter} from "UniswapX/src/lens/OrderQuoter.sol";
 import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
 import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
-import {AssetsHelper, Asset} from "script/Config.sol";
 
-contract TestsBase is Test {
+contract TestsBase is Test, BaseScript {
     address public immutable MULTISIG;
     uint256 public immutable MULTISIG_KEY;
     address public immutable MINTER;
@@ -29,17 +30,16 @@ contract TestsBase is Test {
     IPermit2 public permit2;
     ERC20Mock public usdc;
 
-    Asset[] public assets;
-
     constructor() {
         (MULTISIG, MULTISIG_KEY) = makeAddrAndKey("MULTISIG");
         (MINTER, MINTER_KEY) = makeAddrAndKey("MINTER");
         (BURNER, BURNER_KEY) = makeAddrAndKey("BURNER");
         (USER, USER_KEY) = makeAddrAndKey("USER");
         (WITNESS, WITNESS_KEY) = makeAddrAndKey("WITNESS");
+
+        _getAssets();
     }
 
-    
     function setUp() public virtual {
         _deployPermit2();
 
@@ -47,24 +47,19 @@ contract TestsBase is Test {
 
         factory = new WrapFactory(address(assetImpl), MULTISIG);
 
-        AssetsHelper assetsHelper = new AssetsHelper(address(factory), address(factory.beacon()), MULTISIG);
-        Asset[] memory memAssets = assetsHelper.getAssets();
-
-        uint256 length = memAssets.length;
+        uint256 length = assets.length;
         for (uint256 i; i < length; ++i) {
-            vm.startPrank(MULTISIG);
-            address asset = factory.deployBeaconProxy(memAssets[i].name, memAssets[i].symbol);
-            assets.push(Asset(memAssets[i].name, memAssets[i].symbol, asset));
+            WrappedAsset.Operator[] memory operators = new WrappedAsset.Operator[](3);
+            uint256[] memory chains = new uint256[](1);
 
-            WrappedAsset wrappedAsset = WrappedAsset(asset);
+            operators[0] = WrappedAsset.Operator(assetImpl.MINTER_ROLE(), MINTER, 100_000 ether);
+            operators[1] = WrappedAsset.Operator(assetImpl.BURNER_ROLE(), BURNER, 0);
+            operators[2] = WrappedAsset.Operator(assetImpl.WITNESS_ROLE(), WITNESS, 200_000 ether);
+            chains[0] = 42161;
 
-            wrappedAsset.grantRole(wrappedAsset.WITNESS_ROLE(), WITNESS);
-            wrappedAsset.grantRole(wrappedAsset.MINTER_ROLE(), MINTER);
-            wrappedAsset.grantRole(wrappedAsset.BURNER_ROLE(), BURNER);
-
-            wrappedAsset.setMintLimit(MINTER, 100_000 ether);
-            wrappedAsset.setMintLimit(WITNESS, 200_000 ether);
-            vm.stopPrank();
+            vm.prank(MULTISIG);
+            address asset = factory.deployBeaconProxy(assets[i].name, assets[i].symbol, operators, chains);
+            assets[i].development = asset;
         }
 
         reactor = new ExclusiveDutchOrderReactor(IPermit2(permit2), MULTISIG);

@@ -4,117 +4,28 @@ pragma solidity >=0.8.0;
 import "script/BaseScript.sol";
 
 import {Script, console2} from "forge-std/Script.sol";
-import {STAGING_MINTER, STAGING_BURNER, STAGING_WITNESS, AssetsHelper, Asset} from "script/Config.sol";
-
-import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
-import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
-import {ExclusiveDutchOrderReactor} from "UniswapX/src/reactors/ExclusiveDutchOrderReactor.sol";
-import {OrderQuoter} from "UniswapX/src/lens/OrderQuoter.sol";
-import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
-
-import {DeployWrappedAssetsScript} from "./WrappedAssets/DeployWrappedAssets.s.sol";
-import {DeployAggregatorScript} from "./Aggregator/DeployAggregator.s.sol";
-import {DeployPermit2Script} from "./Aggregator/DeployPermit2.s.sol";
 
 import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
 
 contract StagingDeploymentScript is BaseScript {
-    address public immutable multisig;
-    address public immutable deployer;
+    address public deployer;
 
-    WrapFactory public immutable factory;
-    address public immutable beacon;
-    ExclusiveDutchOrderReactor public immutable reactor;
-    OrderQuoter public immutable quoter;
-    IPermit2 public immutable permit2;
+    function run(uint256 chain) public {
+        _loadStagingEnv(chain);
 
-    DeployWrappedAssetsScript private wrappedAssetsDeployer;
-    DeployPermit2Script private permit2Deployer;
-    DeployAggregatorScript private aggregatorDeployer;
+        deployer = vm.addr(privateKey);
 
-    Asset[] public assets;
-
-    constructor() {
-        permit2 = IPermit2(0x000000000022D473030F116dDEE9F6B43aC78BA3);
-        multisig = vm.addr(multisigKey);
-        deployer = vm.addr(deployerKey);
-
-        wrappedAssetsDeployer = new DeployWrappedAssetsScript();
-        permit2Deployer = new DeployPermit2Script();
-        aggregatorDeployer = new DeployAggregatorScript();
-
-        vm.makePersistent(address(wrappedAssetsDeployer));
-        vm.makePersistent(address(permit2Deployer));
-        vm.makePersistent(address(aggregatorDeployer));
+        _deployChain();
     }
 
-    function run() public {
-        // for (uint256 i; i < chains.length; ++i) {
-        // console2.log("- Deploying Chain -", chains[0]);
-        _deployChain(chains[0]);
-        // }
-    }
+    function _deployChain() internal {
+        _deployWrappedAssets();
 
-    function _deployChain(uint256 chain) internal {
-        vm.selectFork(chain);
+        _deployAggregator();
 
-        (
-            address newFactory,
-            address newBeacon,
-            Asset[] memory memAssets
-        ) = wrappedAssetsDeployer.run(multisig);
-        if (address(factory) != address(0)) {
-            require(
-                newFactory == address(factory),
-                "Factory address mimsmatch"
-            );
-        }
+        vm.broadcast(privateKey);
+        ERC20Mock usdcMock = new ERC20Mock{salt: deploySalt}("USD Coin", "USDC", 6);
 
-        if (address(beacon) != address(0)) {
-            require(newBeacon == beacon, "Beacon address mimsmatch");
-        }
-
-        (address newReactor, address newQuoter) = aggregatorDeployer.run(
-            address(permit2),
-            multisig
-        );
-
-        if (address(reactor) != address(0)) {
-            require(
-                newReactor == address(reactor),
-                "Reactor address mimsmatch"
-            );
-        }
-
-        if (address(quoter) != address(0)) {
-            require(newQuoter == address(quoter), "Quoter address mimsmatch");
-        }
-
-        uint256 length = memAssets.length;
-        for (uint256 i; i < length; ++i) {
-            assets.push(memAssets[i]);
-            WrappedAsset wrappedAsset = WrappedAsset(
-                memAssets[i].deployedAddress
-            );
-
-            vm.startBroadcast(multisigKey);
-            wrappedAsset.grantRole(
-                wrappedAsset.WITNESS_ROLE(),
-                STAGING_WITNESS
-            );
-            wrappedAsset.grantRole(wrappedAsset.MINTER_ROLE(), STAGING_MINTER);
-            wrappedAsset.grantRole(wrappedAsset.BURNER_ROLE(), STAGING_BURNER);
-
-            wrappedAsset.setMintLimit(STAGING_MINTER, 100_000 ether);
-            wrappedAsset.setMintLimit(STAGING_WITNESS, 200_000 ether);
-            for (uint256 j; j < chainIds.length; ++j) {
-                wrappedAsset.whitelistChain(chainIds[j]);
-            }
-            vm.stopBroadcast();
-        }
-        vm.startBroadcast(deployerKey);
-        ERC20Mock usdcMock = new ERC20Mock("USD Coin", "USDC", 6);
-        vm.stopBroadcast();
         console2.log("Mock USDC: ", address(usdcMock));
     }
 }

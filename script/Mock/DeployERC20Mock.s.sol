@@ -7,9 +7,9 @@ import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
 
 contract DeployERC20Mock is BaseScript {
     function run(string memory name, string memory symbol, uint8 decimals) public returns (address) {
-        vm.startBroadcast(deployerKey);
+        vm.startBroadcast(privateKey);
 
-        ERC20Mock mock = new ERC20Mock{salt: keccak256(abi.encodePacked("Universal USDC Mock"))}(name, symbol, decimals);
+        ERC20Mock mock = new ERC20Mock{salt: deploySalt}(name, symbol, decimals);
 
         vm.stopBroadcast();
 

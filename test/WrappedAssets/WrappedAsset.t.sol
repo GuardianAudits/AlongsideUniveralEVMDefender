@@ -3,65 +3,109 @@ pragma solidity ^0.8.20;
 
 import {TestsBase, console2} from "test/TestsBase.sol";
 
-import {DEV_MINTER, DEV_MINTER_KEY, DEV_BURNER, DEV_BURNER_KEY, DEV_WITNESS, DEV_WITNESS_KEY, Asset} from "script/Config.sol";
-
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
 
 contract WrappedAssetTest is TestsBase {
-    // function test_fuzz_mint_signature(uint256 amount)
-    //     public
-    //     returns (bytes memory minterSig, bytes memory witnessSig)
-    // {
-    //     console2.log(assets.length);
-    //     WrappedAsset asset = WrappedAsset(assets[0].deployedAddress);
-    //     amount = bound(amount, 1, type(uint256).max);
-    //     if (amount > 100_000 ether) {
-    //         vm.startPrank(MULTISIG);
-    //         asset.setMintLimit(MINTER, amount);
-    //         asset.setMintLimit(WITNESS, amount);
-    //         vm.stopPrank();
-    //     }
-    //     uint256 expiration = block.timestamp + 10 days;
-    //     WrappedAsset.Operation memory op = WrappedAsset.Operation({
-    //         opType: WrappedAsset.OperationType.Mint,
-    //         account: MINTER,
-    //         amount: amount,
-    //         expiration: expiration,
-    //         nonce: asset.nonces(MINTER)
-    //     });
-    //     bytes32 digest = asset.hashOperation(op);
-    //     minterSig = _sign(MINTER_KEY, digest);
-    //     witnessSig = _sign(WITNESS_KEY, digest);
-    //     uint256 balBefore = asset.balanceOf(MINTER);
-    //     asset.mint(MINTER, amount, expiration, minterSig, witnessSig);
-    //     uint256 balAfter = asset.balanceOf(MINTER);
-    //     assertEq(balBefore, balAfter - amount, "Balance mimsmatch");
-    // }
-    // function test_fuzz_burn_signature(uint256 amount) public returns (bytes memory burnerSig) {
-    //     WrappedAsset asset = WrappedAsset(assets[0].deployedAddress);
-    //     amount = bound(amount, 1, type(uint256).max);
-    //     test_fuzz_mint_signature(amount);
-    //     vm.prank(MINTER);
-    //     asset.transfer(BURNER, amount);
-    //     uint256 expiration = block.timestamp + 10 days;
-    //     WrappedAsset.Operation memory op = WrappedAsset.Operation({
-    //         opType: WrappedAsset.OperationType.Burn,
-    //         account: BURNER,
-    //         amount: amount,
-    //         expiration: expiration,
-    //         nonce: asset.nonces(BURNER)
-    //     });
-    //     bytes32 digest = asset.hashOperation(op);
-    //     burnerSig = _sign(BURNER_KEY, digest);
-    //     uint256 balBefore = asset.balanceOf(BURNER);
-    //     asset.burn(BURNER, amount, expiration, burnerSig);
-    //     uint256 balAfter = asset.balanceOf(BURNER);
-    //     assertEq(balAfter, balBefore - amount, "Balance mimsmatch");
-    // }
-    // function _sign(uint256 key, bytes32 digest) internal pure returns (bytes memory) {
-    //     (uint8 v, bytes32 r, bytes32 s) = vm.sign(key, digest);
-    //     return abi.encodePacked(r, s, v);
-    // }
+    function test_fuzz_mint_signature(uint256 amount)
+        public
+        returns (bytes memory minterSig, bytes memory witnessSig)
+    {
+        console2.log(assets.length);
+        WrappedAsset asset = WrappedAsset(assets[0].development);
+        amount = bound(amount, 1, type(uint256).max);
+
+        if (amount > 100_000 ether) {
+            vm.startPrank(MULTISIG);
+            asset.setMintLimit(MINTER, amount);
+            asset.setMintLimit(WITNESS, amount);
+            vm.stopPrank();
+        }
+
+        uint256 expiration = block.timestamp + 10 days;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Mint,
+            account: MINTER,
+            amount: amount,
+            expiration: expiration,
+            nonce: asset.nonces(MINTER)
+        });
+
+        bytes32 digest = asset.hash(op);
+        minterSig = _sign(MINTER_KEY, digest);
+        witnessSig = _sign(WITNESS_KEY, digest);
+
+        uint256 balBefore = asset.balanceOf(MINTER);
+
+        asset.mint(MINTER, amount, expiration, minterSig, witnessSig);
+
+        uint256 balAfter = asset.balanceOf(MINTER);
+
+        assertEq(balBefore, balAfter - amount, "Balance mimsmatch");
+    }
+
+    function test_fuzz_burn_signature(uint256 amount) public returns (bytes memory burnerSig) {
+        WrappedAsset asset = WrappedAsset(assets[0].development);
+
+        amount = bound(amount, 1, type(uint256).max);
+
+        test_fuzz_mint_signature(amount);
+        vm.prank(MINTER);
+        asset.transfer(BURNER, amount);
+
+        uint256 expiration = block.timestamp + 10 days;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Burn,
+            account: BURNER,
+            amount: amount,
+            expiration: expiration,
+            nonce: asset.nonces(BURNER)
+        });
+
+        bytes32 digest = asset.hash(op);
+        burnerSig = _sign(BURNER_KEY, digest);
+
+        uint256 balBefore = asset.balanceOf(BURNER);
+
+        asset.burn(BURNER, amount, expiration, burnerSig);
+
+        uint256 balAfter = asset.balanceOf(BURNER);
+
+        assertEq(balAfter, balBefore - amount, "Balance mimsmatch");
+    }
+
+    function test_fuzz_bridge(uint256 amount) public {
+        WrappedAsset asset = WrappedAsset(assets[0].development);
+
+        amount = bound(amount, 1, type(uint256).max);
+
+        deal(address(asset), USER, amount);
+
+        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
+            operation: WrappedAsset.Operation({
+                opType: WrappedAsset.OperationType.InitiateBridge,
+                account: USER,
+                amount: amount,
+                expiration: block.timestamp + 5 days,
+                nonce: asset.nonces(USER)
+            }),
+            originChain: block.chainid,
+            destinationChain: 42161
+        });
+
+        bytes32 digest = asset.hash(bridgeOp);
+        bytes memory userSig = _sign(USER_KEY, digest);
+
+        vm.prank(BURNER);
+        asset.initiateBridge(USER, amount, 42161, block.timestamp + 5 days, userSig);
+    }
+
+    function _sign(uint256 key, bytes32 digest) internal pure returns (bytes memory) {
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(key, digest);
+        return abi.encodePacked(r, s, v);
+    }
+
     // function test_fuzz_mint_direct(uint256 amount) public {
     //     amount = bound(amount, 1, type(uint256).max);
     //     uint256 balBefore = asset.balanceOf(USER);

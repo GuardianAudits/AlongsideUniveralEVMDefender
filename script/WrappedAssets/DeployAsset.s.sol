@@ -3,21 +3,14 @@ pragma solidity ^0.8.0;
 
 import "script/BaseScript.sol";
 
-import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
-
 contract DeployAssetScript is BaseScript {
     function run(
-        address _factory,
+        address factory,
         string memory name,
-        string memory symbol
+        string memory symbol,
+        WrappedAsset.Operator[] calldata operators,
+        uint256[] calldata chains
     ) public returns (address asset) {
-        require(_factory != address(0), "Zero Address");
-
-        WrapFactory factory = WrapFactory(_factory);
-
-        vm.broadcast(multisigKey);
-        asset = factory.deployBeaconProxy(name, symbol);
-
-        console2.log(name, "address: ", asset);
+        return _deployAsset(factory, name, symbol, operators, chains);
     }
 }
