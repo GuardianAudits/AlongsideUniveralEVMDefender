@@ -3,17 +3,6 @@ pragma solidity ^0.8.20;
 
 import {TestsBase, console2} from "test/TestsBase.sol";
 
-import {
-    DEV_MINTER,
-    DEV_MINTER_KEY,
-    DEV_BURNER,
-    DEV_BURNER_KEY,
-    DEV_WITNESS,
-    DEV_WITNESS_KEY,
-    USDC_BASE,
-    Asset
-} from "script/Config.sol";
-
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
 
 import {DutchInput, DutchOutput} from "UniswapX/src/lib/DutchOrderLib.sol";
@@ -44,9 +33,8 @@ contract UniversalExclusiveDutchReactorTest is TestsBase, PermitSignature {
         "DutchOutput[] outputs)"
     );
 
-    bytes internal constant ORDER_TYPE = abi.encodePacked(
-        EXCLUSIVE_DUTCH_LIMIT_ORDER_TYPE, DUTCH_OUTPUT_TYPE, ORDER_INFO_TYPE
-    );
+    bytes internal constant ORDER_TYPE =
+        abi.encodePacked(EXCLUSIVE_DUTCH_LIMIT_ORDER_TYPE, DUTCH_OUTPUT_TYPE, ORDER_INFO_TYPE);
     bytes32 internal constant ORDER_TYPE_HASH = keccak256(ORDER_TYPE);
 
     bytes internal constant ORDER_INFO_TYPE =
@@ -57,11 +45,10 @@ contract UniversalExclusiveDutchReactorTest is TestsBase, PermitSignature {
         "DutchOutput(address token,uint256 startAmount,uint256 endAmount,address recipient)";
     bytes32 internal constant DUTCH_OUTPUT_TYPE_HASH = keccak256(DUTCH_OUTPUT_TYPE);
 
-    bytes32 private constant USDC_PERMIT_TYPEHASH =
-        0x6e71edae12b1b97f4d1f60370fef10105fa2faae0126114a169c64845d6126c9;
+    bytes32 private constant USDC_PERMIT_TYPEHASH = 0x6e71edae12b1b97f4d1f60370fef10105fa2faae0126114a169c64845d6126c9;
 
     function test_usdc_swap_directApproval() public {
-        WrappedAsset outputToken = WrappedAsset(assets[0].deployedAddress); //uSol
+        WrappedAsset outputToken = WrappedAsset(assets[0].development); //uSol
 
         // Give user 10,000 USDC
         deal(address(usdc), USER, 10_000 ether);
@@ -98,8 +85,15 @@ contract UniversalExclusiveDutchReactorTest is TestsBase, PermitSignature {
         outputs[0] = output;
 
         // Build Dutch Order
-        ExclusiveDutchOrder memory order =
-            ExclusiveDutchOrder({info: info, decayStartTime: 2 minutes, decayEndTime: 5 minutes, exclusiveFiller: address(0), exclusivityOverrideBps: 0, input: input, outputs: outputs});
+        ExclusiveDutchOrder memory order = ExclusiveDutchOrder({
+            info: info,
+            decayStartTime: 2 minutes,
+            decayEndTime: 5 minutes,
+            exclusiveFiller: address(0),
+            exclusivityOverrideBps: 0,
+            input: input,
+            outputs: outputs
+        });
 
         // Sign and Build Signed Order
         SignedOrder memory signed = SignedOrder(abi.encode(order), signOrder(USER_KEY, address(permit2), order));
@@ -110,15 +104,14 @@ contract UniversalExclusiveDutchReactorTest is TestsBase, PermitSignature {
         uint256 expiration = block.timestamp + 10 days;
 
         WrappedAsset.Operation memory op = WrappedAsset.Operation({
-            operation: WrappedAsset.OperationType.Mint,
+            opType: WrappedAsset.OperationType.Mint,
             account: MINTER,
             amount: output.startAmount,
             expiration: expiration,
             nonce: outputToken.nonces(MINTER)
         });
 
-        bytes32 digest = outputToken.hashOperation(op);
-        bytes memory minterSig = _sign(MINTER_KEY, digest);
+        bytes32 digest = outputToken.hash(op);
         bytes memory witnessSig = _sign(WITNESS_KEY, digest);
 
         outputToken.mint(output.startAmount, expiration, witnessSig);
@@ -131,9 +124,9 @@ contract UniversalExclusiveDutchReactorTest is TestsBase, PermitSignature {
 
         vm.stopPrank();
     }
-    
+
     function test_usdc_swap_erc20PermitApproval() public {
-        WrappedAsset outputToken = WrappedAsset(assets[0].deployedAddress); //uSol
+        WrappedAsset outputToken = WrappedAsset(assets[0].development); //uSol
 
         // Give user 10,000 USDC
         deal(address(usdc), USER, 10_000 ether);
@@ -141,7 +134,11 @@ contract UniversalExclusiveDutchReactorTest is TestsBase, PermitSignature {
         // User gives USDC approval to permit 2 contract through USDC permit.
         {
             uint256 nonce = usdc.nonces(USER);
-            bytes32 structHash = keccak256(abi.encode(USDC_PERMIT_TYPEHASH, USER, address(permit2), type(uint256).max, nonce, block.timestamp + 5 days));
+            bytes32 structHash = keccak256(
+                abi.encode(
+                    USDC_PERMIT_TYPEHASH, USER, address(permit2), type(uint256).max, nonce, block.timestamp + 5 days
+                )
+            );
             bytes32 permitDigest = MessageHashUtils.toTypedDataHash(usdc.DOMAIN_SEPARATOR(), structHash);
             (uint8 v, bytes32 r, bytes32 s) = vm.sign(USER_KEY, permitDigest);
             usdc.permit(USER, address(permit2), type(uint256).max, block.timestamp + 5 days, v, r, s);
@@ -175,8 +172,15 @@ contract UniversalExclusiveDutchReactorTest is TestsBase, PermitSignature {
         outputs[0] = output;
 
         // Build Dutch Order
-        ExclusiveDutchOrder memory order =
-            ExclusiveDutchOrder({info: info, decayStartTime: 2 minutes, decayEndTime: 5 minutes, exclusiveFiller: address(0), exclusivityOverrideBps: 0, input: input, outputs: outputs});
+        ExclusiveDutchOrder memory order = ExclusiveDutchOrder({
+            info: info,
+            decayStartTime: 2 minutes,
+            decayEndTime: 5 minutes,
+            exclusiveFiller: address(0),
+            exclusivityOverrideBps: 0,
+            input: input,
+            outputs: outputs
+        });
 
         // Sign and Build Signed Order
         SignedOrder memory signed = SignedOrder(abi.encode(order), signOrder(USER_KEY, address(permit2), order));
@@ -187,15 +191,14 @@ contract UniversalExclusiveDutchReactorTest is TestsBase, PermitSignature {
         uint256 expiration = block.timestamp + 10 days;
 
         WrappedAsset.Operation memory op = WrappedAsset.Operation({
-            operation: WrappedAsset.OperationType.Mint,
+            opType: WrappedAsset.OperationType.Mint,
             account: MINTER,
             amount: output.startAmount,
             expiration: expiration,
             nonce: outputToken.nonces(MINTER)
         });
 
-        bytes32 digest = outputToken.hashOperation(op);
-        bytes memory minterSig = _sign(MINTER_KEY, digest);
+        bytes32 digest = outputToken.hash(op);
         bytes memory witnessSig = _sign(WITNESS_KEY, digest);
 
         outputToken.mint(output.startAmount, expiration, witnessSig);
