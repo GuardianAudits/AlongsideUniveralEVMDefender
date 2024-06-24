@@ -1,146 +1,146 @@
 {
-    "addresses": {
-        "multisig": {
-            "development": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0",
-            "staging": "0x0000000000000000000000000000000000000000",
-            "production": "0x0000000000000000000000000000000000000000"
-        },
-        "witness": {
-            "development": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2",
-            "staging": "0x0000000000000000000000000000000000000000",
-            "production": "0x0000000000000000000000000000000000000000"
-        },
-        "minter": {
-            "development": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
-            "staging": "0x0000000000000000000000000000000000000000",
-            "production": "0x0000000000000000000000000000000000000000"
-        },
-        "burner": {
-            "development": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
-            "staging": "0x0000000000000000000000000000000000000000",
-            "production": "0x0000000000000000000000000000000000000000"
-        }
+  "addresses": {
+    "multisig": {
+      "development": "0x72574e97F0c0052180F1A3e062e962B0FC74E3EA",
+      "staging": "0x66595ccF4D1Af8D522827D63E1B127b03877BAD7",
+      "production": "0x66595ccF4D1Af8D522827D63E1B127b03877BAD7"
     },
-    "assets": [
-        {
-            "name": "Bitcoin (Universal)",
-            "symbol": "uBTC",
-            "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
-            "production_address": "0x0000000000000000000000000000000000000000"
-        },
-        {
-            "name": "Solana (Universal)",
-            "symbol": "uSOL",
-            "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
-            "production_address": "0x0000000000000000000000000000000000000000"
-        },
-        {
-            "name": "XRP (Universal)",
-            "symbol": "uXRP",
-            "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
-            "production_address": "0x0000000000000000000000000000000000000000"
-        },
-        {
-            "name": "Dogecoin (Universal)",
-            "symbol": "uDOGE",
-            "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
-            "production_address": "0x0000000000000000000000000000000000000000"
-        },
-        {
-            "name": "Polkadot (Universal)",
-            "symbol": "uDOT",
-            "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
-            "production_address": "0x0000000000000000000000000000000000000000"
-        },
-        {
-            "name": "NEAR (Universal)",
-            "symbol": "uNEAR",
-            "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
-            "production_address": "0x0000000000000000000000000000000000000000"
-        },
-        {
-            "name": "Litecoin (Universal)",
-            "symbol": "uLTC",
-            "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
-            "production_address": "0x0000000000000000000000000000000000000000"
-        },
-        {
-            "name": "Cardano (Universal)",
-            "symbol": "uADA",
-            "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
-            "production_address": "0x0000000000000000000000000000000000000000"
-        },
-        {
-            "name": "Bitcoin Cash (Universal)",
-            "symbol": "uBCH",
-            "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
-            "production_address": "0x0000000000000000000000000000000000000000"
-        },
-        {
-            "name": "Algorand (Universal)",
-            "symbol": "uALGO",
-            "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
-            "production_address": "0x0000000000000000000000000000000000000000"
-        }
-    ],
-    "chains" : [
-        {
-            "name": "Arbitrum Sepolia",
-            "environment": "staging",
-            "rpc_env": "ARBITRUM_SEPOLIA_RPC",
-            "id": 421614
-        },
-        {
-            "name": "Base Sepolia",
-            "environment": "staging",
-            "rpc_env": "BASE_SEPOLIA_RPC",
-            "id": 84532
-        },
-        {
-            "name": "Avalanche Fuji",
-            "environment": "staging",
-            "rpc_env": "AVALANCHE_FUJI_RPC",
-            "id": 43114
-        },
-        {
-            "name": "Polygon Amoy",
-            "environment": "staging",
-            "rpc_env": "POLYGON_AMOY_RPC",
-            "id": 80002
-        },
-        {
-            "name": "Anvil Arbitrum",
-            "environment": "development",
-            "rpc_env": "DEV_RPC_ARBITRUM",
-            "id": 4216142
-        },
-        {
-            "name": "Anvil Base",
-            "environment": "development",
-            "rpc_env": "DEV_RPC_BASE",
-            "id": 845321
-        },
-        {
-            "name": "Anvil Avalanche",
-            "environment": "development",
-            "rpc_env": "DEV_RPC_AVALANCHE",
-            "id": 431133
-        },
-        {
-            "name": "Anvil Polygon",
-            "environment": "development",
-            "rpc_env": "DEV_RPC_POLYGON",
-            "id": 800011
-        }
-    ]
+    "witness": {
+      "development": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0",
+      "staging": "0x3e1d6223614beb882144509e451c64605bc7c8d4",
+      "production": "0x3e1d6223614beb882144509e451c64605bc7c8d4"
+    },
+    "minter": {
+      "development": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
+      "staging": "0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863",
+      "production": "0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863"
+    },
+    "burner": {
+      "development": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
+      "staging": "0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863",
+      "production": "0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863"
+    }
+  },
+  "assets": [
+    {
+      "name": "DONOTUSE Bitcoin (Universal)",
+      "symbol": "DONOTUSEuBTC",
+      "development_address": "0x0000000000000000000000000000000000000000",
+      "staging_address": "0x0000000000000000000000000000000000000000",
+      "production_address": "0x4A1904203bCca636B9D9DC96a6703219845774b1"
+    },
+    {
+      "name": "DONOTUSE Solana (Universal)",
+      "symbol": "DONOTUSEuSOL",
+      "development_address": "0x0000000000000000000000000000000000000000",
+      "staging_address": "0x0000000000000000000000000000000000000000",
+      "production_address": "0x23DDd5C87D5ff9e5a248D3e7Ced867F7c51BB5BA"
+    },
+    {
+      "name": "DONOTUSE XRP (Universal)",
+      "symbol": "DONOTUSEuXRP",
+      "development_address": "0x0000000000000000000000000000000000000000",
+      "staging_address": "0x0000000000000000000000000000000000000000",
+      "production_address": "0x1a09CbcD66feb4F20750eBbD3A5546Ce17723Be7"
+    },
+    {
+      "name": "DONOTUSE Dogecoin (Universal)",
+      "symbol": "DONOTUSEuDOGE",
+      "development_address": "0x0000000000000000000000000000000000000000",
+      "staging_address": "0x0000000000000000000000000000000000000000",
+      "production_address": "0x433DacB30eC00CEC60E6C1bd480aafcc994b2c63"
+    },
+    {
+      "name": "DONOTUSE Polkadot (Universal)",
+      "symbol": "DONOTUSEuDOT",
+      "development_address": "0x0000000000000000000000000000000000000000",
+      "staging_address": "0x0000000000000000000000000000000000000000",
+      "production_address": "0xBb3F6Bf95922Ee4Cc74d2656C84729f4bba71324"
+    },
+    {
+      "name": "DONOTUSE NEAR (Universal)",
+      "symbol": "DONOTUSEuNEAR",
+      "development_address": "0x0000000000000000000000000000000000000000",
+      "staging_address": "0x0000000000000000000000000000000000000000",
+      "production_address": "0x04DF1448d6f4898f34500Aa3C7e0b3E2632150f6"
+    },
+    {
+      "name": "DONOTUSE Litecoin (Universal)",
+      "symbol": "DONOTUSEuLTC",
+      "development_address": "0x0000000000000000000000000000000000000000",
+      "staging_address": "0x0000000000000000000000000000000000000000",
+      "production_address": "0xDc3E2743E87BE9144339bA1b066559E82aE022c8"
+    },
+    {
+      "name": "DONOTUSE Cardano (Universal)",
+      "symbol": "DONOTUSEuADA",
+      "development_address": "0x0000000000000000000000000000000000000000",
+      "staging_address": "0x0000000000000000000000000000000000000000",
+      "production_address": "0x73f84d290f4627590e0AdaFE9d692b53189A8860"
+    },
+    {
+      "name": "DONOTUSE Bitcoin Cash (Universal)",
+      "symbol": "DONOTUSEuBCH",
+      "development_address": "0x0000000000000000000000000000000000000000",
+      "staging_address": "0x0000000000000000000000000000000000000000",
+      "production_address": "0x37700549Bb6b4Bc05c043872B4434632818C05Ae"
+    },
+    {
+      "name": "DONOTUSE Algorand (Universal)",
+      "symbol": "DONOTUSEuALGO",
+      "development_address": "0x0000000000000000000000000000000000000000",
+      "staging_address": "0x0000000000000000000000000000000000000000",
+      "production_address": "0x0Dd8867B806dA7A1341691e2d90F459629EFaB81"
+    }
+  ],
+  "chains": [
+    {
+      "name": "Arbitrum Sepolia",
+      "environment": "staging",
+      "rpc_env": "STAGING_RPC_ARBITRUM",
+      "id": 421614
+    },
+    {
+      "name": "Base Sepolia",
+      "environment": "staging",
+      "rpc_env": "STAGING_RPC_BASE",
+      "id": 84532
+    },
+    {
+      "name": "Avalanche Fuji",
+      "environment": "staging",
+      "rpc_env": "STAGING_RPC_AVALANCHE",
+      "id": 43114
+    },
+    {
+      "name": "Polygon Amoy",
+      "environment": "staging",
+      "rpc_env": "STAGING_RPC_POLYGON",
+      "id": 80002
+    },
+    {
+      "name": "Anvil Arbitrum",
+      "environment": "development",
+      "rpc_env": "DEV_RPC_ARBITRUM",
+      "id": 4216142
+    },
+    {
+      "name": "Anvil Base",
+      "environment": "development",
+      "rpc_env": "DEV_RPC_BASE",
+      "id": 845321
+    },
+    {
+      "name": "Anvil Avalanche",
+      "environment": "development",
+      "rpc_env": "DEV_RPC_AVALANCHE",
+      "id": 431133
+    },
+    {
+      "name": "Anvil Polygon",
+      "environment": "development",
+      "rpc_env": "DEV_RPC_POLYGON",
+      "id": 800011
+    }
+  ]
 }
