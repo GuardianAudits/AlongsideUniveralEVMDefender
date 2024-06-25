@@ -1,12 +1,12 @@
 {
   "addresses": {
     "multisig": {
-      "development": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0",
+      "development": "0x72574e97F0c0052180F1A3e062e962B0FC74E3EA",
       "staging": "0x66595ccF4D1Af8D522827D63E1B127b03877BAD7",
       "production": "0x66595ccF4D1Af8D522827D63E1B127b03877BAD7"
     },
     "witness": {
-      "development": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2",
+      "development": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0",
       "staging": "0x3e1d6223614beb882144509e451c64605bc7c8d4",
       "production": "0x3e1d6223614beb882144509e451c64605bc7c8d4"
     },
