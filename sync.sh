@@ -1,3 +1,9 @@
+# Check if the current branch is main
+current_branch=$(git rev-parse --abbrev-ref HEAD)
+if [[ "$current_branch" != "main" ]]; then
+  echo "You are not on the main branch. Please switch to the main branch before running this script."
+  exit 1
+fi
 git fetch
 git pull
 git checkout main
