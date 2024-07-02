@@ -10,6 +10,7 @@ cd child-a
 git init
 git remote add origin https://github.com/Alongside-Finance/universal-contracts.git
 git add .
+git rm --cached sync.sh
 git commit -m "sync"
 git push origin main --force
 rm -rf .git
