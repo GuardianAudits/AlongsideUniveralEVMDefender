@@ -17,12 +17,16 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
 
     event MintQueued(address indexed minter, uint256 amount, uint256 timestamp, bytes32 predecessor);
     event TokensBurnt(address indexed burner, uint256 amount);
-    event BridgeInitiated(address indexed initiator, address indexed user, uint256 amount, uint256 destinationChain);
+    event BridgeInitiated(
+        address indexed initiator, address indexed user, uint256 amount, uint256 fee, uint256 destinationChain
+    );
 
     error BlacklistedAddress();
+    error BridgeMinterLimitSurpassed(address account);
     error CannotBurnFromOtherAccounts();
     error CannotMintFromOtherAccounts();
     error ChainNotSupported();
+    error InvalidFee();
     error InvalidRole();
     error OperationAlreadyMinted();
     error OperationDoesNotExist();
@@ -81,6 +85,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
 
     struct BridgeOperation {
         Operation operation;
+        uint256 fee;
         uint256 originChain;
         uint256 destinationChain;
     }
@@ -203,6 +208,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     function initiateBridge(
         address user,
         uint256 amount,
+        uint256 fee,
         uint256 destinationChain,
         uint256 expiration,
         bytes memory signature
@@ -211,9 +217,11 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         if (amount == 0) revert ZeroAmount();
         if (destinationChain == block.chainid) revert SameChain();
         if (!chainsWhitelist[destinationChain]) revert ChainNotSupported();
+        if (fee >= amount) revert InvalidFee();
 
         BridgeOperation memory op = BridgeOperation(
             Operation(OperationType.InitiateBridge, user, amount, expiration, nonces(user)),
+            fee,
             block.chainid,
             destinationChain
         );
@@ -228,13 +236,14 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
 
         _burn(user, amount);
 
-        emit BridgeInitiated(msg.sender, user, amount, destinationChain);
+        emit BridgeInitiated(msg.sender, user, amount, fee, destinationChain);
     }
 
     function finishBridge(
         address user,
         address witness,
         uint256 amount,
+        uint256 fee,
         uint256 originChain,
         uint256 expiration,
         bytes memory signature
@@ -242,9 +251,26 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         if (expiration <= block.timestamp) revert SignatureExpired();
         if (amount == 0) revert ZeroAmount();
         if (!chainsWhitelist[originChain]) revert ChainNotSupported();
+        if (fee >= amount) revert InvalidFee();
+
+        uint256 minterAmt = _calculateMintLimit(msg.sender, amount);
+        uint256 witnessAmt = _calculateMintLimit(witness, amount);
+
+        /* We want bridging to be fast, if the limit for a witness or mechant is reached,
+         the backend will relay it to a different merchant or witness.
+         But bridging mints should never be queued. */
+        if (amount > minterAmt) {
+            revert BridgeMinterLimitSurpassed(msg.sender);
+        }
+        if (amount > witnessAmt) {
+            revert BridgeMinterLimitSurpassed(witness);
+        }
 
         BridgeOperation memory op = BridgeOperation(
-            Operation(OperationType.FinishBridge, user, amount, expiration, nonces(witness)), originChain, block.chainid
+            Operation(OperationType.FinishBridge, user, amount, expiration, nonces(witness)),
+            fee,
+            originChain,
+            block.chainid
         );
         bytes32 digest = hash(op);
 
@@ -256,7 +282,12 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
 
         _useNonce(witness);
 
-        _mint(user, amount);
+        // We already checked the minted amount doesn't surpass the limit.
+        lastEpoch[msg.sender].minted += amount.toUint208();
+        lastEpoch[witness].minted += amount.toUint208();
+
+        _mint(user, amount - fee);
+        _mint(msg.sender, fee);
     }
 
     function executeQueue(address minter, uint256 amount, uint256 timestamp, bytes32 predecessor)
@@ -317,7 +348,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         );
 
         return _hashTypedDataV4(
-            keccak256(abi.encode(BRIDGE_OPERATION_TYPE_HASH, opHash, op.originChain, op.destinationChain))
+            keccak256(abi.encode(BRIDGE_OPERATION_TYPE_HASH, opHash, op.fee, op.originChain, op.destinationChain))
         );
     }
 

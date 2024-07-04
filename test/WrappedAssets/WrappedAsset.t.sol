@@ -449,6 +449,7 @@ contract WrappedAssetTest is TestsBase {
                 expiration: block.timestamp + 5 days,
                 nonce: asset.nonces(USER)
             }),
+            fee: 0,
             originChain: block.chainid,
             destinationChain: 42161
         });
@@ -457,10 +458,37 @@ contract WrappedAssetTest is TestsBase {
         bytes memory userSig = _sign(USER_KEY, digest);
 
         vm.prank(BURNER);
-        asset.initiateBridge(USER, amount, 42161, block.timestamp + 5 days, userSig);
+        asset.initiateBridge(USER, amount, 0, 42161, block.timestamp + 5 days, userSig);
 
         assertEq(asset.balanceOf(USER), 0, "Balance mismatch");
         _assertNonce(USER, 1);
+    }
+
+    function test_initiateBridge_changeFee() public {
+        uint256 amount = 100_000 ether;
+
+        deal(address(asset), USER, amount);
+
+        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
+            operation: WrappedAsset.Operation({
+                opType: WrappedAsset.OperationType.InitiateBridge,
+                account: USER,
+                amount: amount,
+                expiration: block.timestamp + 5 days,
+                nonce: asset.nonces(USER)
+            }),
+            fee: 5 ether,
+            originChain: block.chainid,
+            destinationChain: 42161
+        });
+
+        bytes32 digest = asset.hash(bridgeOp);
+        bytes memory userSig = _sign(USER_KEY, digest);
+
+        vm.startPrank(BURNER);
+        vm.expectRevert();
+        asset.initiateBridge(USER, amount, 6 ether, 42161, block.timestamp + 5 days, userSig);
+        vm.stopPrank();
     }
 
     function test_initiateBridge_otherUser() public {
@@ -476,6 +504,7 @@ contract WrappedAssetTest is TestsBase {
                 expiration: block.timestamp + 5 days,
                 nonce: asset.nonces(USER)
             }),
+            fee: 0,
             originChain: block.chainid,
             destinationChain: 42161
         });
@@ -485,7 +514,7 @@ contract WrappedAssetTest is TestsBase {
 
         vm.startPrank(BURNER);
         vm.expectRevert(WrappedAsset.CannotBurnFromOtherAccounts.selector);
-        asset.initiateBridge(USER2, amount, 42161, block.timestamp + 5 days, userSig);
+        asset.initiateBridge(USER2, amount, 0, 42161, block.timestamp + 5 days, userSig);
         vm.stopPrank();
     }
 
@@ -505,6 +534,7 @@ contract WrappedAssetTest is TestsBase {
                 expiration: block.timestamp + 5 days,
                 nonce: asset.nonces(USER)
             }),
+            fee: 0,
             originChain: block.chainid,
             destinationChain: 42161
         });
@@ -514,7 +544,7 @@ contract WrappedAssetTest is TestsBase {
 
         vm.startPrank(BURNER);
         vm.expectRevert(WrappedAsset.ChainNotSupported.selector);
-        asset.initiateBridge(USER, amount, 42161, block.timestamp + 5 days, userSig);
+        asset.initiateBridge(USER, amount, 0, 42161, block.timestamp + 5 days, userSig);
         vm.stopPrank();
     }
 
@@ -531,6 +561,7 @@ contract WrappedAssetTest is TestsBase {
                 expiration: block.timestamp + 5 days,
                 nonce: asset.nonces(USER)
             }),
+            fee: 0,
             originChain: block.chainid,
             destinationChain: 42161
         });
@@ -539,18 +570,19 @@ contract WrappedAssetTest is TestsBase {
         bytes memory userSig = _sign(USER_KEY, digest);
 
         vm.startPrank(BURNER);
-        asset.initiateBridge(USER, amount, 42161, block.timestamp + 5 days, userSig);
+        asset.initiateBridge(USER, amount, 0, 42161, block.timestamp + 5 days, userSig);
 
         assertEq(asset.balanceOf(USER), amount, "Balance mismatch");
         _assertNonce(USER, 1);
 
         vm.expectRevert();
-        asset.initiateBridge(USER, amount, 42161, block.timestamp + 5 days, userSig);
+        asset.initiateBridge(USER, amount, 0, 42161, block.timestamp + 5 days, userSig);
         vm.stopPrank();
     }
 
-    function test_fuzz_finishBridge(uint256 amount) public {
+    function test_fuzz_finishBridge(uint256 amount, uint256 fee) public {
         amount = bound(amount, 1, 100_000 ether);
+        fee = bound(amount, 0, amount - 1);
 
         WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
             operation: WrappedAsset.Operation({
@@ -560,6 +592,7 @@ contract WrappedAssetTest is TestsBase {
                 expiration: block.timestamp + 5 days,
                 nonce: asset.nonces(WITNESS)
             }),
+            fee: fee,
             originChain: 42161,
             destinationChain: block.chainid
         });
@@ -568,10 +601,36 @@ contract WrappedAssetTest is TestsBase {
         bytes memory witnessSig = _sign(WITNESS_KEY, digest);
 
         vm.prank(MINTER);
-        asset.finishBridge(USER, WITNESS, amount, 42161, block.timestamp + 5 days, witnessSig);
+        asset.finishBridge(USER, WITNESS, amount, fee, 42161, block.timestamp + 5 days, witnessSig);
 
-        assertEq(asset.balanceOf(USER), amount, "Balance mismatch");
+        assertEq(asset.balanceOf(USER), amount - fee, "Balance mismatch");
+        assertEq(asset.balanceOf(MINTER), fee, "Balance mismatch");
         _assertNonce(WITNESS, 1);
+    }
+
+    function test_finishBridge_changeFee() public {
+        uint256 amount = 100_000 ether;
+
+        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
+            operation: WrappedAsset.Operation({
+                opType: WrappedAsset.OperationType.FinishBridge,
+                account: USER,
+                amount: amount,
+                expiration: block.timestamp + 5 days,
+                nonce: asset.nonces(WITNESS)
+            }),
+            fee: 5 ether,
+            originChain: 42161,
+            destinationChain: block.chainid
+        });
+
+        bytes32 digest = asset.hash(bridgeOp);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        vm.startPrank(MINTER);
+        vm.expectRevert();
+        asset.finishBridge(USER, WITNESS, amount, 6 ether, 42161, block.timestamp + 5 days, witnessSig);
+        vm.stopPrank();
     }
 
     function test_blacklisting() public {
