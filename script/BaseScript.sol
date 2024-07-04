@@ -76,7 +76,6 @@ abstract contract BaseScript is Script {
         }
 
         _loadChains(environment, chain);
-        _getAssets();
     }
 
     function _loadChains(string memory env, uint256 chain) internal {
@@ -96,14 +95,21 @@ abstract contract BaseScript is Script {
                 supportedChains.push(id);
             }
 
-            if (id == chain) {
-                string memory rpc = vm.envString(json.readString(string(abi.encodePacked(key, ".rpc_env"))));
+            if (chain == 42161 || chain == 421614 || chain == 4216142) {
+                string memory rpc = vm.envString("RPC_ARBITRUM");
+                vm.createSelectFork(rpc);
+            } else if (chain == 8453 || chain == 84532 || chain == 845321) {
+                string memory rpc = vm.envString("RPC_BASE");
+                vm.createSelectFork(rpc);
+            } else if (chain == 43114 || chain == 43113 || chain == 431133) {
+                string memory rpc = vm.envString("RPC_AVALANCHE");
+                vm.createSelectFork(rpc);
+            } else if (chain == 80001 || chain == 80002 || chain == 800011) {
+                string memory rpc = vm.envString("RPC_POLYGON");
                 vm.createSelectFork(rpc);
             }
 
-            unchecked {
-                ++i;
-            }
+            ++i;
         }
     }
 
@@ -189,6 +195,7 @@ abstract contract BaseScript is Script {
             }
         }
 
+        console2.log("Assets: ", assets.length);
         assetsAddr = new address[](assets.length);
         for (uint256 i; i < assets.length; ++i) {
             address asset = _deployAsset(factoryAddr, assets[i].name, assets[i].symbol, operators, chainsWhitelist);
