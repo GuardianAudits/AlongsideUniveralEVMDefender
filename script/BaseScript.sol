@@ -25,60 +25,58 @@ abstract contract BaseScript is Script {
 
     address internal constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
 
+    Asset[] public assets;
+    uint256[] public supportedChains;
+
     uint256 public baseFork;
     uint256 public arbitrumFork;
     uint256 public avalancheFork;
     uint256 public polygonFork;
 
-    Asset[] public assets;
-    uint256[] public supportedChains;
-
-    uint256 internal multisigKey;
-    uint256 internal privateKey;
     bytes32 internal deploySalt;
+
+    uint256 internal deployerKey;
+    uint256 internal multisigKey;
+    uint256 internal minterKey;
+    uint256 internal burnerKey;
+    uint256 internal userKey;
 
     address public multisig;
     address public witness;
     address public minter;
     address public burner;
+    address public user;
 
     constructor() {
         deploySalt = keccak256(abi.encodePacked(vm.envString("DEPLOY_SALT")));
+        deployerKey = vm.envUint("DEPLOYER_KEY");
 
-        bytes32 env = keccak256(abi.encodePacked(vm.envString("ENVIRONMENT")));
-        if (env == keccak256(abi.encodePacked("PROD"))) {} else if (env == keccak256(abi.encodePacked("STAGING"))) {
-            _loadStagingEnv(vm.envUint("CHAIN"));
-        } else {
-            _loadDevEnv(vm.envUint("CHAIN"));
+        multisigKey = vm.envUint("MULTISIG_KEY");
+        multisig = vm.addr(multisigKey);
+
+        witness = vm.envAddress("WITNESS_ADDR");
+
+        minterKey = vm.envUint("MERCHANT_KEY");
+        minter = vm.addr(minterKey);
+
+        burnerKey = vm.envUint("MERCHANT_KEY");
+        burner = vm.addr(burnerKey);
+
+        userKey = vm.envUint("USER_KEY");
+        user = vm.addr(userKey);
+    }
+
+    function _loadEnv(string memory environment, uint256 chain) internal {
+        if (keccak256(abi.encodePacked(environment)) == keccak256(abi.encodePacked(""))) {
+            environment = vm.envString("ENVIRONMENT");
         }
-    }
 
-    function _loadDevEnv(uint256 chain) internal {
-        privateKey = vm.envUint("DEV_DEPLOYER_KEY");
-        multisigKey = vm.envUint("DEV_MULTISIG_KEY");
-        deploySalt = keccak256(abi.encodePacked(vm.envString("DEPLOY_SALT")));
+        if (chain == 0) {
+            chain = vm.envUint("CHAIN");
+        }
 
-        string memory json = vm.readFile(JSON_FILE_PATH);
-        multisig = json.readAddress(".addresses.multisig.development");
-        witness = json.readAddress(".addresses.witness.development");
-        minter = json.readAddress(".addresses.minter.development");
-        burner = json.readAddress(".addresses.burner.development");
-
-        _loadChains("development", chain);
-    }
-
-    function _loadStagingEnv(uint256 chain) internal {
-        privateKey = vm.envUint("STAGING_DEPLOYER_KEY");
-        multisigKey = vm.envUint("STAGING_MULTISIG_KEY");
-        deploySalt = keccak256(abi.encodePacked(vm.envString("DEPLOY_SALT")));
-
-        string memory json = vm.readFile(JSON_FILE_PATH);
-        multisig = json.readAddress(".addresses.multisig.staging");
-        witness = json.readAddress(".addresses.witness.staging");
-        minter = json.readAddress(".addresses.minter.staging");
-        burner = json.readAddress(".addresses.burner.staging");
-
-        _loadChains("staging", chain);
+        _loadChains(environment, chain);
+        _getAssets();
     }
 
     function _loadChains(string memory env, uint256 chain) internal {
@@ -208,7 +206,7 @@ abstract contract BaseScript is Script {
     }
 
     function _deployAggregator() internal returns (address reactorAddr, address quoterAddr) {
-        vm.startBroadcast(privateKey);
+        vm.startBroadcast(deployerKey);
 
         ExclusiveDutchOrderReactor reactor =
             new ExclusiveDutchOrderReactor{salt: deploySalt}(IPermit2(PERMIT2), multisig);

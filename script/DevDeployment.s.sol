@@ -9,17 +9,12 @@ import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
 import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
 
 contract DevDeploymentScript is BaseScript {
-    address public deployer;
-
     function run() public {
         run(vm.envUint("CHAIN"));
     }
 
     function run(uint256 chain) public {
-        _loadDevEnv(chain);
-
-        deployer = vm.addr(privateKey);
-
+        _loadEnv("development", chain);
         _deployChain();
     }
 
@@ -32,32 +27,40 @@ contract DevDeploymentScript is BaseScript {
             _mockPermit2();
         }
 
-        uint256 merchantKey = vm.envUint("DEV_MERCHANT_KEY");
-        uint256 userKey = vm.envUint("DEV_USER_KEY");
-
-        address merchant = vm.addr(merchantKey);
-        address user = vm.addr(userKey);
-
-        vm.startBroadcast(privateKey);
+        vm.startBroadcast(deployerKey);
         ERC20Mock usdcMock = new ERC20Mock{salt: deploySalt}("USD Coin", "USDC", 6);
-        usdcMock.mint(merchant, 200_000 ether);
+        usdcMock.mint(minter, 200_000 ether);
+        if (minter != burner) usdcMock.mint(minter, 200_000 ether);
         usdcMock.mint(user, 200_000 ether);
         vm.stopBroadcast();
         console2.log("Mock USDC: ", address(usdcMock));
 
-        vm.startBroadcast(merchantKey);
+        vm.startBroadcast(minterKey);
         usdcMock.approve(reactor, type(uint256).max);
         usdcMock.approve(PERMIT2, type(uint256).max);
         vm.stopBroadcast();
+
+        if (minter != burner) {
+            vm.startBroadcast(burnerKey);
+            usdcMock.approve(reactor, type(uint256).max);
+            usdcMock.approve(PERMIT2, type(uint256).max);
+            vm.stopBroadcast();
+        }
 
         vm.broadcast(userKey);
         usdcMock.approve(PERMIT2, type(uint256).max);
 
         for (uint256 i; i < assetsAddr.length; ++i) {
-            vm.startBroadcast(merchantKey);
+            vm.startBroadcast(minterKey);
             IERC20(assetsAddr[i]).approve(reactor, type(uint256).max);
             IERC20(assetsAddr[i]).approve(PERMIT2, type(uint256).max);
             vm.stopBroadcast();
+            if (minter != burner) {
+                vm.startBroadcast(burnerKey);
+                IERC20(assetsAddr[i]).approve(reactor, type(uint256).max);
+                IERC20(assetsAddr[i]).approve(PERMIT2, type(uint256).max);
+                vm.stopBroadcast();
+            }
             vm.startBroadcast(userKey);
             IERC20(assetsAddr[i]).approve(PERMIT2, type(uint256).max);
             vm.stopBroadcast();

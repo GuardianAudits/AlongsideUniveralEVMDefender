@@ -9,7 +9,7 @@ import {OrderQuoter} from "UniswapX/src/lens/OrderQuoter.sol";
 
 contract DeployAggregatorScript is BaseScript {
     function run(address permit2, address multisig) public returns (address reactorAddr, address quoterAddr) {
-        vm.startBroadcast(privateKey);
+        vm.startBroadcast(deployerKey);
 
         ExclusiveDutchOrderReactor reactor =
             new ExclusiveDutchOrderReactor{salt: deploySalt}(IPermit2(permit2), multisig);

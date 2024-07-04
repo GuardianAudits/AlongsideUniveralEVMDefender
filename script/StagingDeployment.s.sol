@@ -8,13 +8,8 @@ import {Script, console2} from "forge-std/Script.sol";
 import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
 
 contract StagingDeploymentScript is BaseScript {
-    address public deployer;
-
     function run(uint256 chain) public {
-        _loadStagingEnv(chain);
-
-        deployer = vm.addr(privateKey);
-
+        _loadEnv("staging", chain);
         _deployChain();
     }
 
@@ -23,7 +18,7 @@ contract StagingDeploymentScript is BaseScript {
 
         _deployAggregator();
 
-        vm.broadcast(privateKey);
+        vm.broadcast(deployerKey);
         ERC20Mock usdcMock = new ERC20Mock{salt: deploySalt}("USD Coin", "USDC", 6);
 
         console2.log("Mock USDC: ", address(usdcMock));

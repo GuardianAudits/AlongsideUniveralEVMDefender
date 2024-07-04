@@ -1,26 +1,4 @@
 {
-    "addresses": {
-        "multisig": {
-            "development": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0",
-            "staging": "0x0000000000000000000000000000000000000000",
-            "production": "0x0000000000000000000000000000000000000000"
-        },
-        "witness": {
-            "development": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2",
-            "staging": "0x0000000000000000000000000000000000000000",
-            "production": "0x0000000000000000000000000000000000000000"
-        },
-        "minter": {
-            "development": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
-            "staging": "0x0000000000000000000000000000000000000000",
-            "production": "0x0000000000000000000000000000000000000000"
-        },
-        "burner": {
-            "development": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
-            "staging": "0x0000000000000000000000000000000000000000",
-            "production": "0x0000000000000000000000000000000000000000"
-        }
-    },
     "assets": [
         {
             "name": "Bitcoin (Universal)",
@@ -93,7 +71,7 @@
             "production_address": "0x0000000000000000000000000000000000000000"
         }
     ],
-    "chains" : [
+    "chains": [
         {
             "name": "Arbitrum Sepolia",
             "environment": "staging",

@@ -7,7 +7,7 @@ contract DeployPermit2Script is BaseScript {
     address constant PERMIT2_ADDRESS = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
 
     function run() public {
-        vm.startBroadcast(privateKey);
+        vm.startBroadcast(deployerKey);
 
         deployPermit2();
 
