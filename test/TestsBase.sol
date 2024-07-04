@@ -17,12 +17,20 @@ contract TestsBase is Test, BaseScript {
     uint256 public immutable MULTISIG_KEY;
     address public immutable MINTER;
     uint256 public immutable MINTER_KEY;
+    address public immutable MINTER2;
+    uint256 public immutable MINTER2_KEY;
     address public immutable BURNER;
     uint256 public immutable BURNER_KEY;
     address public immutable USER;
     uint256 public immutable USER_KEY;
+    address public immutable USER2;
+    uint256 public immutable USER2_KEY;
+    address public immutable BLACKLISTED_USER;
+    uint256 public immutable BLACKLISTED_USER_KEY;
     address public immutable WITNESS;
     uint256 public immutable WITNESS_KEY;
+    address public immutable EXECUTOR;
+    uint256 public immutable EXECUTOR_KEY;
 
     WrapFactory public factory;
     ExclusiveDutchOrderReactor public reactor;
@@ -33,9 +41,13 @@ contract TestsBase is Test, BaseScript {
     constructor() {
         (MULTISIG, MULTISIG_KEY) = makeAddrAndKey("MULTISIG");
         (MINTER, MINTER_KEY) = makeAddrAndKey("MINTER");
+        (MINTER2, MINTER2_KEY) = makeAddrAndKey("MINTER 2");
         (BURNER, BURNER_KEY) = makeAddrAndKey("BURNER");
         (USER, USER_KEY) = makeAddrAndKey("USER");
+        (USER2, USER2_KEY) = makeAddrAndKey("USER 2");
+        (BLACKLISTED_USER, BLACKLISTED_USER_KEY) = makeAddrAndKey("BLACKLISTED USER");
         (WITNESS, WITNESS_KEY) = makeAddrAndKey("WITNESS");
+        (EXECUTOR, EXECUTOR_KEY) = makeAddrAndKey("EXECUTOR");
 
         _getAssets();
     }
@@ -49,12 +61,13 @@ contract TestsBase is Test, BaseScript {
 
         uint256 length = assets.length;
         for (uint256 i; i < length; ++i) {
-            WrappedAsset.Operator[] memory operators = new WrappedAsset.Operator[](3);
+            WrappedAsset.Operator[] memory operators = new WrappedAsset.Operator[](4);
             uint256[] memory chains = new uint256[](1);
 
             operators[0] = WrappedAsset.Operator(assetImpl.MINTER_ROLE(), MINTER, 100_000 ether);
             operators[1] = WrappedAsset.Operator(assetImpl.BURNER_ROLE(), BURNER, 0);
             operators[2] = WrappedAsset.Operator(assetImpl.WITNESS_ROLE(), WITNESS, 200_000 ether);
+            operators[3] = WrappedAsset.Operator(assetImpl.EXECUTOR_ROLE(), EXECUTOR, 200_000 ether);
             chains[0] = 42161;
 
             vm.prank(MULTISIG);

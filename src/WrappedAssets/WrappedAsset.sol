@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.20;
+pragma solidity 0.8.25;
 
 import {Initializable} from "openzeppelin-contracts-upgradeable/proxy/utils/Initializable.sol";
 import {ERC20PermitUpgradeable} from
@@ -8,30 +8,33 @@ import {AccessControlDefaultAdminRulesUpgradeable} from
     "openzeppelin-contracts-upgradeable/access/extensions/AccessControlDefaultAdminRulesUpgradeable.sol";
 import {MessageHashUtils} from "openzeppelin-contracts/utils/cryptography/MessageHashUtils.sol";
 import {ECDSA} from "openzeppelin-contracts/utils/cryptography/ECDSA.sol";
+import {SafeCast} from "openzeppelin-contracts/utils/math/SafeCast.sol";
 
 contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDefaultAdminRulesUpgradeable {
     using MessageHashUtils for bytes32;
     using ECDSA for bytes32;
+    using SafeCast for uint256;
 
+    event MintQueued(address indexed minter, uint256 amount, uint256 timestamp, bytes32 predecessor);
     event TokensBurnt(address indexed burner, uint256 amount);
     event BridgeInitiated(address indexed initiator, address indexed user, uint256 amount, uint256 destinationChain);
 
+    error BlacklistedAddress();
+    error CannotBurnFromOtherAccounts();
+    error CannotMintFromOtherAccounts();
+    error ChainNotSupported();
+    error InvalidRole();
+    error OperationAlreadyMinted();
+    error OperationDoesNotExist();
+    error OperationExpired();
+    error SameChain();
     error SignatureExpired();
+    error SignerIsNotWitness();
     error ZeroAddress();
     error ZeroAmount();
-    error CannotMintFromOtherAccounts();
-    error CannotBurnOtherAccounts();
-    error OperationNotWaiting();
-    error MintLimitReached();
-    error InvalidNonce();
-    error InvalidRole();
-    error InvalidUserSignature();
-    error ChainNotSupported();
-    error SameChain();
-    error BlacklistedAddress();
 
-    uint256 internal constant EPOCH_DURATION = 1 days;
-    uint256 internal constant QUEUE_EXPIRATION = 3 days;
+    uint256 public constant EPOCH_DURATION = 1 days;
+    uint256 public constant QUEUE_EXPIRATION = 3 days;
     uint48 internal constant ADMIN_TRANSFER_DELAY = 1 days;
 
     bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
@@ -64,9 +67,8 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     }
 
     struct Epoch {
-        uint16 index;
         uint48 startTimestamp;
-        uint192 minted;
+        uint208 minted;
     }
 
     struct Operation {
@@ -90,10 +92,12 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     }
 
     mapping(address => Epoch) public lastEpoch;
-    mapping(bytes32 => OperationState) public mintQueue;
+    mapping(bytes32 => OperationState) internal mintQueueState;
     mapping(address => uint256) public mintLimit;
     mapping(uint256 => bool) public chainsWhitelist;
     mapping(address => bool) public userBlacklist;
+
+    bytes32 public mintQueueTail;
 
     constructor() {
         _disableInitializers();
@@ -116,7 +120,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
             if (operators[i].role == MINTER_ROLE || operators[i].role == WITNESS_ROLE) {
                 _grantRole(operators[i].role, operators[i].operator);
                 _setMintLimit(operators[i].operator, operators[i].limit);
-            } else if (operators[i].role == BURNER_ROLE) {
+            } else if (operators[i].role == BURNER_ROLE || operators[i].role == EXECUTOR_ROLE) {
                 _grantRole(operators[i].role, operators[i].operator);
             } else {
                 revert InvalidRole();
@@ -133,6 +137,10 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
             }
         }
     }
+
+    /*
+        - EXTERNAL FUNCTIONS -
+    */
 
     function mint(uint256 amount, uint256 expiration, bytes memory attestationSig)
         external
@@ -182,7 +190,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
 
         address signer = _validateSignatureAndRole(digest, BURNER_ROLE, signature);
         if (signer != burner) {
-            revert CannotBurnOtherAccounts();
+            revert CannotBurnFromOtherAccounts();
         }
 
         _useNonce(burner);
@@ -199,7 +207,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         uint256 expiration,
         bytes memory signature
     ) external onlyRole(BURNER_ROLE) {
-        if (expiration < block.timestamp) revert SignatureExpired();
+        if (expiration <= block.timestamp) revert SignatureExpired();
         if (amount == 0) revert ZeroAmount();
         if (destinationChain == block.chainid) revert SameChain();
         if (!chainsWhitelist[destinationChain]) revert ChainNotSupported();
@@ -213,7 +221,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
 
         address signer = digest.recover(signature);
         if (signer != user) {
-            revert InvalidUserSignature();
+            revert CannotBurnFromOtherAccounts();
         }
 
         _useNonce(user);
@@ -231,7 +239,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         uint256 expiration,
         bytes memory signature
     ) external onlyRole(MINTER_ROLE) {
-        if (expiration < block.timestamp) revert SignatureExpired();
+        if (expiration <= block.timestamp) revert SignatureExpired();
         if (amount == 0) revert ZeroAmount();
         if (!chainsWhitelist[originChain]) revert ChainNotSupported();
 
@@ -242,7 +250,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
 
         address signer = digest.recover(signature);
         if (signer != witness) {
-            revert InvalidUserSignature();
+            revert SignerIsNotWitness();
         }
         _checkRole(WITNESS_ROLE, witness);
 
@@ -251,20 +259,27 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         _mint(user, amount);
     }
 
-    function executeQueue(address minter, uint256 amount, uint256 timestamp) external onlyRole(EXECUTOR_ROLE) {
-        bytes32 id = queueId(minter, amount, timestamp);
+    function executeQueue(address minter, uint256 amount, uint256 timestamp, bytes32 predecessor)
+        external
+        onlyRole(EXECUTOR_ROLE)
+    {
+        (bytes32 id, OperationState state) = getQueuedOperation(minter, amount, timestamp, predecessor);
 
-        if (mintQueue[id] != OperationState.Waiting) {
-            revert OperationNotWaiting();
+        if (state == OperationState.Unset) {
+            revert OperationDoesNotExist();
+        } else if (state == OperationState.Minted) {
+            revert OperationAlreadyMinted();
+        } else if (state == OperationState.Expired) {
+            revert OperationExpired();
+        } else {
+            mintQueueState[id] = OperationState.Minted;
+            _mint(minter, amount);
         }
-
-        if (block.timestamp > timestamp + QUEUE_EXPIRATION) {
-            mintQueue[id] = OperationState.Expired;
-        }
-
-        mintQueue[id] = OperationState.Minted;
-        _mint(minter, amount);
     }
+
+    /*
+        - ONLY ADMIN EXTERNAL FUNCTIONS -
+    */
 
     function setMintLimit(address minter, uint256 amount) external onlyRole(DEFAULT_ADMIN_ROLE) {
         _setMintLimit(minter, amount);
@@ -274,18 +289,14 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         _setChainWhitelist(chain, whitelist);
     }
 
-    function _setMintLimit(address minter, uint256 amount) internal {
-        mintLimit[minter] = amount;
-    }
-
-    function _setChainWhitelist(uint256 chain, bool whitelist) internal {
-        chainsWhitelist[chain] = whitelist;
-    }
-
     function setUserBlacklist(address user, bool blacklist) external onlyRole(DEFAULT_ADMIN_ROLE) {
         if (user == address(0)) revert ZeroAddress();
         userBlacklist[user] = blacklist;
     }
+
+    /*
+        - PUBLIC FUNCTIONS -
+    */
 
     function hash(Operation memory op) public view returns (bytes32) {
         return _hashTypedDataV4(
@@ -310,40 +321,66 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         );
     }
 
-    function queueId(address minter, uint256 amount, uint256 timestamp) public pure returns (bytes32) {
-        return keccak256(abi.encodePacked(minter, amount, timestamp));
-    }
-
-    function _validateSignatureAndRole(bytes32 digest, bytes32 role, bytes memory signature)
-        internal
+    function getQueuedOperation(address minter, uint256 amount, uint256 timestamp, bytes32 predecessor)
+        public
         view
-        returns (address signer)
+        returns (bytes32, OperationState)
     {
-        signer = digest.recover(signature);
-        _checkRole(role, signer);
+        bytes32 id = queueId(minter, amount, timestamp, predecessor);
+
+        if (block.timestamp >= timestamp + QUEUE_EXPIRATION) {
+            return (id, OperationState.Expired);
+        } else {
+            return (id, mintQueueState[id]);
+        }
     }
 
-    function _validateAndHashOperation(Operation memory op) internal view returns (bytes32) {
-        if (op.expiration < block.timestamp) revert SignatureExpired();
-        if (op.amount == 0) revert ZeroAmount();
+    function queueId(address minter, uint256 amount, uint256 timestamp, bytes32 predecessor)
+        public
+        pure
+        returns (bytes32)
+    {
+        return keccak256(abi.encodePacked(minter, amount, timestamp, predecessor));
+    }
 
-        return hash(op);
+    /*
+        - INTERNAL FUNCTIONS -
+    */
+
+    function _setMintLimit(address minter, uint256 amount) internal {
+        if (!hasRole(MINTER_ROLE, minter) && !hasRole(WITNESS_ROLE, minter)) revert InvalidRole();
+        mintLimit[minter] = amount;
+    }
+
+    function _setChainWhitelist(uint256 chain, bool whitelist) internal {
+        chainsWhitelist[chain] = whitelist;
     }
 
     function _calculateMintLimit(address account, uint256 amount) internal returns (uint256) {
         Epoch memory epoch = lastEpoch[account];
         uint256 limitAmt = mintLimit[account];
 
-        if ((block.timestamp - epoch.startTimestamp) % EPOCH_DURATION != 0) {
-            // Create new epoch
-            lastEpoch[account].index = epoch.index + 1;
-            lastEpoch[account].startTimestamp = uint48(block.timestamp);
-            lastEpoch[account].minted = uint192(amount);
+        if ((block.timestamp - epoch.startTimestamp) / EPOCH_DURATION != 0) {
+            if (amount <= limitAmt) {
+                // Create new epoch
+                lastEpoch[account].startTimestamp = block.timestamp.toUint48();
+                lastEpoch[account].minted = 0;
 
-            return amount;
+                return amount;
+            } else {
+                // Create new epoch
+                lastEpoch[account].startTimestamp = block.timestamp.toUint48();
+                lastEpoch[account].minted = 0;
+
+                return limitAmt;
+            }
         } else {
-            if (amount + epoch.minted < limitAmt) {
-                return limitAmt - epoch.minted;
+            if (amount + epoch.minted > limitAmt) {
+                if (epoch.minted < limitAmt) {
+                    return limitAmt - epoch.minted;
+                } else {
+                    return 0;
+                }
             } else {
                 return amount;
             }
@@ -358,15 +395,47 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         uint256 mintedAmt = minterAmt < witnessAmt ? minterAmt : witnessAmt;
         _mint(minter, mintedAmt);
 
-        // Queue the remaining amount
-        bytes32 id = queueId(minter, amount - mintedAmt, block.timestamp);
-        mintQueue[id] = OperationState.Waiting;
+        // Update the epochs with the amounts
+        if (mintedAmt != 0) {
+            lastEpoch[minter].minted += mintedAmt.toUint208();
+            lastEpoch[witness].minted += mintedAmt.toUint208();
+        }
+
+        // If the full amount cannot be minted, queue the remaining.
+        if (mintedAmt != amount) {
+            /* Queue the remaining amount, the tail of the queue is used as salt to avoid collisions
+            even if two mint operations with the same arguments come in the same block.
+            */
+            bytes32 predecessor = mintQueueTail;
+            bytes32 id = queueId(minter, amount - mintedAmt, block.timestamp, predecessor);
+
+            mintQueueState[id] = OperationState.Waiting;
+            mintQueueTail = id;
+
+            emit MintQueued(minter, amount, block.timestamp, predecessor);
+        }
 
         return mintedAmt;
     }
 
     function _update(address from, address to, uint256 value) internal override {
-        if (userBlacklist[from] || userBlacklist[to]) revert BlacklistedAddress();
+        if (userBlacklist[msg.sender] || userBlacklist[from] || userBlacklist[to]) revert BlacklistedAddress();
         super._update(from, to, value);
+    }
+
+    function _validateSignatureAndRole(bytes32 digest, bytes32 role, bytes memory signature)
+        internal
+        view
+        returns (address signer)
+    {
+        signer = digest.recover(signature);
+        _checkRole(role, signer);
+    }
+
+    function _validateAndHashOperation(Operation memory op) internal view returns (bytes32) {
+        if (op.expiration <= block.timestamp) revert SignatureExpired();
+        if (op.amount == 0) revert ZeroAmount();
+
+        return hash(op);
     }
 }

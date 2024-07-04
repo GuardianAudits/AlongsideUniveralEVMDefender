@@ -6,20 +6,66 @@ import {TestsBase, console2} from "test/TestsBase.sol";
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
 
 contract WrappedAssetTest is TestsBase {
-    function test_fuzz_mint_signature(uint256 amount)
-        public
-        returns (bytes memory minterSig, bytes memory witnessSig)
-    {
-        console2.log(assets.length);
-        WrappedAsset asset = WrappedAsset(assets[0].development);
-        amount = bound(amount, 1, type(uint256).max);
+    WrappedAsset public asset;
 
-        if (amount > 100_000 ether) {
-            vm.startPrank(MULTISIG);
-            asset.setMintLimit(MINTER, amount);
-            asset.setMintLimit(WITNESS, amount);
-            vm.stopPrank();
-        }
+    function setUp() public override {
+        super.setUp();
+
+        asset = WrappedAsset(assets[0].development);
+
+        skip(1 days);
+    }
+
+    /*
+    Test normal mint.
+    */
+    function test_mint_directly() public {
+        uint256 timestamp = block.timestamp;
+        _mint(50_000 ether);
+        assertEq(asset.balanceOf(MINTER), 50_000 ether, "Balance mimsmatch");
+        _assertLastEpoch(MINTER, timestamp, 50_000 ether);
+
+        timestamp = block.timestamp;
+        _mint(25_000 ether);
+        assertEq(asset.balanceOf(MINTER), 75_000 ether, "Balance mimsmatch");
+        _assertLastEpoch(MINTER, timestamp, 75_000 ether);
+    }
+
+    /*
+    Test minting normal minting by a non-minter.
+    */
+    function test_mint_directly_noMinter() public {
+        vm.startPrank(MULTISIG);
+        asset.revokeRole(asset.MINTER_ROLE(), MINTER);
+        vm.stopPrank();
+
+        uint256 amount = 100_000 ether;
+        uint256 expiration = block.timestamp + 1 days;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Mint,
+            account: MINTER,
+            amount: amount,
+            expiration: expiration,
+            nonce: asset.nonces(MINTER)
+        });
+
+        bytes32 digest = asset.hash(op);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        vm.startPrank(MINTER);
+        vm.expectRevert(
+            abi.encodeWithSignature("AccessControlUnauthorizedAccount(address,bytes32)", MINTER, asset.MINTER_ROLE())
+        );
+        asset.mint(amount, expiration, witnessSig);
+        vm.stopPrank();
+    }
+
+    /*
+    Fuzz minting with signature with an amount under the minter's mint limit.
+    */
+    function test_fuzz_mint_signature_underLimit(uint256 amount) public {
+        amount = bound(amount, 1, 100_000 ether);
 
         uint256 expiration = block.timestamp + 10 days;
 
@@ -32,8 +78,8 @@ contract WrappedAssetTest is TestsBase {
         });
 
         bytes32 digest = asset.hash(op);
-        minterSig = _sign(MINTER_KEY, digest);
-        witnessSig = _sign(WITNESS_KEY, digest);
+        bytes memory minterSig = _sign(MINTER_KEY, digest);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
 
         uint256 balBefore = asset.balanceOf(MINTER);
 
@@ -42,14 +88,301 @@ contract WrappedAssetTest is TestsBase {
         uint256 balAfter = asset.balanceOf(MINTER);
 
         assertEq(balBefore, balAfter - amount, "Balance mimsmatch");
+        _assertNonce(MINTER, op.nonce + 1);
+        _assertNonce(WITNESS, 0);
     }
 
-    function test_fuzz_burn_signature(uint256 amount) public returns (bytes memory burnerSig) {
-        WrappedAsset asset = WrappedAsset(assets[0].development);
+    /*
+    Test minting with a signature that has expired and check it reverts
+    */
+    function test_mint_signature_expired() public {
+        uint256 amount = 100_000 ether;
+        uint256 expiration = block.timestamp - 1;
 
-        amount = bound(amount, 1, type(uint256).max);
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Mint,
+            account: MINTER,
+            amount: amount,
+            expiration: expiration,
+            nonce: asset.nonces(MINTER)
+        });
 
-        test_fuzz_mint_signature(amount);
+        bytes32 digest = asset.hash(op);
+        bytes memory minterSig = _sign(MINTER_KEY, digest);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        vm.startPrank(MINTER);
+        vm.expectRevert(WrappedAsset.SignatureExpired.selector);
+        asset.mint(MINTER, amount, expiration, minterSig, witnessSig);
+        vm.stopPrank();
+    }
+
+    /*
+    Test minting with a nonce that has already been used and check it reverts
+    */
+    function test_mint_signature_usedNonce() public {
+        uint256 amount = 100_000 ether;
+        uint256 expiration = block.timestamp + 1 days;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Mint,
+            account: MINTER,
+            amount: amount,
+            expiration: expiration,
+            nonce: asset.nonces(MINTER)
+        });
+
+        bytes32 digest = asset.hash(op);
+        bytes memory minterSig = _sign(MINTER_KEY, digest);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        asset.mint(MINTER, amount, expiration, minterSig, witnessSig);
+
+        _assertNonce(MINTER, op.nonce + 1);
+        _assertNonce(WITNESS, 0);
+
+        vm.expectRevert();
+        asset.mint(MINTER, amount, expiration, minterSig, witnessSig);
+    }
+
+    /*
+    Test minting with a minter signature and specifying a different minter
+    */
+    function test_mint_signature_crossMinter() public {
+        uint256 amount = 100_000 ether;
+        uint256 expiration = block.timestamp + 1 days;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Mint,
+            account: MINTER2,
+            amount: amount,
+            expiration: expiration,
+            nonce: asset.nonces(MINTER2)
+        });
+
+        bytes32 digest = asset.hash(op);
+        bytes memory minterSig = _sign(MINTER_KEY, digest);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        vm.expectRevert(WrappedAsset.CannotMintFromOtherAccounts.selector);
+        asset.mint(MINTER2, amount, expiration, minterSig, witnessSig);
+    }
+
+    /*
+    Fuzz minting with signature with an amount over the minter's mint limit.
+    */
+    function test_fuzz_mint_overLimit_minter(uint256 amount1, uint256 amount2) public {
+        // Randomize first amount between 1 and whatever the minter limit is
+        amount1 = bound(amount1, 1, asset.mintLimit(MINTER));
+
+        // Calculate dust and ensure second amount surpasses mint limit
+        uint256 dust = asset.mintLimit(MINTER) - amount1;
+        amount2 = bound(amount2, dust + 1, 1_000_000_000 ether);
+
+        // Mint the first amount
+        _mint(amount1);
+
+        // Get balance after first amount
+        uint256 balBefore = asset.balanceOf(MINTER);
+
+        uint256 timestamp = block.timestamp;
+        _mint(amount2);
+
+        // Check that only dust has been minted
+        assertEq(asset.mintLimit(MINTER), balBefore + dust, "Mint limit mismatch");
+        assertEq(asset.balanceOf(MINTER), balBefore + dust, "Balance mimsmatch");
+        _assertLastEpoch(MINTER, timestamp, balBefore + dust);
+        _assertLastEpoch(WITNESS, timestamp, balBefore + dust);
+        _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, amount2 - dust, timestamp, bytes32(0x0));
+    }
+
+    /*
+    Fuzz minting with signature with an amount over the witness's mint limit.
+    */
+    function test_mint_overLimit_witness() public {
+        vm.prank(MULTISIG);
+        asset.setMintLimit(MINTER, 300_000 ether);
+
+        // Randomize first amount between 1 and whatever the minter limit is
+        uint256 amount = 220_000 ether;
+
+        // Calculate leftover and ensure the amount surpasses mint limit
+        uint256 leftover = amount - asset.mintLimit(WITNESS);
+
+        // Mint the amount
+        uint256 timestamp = block.timestamp;
+        _mint(amount);
+
+        // Check that only dust has been minted
+        assertEq(asset.balanceOf(MINTER), asset.mintLimit(WITNESS), "Balance mimsmatch");
+        _assertLastEpoch(MINTER, timestamp, asset.mintLimit(WITNESS));
+        _assertLastEpoch(WITNESS, timestamp, asset.mintLimit(WITNESS));
+        _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, leftover, timestamp, bytes32(0x0));
+    }
+
+    /*
+    Test that the minted amount resets after 24 hours.
+    */
+    function test_mint_resetLimit_minter_underLimit() public {
+        test_fuzz_mint_overLimit_minter(85_000 ether, 65_000 ether);
+
+        skip(asset.EPOCH_DURATION());
+
+        uint256 timestamp = block.timestamp;
+        _mint(50_000 ether);
+
+        assertEq(asset.balanceOf(MINTER), 150_000 ether, "Balance mimsmatch");
+        _assertLastEpoch(WITNESS, timestamp, 50_000 ether);
+        _assertLastEpoch(MINTER, timestamp, 50_000 ether);
+    }
+
+    /*
+    Test that the minted amount resets after 24 hours and mint limit still holds
+    */
+    function test_mint_resetLimit_minter_overLimit() public {
+        test_fuzz_mint_overLimit_minter(85_000 ether, 65_000 ether);
+        bytes32 id1 =
+            _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 50_000 ether, block.timestamp, bytes32(0x0));
+
+        skip(asset.EPOCH_DURATION());
+
+        uint256 timestamp = block.timestamp;
+        _mint(150_000 ether);
+
+        assertEq(asset.balanceOf(MINTER), 200_000 ether, "Balance mimsmatch");
+        _assertLastEpoch(WITNESS, timestamp, 100_000 ether);
+        _assertLastEpoch(MINTER, timestamp, 100_000 ether);
+        _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 50_000 ether, timestamp, id1);
+    }
+
+    /*
+    Test that upon reducing an existing mint limit mints still queue and don't underflow
+    */
+    function test_mint_setMintLimit_underflow() public {
+        _mint(50_000 ether);
+
+        vm.prank(MULTISIG);
+        asset.setMintLimit(MINTER, 40_000 ether);
+
+        uint256 timestamp = block.timestamp;
+        _mint(25_000 ether);
+
+        assertEq(asset.balanceOf(MINTER), 50_000 ether, "Balance mimsmatch");
+        _assertLastEpoch(MINTER, timestamp, 50_000 ether);
+        _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 25_000 ether, timestamp, bytes32(0x0));
+    }
+
+    /*
+    Test that executing a queued mint
+    */
+    function test_executeQueue() public {
+        uint256 timestamp = block.timestamp;
+        _mint(125_000 ether);
+
+        assertEq(asset.balanceOf(MINTER), 100_000 ether, "Balance mimsmatch");
+        _assertLastEpoch(MINTER, timestamp, 100_000 ether);
+        _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 25_000 ether, timestamp, bytes32(0x0));
+
+        vm.prank(EXECUTOR);
+        asset.executeQueue(MINTER, 25_000 ether, timestamp, bytes32(0x0));
+
+        assertEq(asset.balanceOf(MINTER), 125_000 ether, "Balance after queue mimsmatch");
+        _assertQueue(WrappedAsset.OperationState.Minted, MINTER, 25_000 ether, timestamp, bytes32(0x0));
+    }
+
+    function test_executeQueue_multiple() public {
+        uint256 timestamp1 = block.timestamp;
+        _mint(125_000 ether);
+
+        assertEq(asset.balanceOf(MINTER), 100_000 ether, "Balance mimsmatch");
+        _assertLastEpoch(MINTER, timestamp1, 100_000 ether);
+        bytes32 id1 = _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 25_000 ether, timestamp1, bytes32(0x0));
+
+        uint256 timestamp2 = block.timestamp;
+        _mint(50_000 ether);
+
+        assertEq(asset.balanceOf(MINTER), 100_000 ether, "Balance after queue mimsmatch");
+        _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 50_000 ether, timestamp2, id1);
+
+        vm.prank(EXECUTOR);
+        asset.executeQueue(MINTER, 25_000 ether, timestamp1, bytes32(0x0));
+        assertEq(asset.balanceOf(MINTER), 125_000 ether, "Balance after queue mimsmatch");
+        _assertQueue(WrappedAsset.OperationState.Minted, MINTER, 25_000 ether, timestamp1, bytes32(0x0));
+
+        vm.prank(EXECUTOR);
+        asset.executeQueue(MINTER, 50_000 ether, timestamp2, id1);
+        assertEq(asset.balanceOf(MINTER), 175_000 ether, "Balance after queue mimsmatch");
+        _assertQueue(WrappedAsset.OperationState.Minted, MINTER, 50_000 ether, timestamp2, id1);
+    }
+
+    function test_executeQueue_replay() public {
+        uint256 timestamp = block.timestamp;
+        _mint(125_000 ether);
+
+        vm.startPrank(EXECUTOR);
+        asset.executeQueue(MINTER, 25_000 ether, timestamp, bytes32(0x0));
+
+        vm.expectRevert(WrappedAsset.OperationAlreadyMinted.selector);
+        asset.executeQueue(MINTER, 25_000 ether, timestamp, bytes32(0x0));
+        vm.stopPrank();
+
+        assertEq(asset.balanceOf(MINTER), 125_000 ether, "Balance after queue mimsmatch");
+        _assertQueue(WrappedAsset.OperationState.Minted, MINTER, 25_000 ether, timestamp, bytes32(0x0));
+    }
+
+    function test_executeQueue_expired() public {
+        uint256 timestamp = block.timestamp;
+        _mint(125_000 ether);
+
+        assertEq(asset.balanceOf(MINTER), 100_000 ether, "Balance mimsmatch");
+        _assertLastEpoch(MINTER, timestamp, 100_000 ether);
+        _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 25_000 ether, timestamp, bytes32(0x0));
+
+        skip(asset.QUEUE_EXPIRATION());
+
+        vm.startPrank(EXECUTOR);
+        vm.expectRevert(WrappedAsset.OperationExpired.selector);
+        asset.executeQueue(MINTER, 25_000 ether, timestamp, bytes32(0x0));
+        vm.stopPrank();
+
+        assertEq(asset.balanceOf(MINTER), 100_000 ether, "Balance mimsmatch");
+        _assertQueue(WrappedAsset.OperationState.Expired, MINTER, 25_000 ether, timestamp, bytes32(0x0));
+    }
+
+    function test_fuzz_burn_directly(uint256 amount) public {
+        amount = bound(amount, 1, 100_000 ether);
+
+        test_fuzz_mint_signature_underLimit(amount);
+        vm.prank(MINTER);
+        asset.transfer(BURNER, amount);
+        assertEq(asset.balanceOf(BURNER), amount, "Balance mimsmatch");
+
+        vm.prank(BURNER);
+        asset.burn(amount);
+
+        assertEq(asset.balanceOf(BURNER), 0, "Balance mimsmatch");
+    }
+
+    function test_burn_directly_noBurner(uint256 amount) public {
+        amount = bound(amount, 1, 100_000 ether);
+
+        test_fuzz_mint_signature_underLimit(amount);
+        vm.prank(MINTER);
+        asset.transfer(BURNER, amount);
+        assertEq(asset.balanceOf(BURNER), amount, "Balance mimsmatch");
+
+        vm.expectRevert(
+            abi.encodeWithSignature(
+                "AccessControlUnauthorizedAccount(address,bytes32)", address(this), asset.BURNER_ROLE()
+            )
+        );
+        asset.burn(amount);
+    }
+
+    function test_fuzz_burn_signature(uint256 amount) public {
+        amount = bound(amount, 1, 100_000 ether);
+
+        test_fuzz_mint_signature_underLimit(amount);
         vm.prank(MINTER);
         asset.transfer(BURNER, amount);
 
@@ -64,7 +397,7 @@ contract WrappedAssetTest is TestsBase {
         });
 
         bytes32 digest = asset.hash(op);
-        burnerSig = _sign(BURNER_KEY, digest);
+        bytes memory burnerSig = _sign(BURNER_KEY, digest);
 
         uint256 balBefore = asset.balanceOf(BURNER);
 
@@ -75,9 +408,35 @@ contract WrappedAssetTest is TestsBase {
         assertEq(balAfter, balBefore - amount, "Balance mimsmatch");
     }
 
-    function test_fuzz_bridge(uint256 amount) public {
-        WrappedAsset asset = WrappedAsset(assets[0].development);
+    function test_fuzz_burn_signature_otherUser() public {
+        uint256 amount = 100_000 ether;
 
+        test_fuzz_mint_signature_underLimit(amount);
+        vm.prank(MINTER);
+        asset.transfer(USER, amount);
+
+        uint256 expiration = block.timestamp + 10 days;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Burn,
+            account: USER,
+            amount: amount,
+            expiration: expiration,
+            nonce: asset.nonces(USER)
+        });
+
+        bytes32 digest = asset.hash(op);
+        bytes memory burnerSig = _sign(BURNER_KEY, digest);
+
+        uint256 balBefore = asset.balanceOf(USER);
+
+        vm.expectRevert(WrappedAsset.CannotBurnFromOtherAccounts.selector);
+        asset.burn(USER, amount, expiration, burnerSig);
+
+        uint256 balAfter = asset.balanceOf(USER);
+    }
+
+    function test_fuzz_initiateBridge(uint256 amount) public {
         amount = bound(amount, 1, type(uint256).max);
 
         deal(address(asset), USER, amount);
@@ -99,6 +458,190 @@ contract WrappedAssetTest is TestsBase {
 
         vm.prank(BURNER);
         asset.initiateBridge(USER, amount, 42161, block.timestamp + 5 days, userSig);
+
+        assertEq(asset.balanceOf(USER), 0, "Balance mismatch");
+        _assertNonce(USER, 1);
+    }
+
+    function test_initiateBridge_otherUser() public {
+        uint256 amount = 100_000 ether;
+
+        deal(address(asset), USER, amount);
+
+        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
+            operation: WrappedAsset.Operation({
+                opType: WrappedAsset.OperationType.InitiateBridge,
+                account: USER,
+                amount: amount,
+                expiration: block.timestamp + 5 days,
+                nonce: asset.nonces(USER)
+            }),
+            originChain: block.chainid,
+            destinationChain: 42161
+        });
+
+        bytes32 digest = asset.hash(bridgeOp);
+        bytes memory userSig = _sign(USER_KEY, digest);
+
+        vm.startPrank(BURNER);
+        vm.expectRevert(WrappedAsset.CannotBurnFromOtherAccounts.selector);
+        asset.initiateBridge(USER2, amount, 42161, block.timestamp + 5 days, userSig);
+        vm.stopPrank();
+    }
+
+    function test_initiateBridge_blacklistedChain() public {
+        uint256 amount = 100_000 ether;
+
+        vm.prank(MULTISIG);
+        asset.setChainWhitelist(42161, false);
+
+        deal(address(asset), USER, amount);
+
+        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
+            operation: WrappedAsset.Operation({
+                opType: WrappedAsset.OperationType.InitiateBridge,
+                account: USER,
+                amount: amount,
+                expiration: block.timestamp + 5 days,
+                nonce: asset.nonces(USER)
+            }),
+            originChain: block.chainid,
+            destinationChain: 42161
+        });
+
+        bytes32 digest = asset.hash(bridgeOp);
+        bytes memory userSig = _sign(USER_KEY, digest);
+
+        vm.startPrank(BURNER);
+        vm.expectRevert(WrappedAsset.ChainNotSupported.selector);
+        asset.initiateBridge(USER, amount, 42161, block.timestamp + 5 days, userSig);
+        vm.stopPrank();
+    }
+
+    function test_initiateBridge_replay() public {
+        uint256 amount = 100_000 ether;
+
+        deal(address(asset), USER, amount * 2);
+
+        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
+            operation: WrappedAsset.Operation({
+                opType: WrappedAsset.OperationType.InitiateBridge,
+                account: USER,
+                amount: amount,
+                expiration: block.timestamp + 5 days,
+                nonce: asset.nonces(USER)
+            }),
+            originChain: block.chainid,
+            destinationChain: 42161
+        });
+
+        bytes32 digest = asset.hash(bridgeOp);
+        bytes memory userSig = _sign(USER_KEY, digest);
+
+        vm.startPrank(BURNER);
+        asset.initiateBridge(USER, amount, 42161, block.timestamp + 5 days, userSig);
+
+        assertEq(asset.balanceOf(USER), amount, "Balance mismatch");
+        _assertNonce(USER, 1);
+
+        vm.expectRevert();
+        asset.initiateBridge(USER, amount, 42161, block.timestamp + 5 days, userSig);
+        vm.stopPrank();
+    }
+
+    function test_fuzz_finishBridge(uint256 amount) public {
+        amount = bound(amount, 1, 100_000 ether);
+
+        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
+            operation: WrappedAsset.Operation({
+                opType: WrappedAsset.OperationType.FinishBridge,
+                account: USER,
+                amount: amount,
+                expiration: block.timestamp + 5 days,
+                nonce: asset.nonces(WITNESS)
+            }),
+            originChain: 42161,
+            destinationChain: block.chainid
+        });
+
+        bytes32 digest = asset.hash(bridgeOp);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        vm.prank(MINTER);
+        asset.finishBridge(USER, WITNESS, amount, 42161, block.timestamp + 5 days, witnessSig);
+
+        assertEq(asset.balanceOf(USER), amount, "Balance mismatch");
+        _assertNonce(WITNESS, 1);
+    }
+
+    function test_blacklisting() public {
+        deal(address(asset), USER, 100 ether);
+        deal(address(asset), BLACKLISTED_USER, 100 ether);
+
+        // Blacklist a user
+        vm.prank(MULTISIG);
+        asset.setUserBlacklist(BLACKLISTED_USER, true);
+
+        // Normal users can transfer tokens with both transfer and transferFrom
+        vm.prank(USER);
+        asset.transfer(USER2, 100 ether);
+        assertEq(asset.balanceOf(USER), 0, "Wrong user balance");
+        assertEq(asset.balanceOf(USER2), 100 ether, "Wrong user 2 balance");
+
+        vm.prank(USER2);
+        asset.approve(USER, 100 ether);
+        vm.prank(USER);
+        asset.transferFrom(USER2, USER, 100 ether);
+        assertEq(asset.balanceOf(USER), 100 ether, "Wrong user balance");
+        assertEq(asset.balanceOf(USER2), 0, "Wrong user 2 balance");
+
+        // Blacklisted users cannot transfer tokens with neither transfer nor transferFrom
+        vm.startPrank(USER);
+        asset.approve(BLACKLISTED_USER, 100 ether);
+        asset.approve(USER, 100 ether);
+        vm.stopPrank();
+
+        vm.startPrank(BLACKLISTED_USER);
+        vm.expectRevert(WrappedAsset.BlacklistedAddress.selector);
+        asset.transfer(USER, 100 ether);
+        vm.expectRevert(WrappedAsset.BlacklistedAddress.selector);
+        asset.transferFrom(USER, BLACKLISTED_USER, 100 ether);
+        vm.expectRevert(WrappedAsset.BlacklistedAddress.selector);
+        asset.transferFrom(USER, USER2, 100 ether);
+        vm.stopPrank();
+
+        // Whitelisted users cannot transfer tokens to or from a blacklisted address
+        vm.prank(BLACKLISTED_USER);
+        asset.approve(USER, 100 ether);
+
+        vm.startPrank(USER);
+        vm.expectRevert(WrappedAsset.BlacklistedAddress.selector);
+        asset.transfer(BLACKLISTED_USER, 100 ether);
+        vm.expectRevert(WrappedAsset.BlacklistedAddress.selector);
+        asset.transferFrom(BLACKLISTED_USER, USER, 100 ether);
+        vm.expectRevert(WrappedAsset.BlacklistedAddress.selector);
+        asset.transferFrom(USER, BLACKLISTED_USER, 100 ether);
+        vm.stopPrank();
+    }
+
+    // TODO: test bridging more in-depth and test setChainWhitelist and setMintLimit after reaching limit
+
+    function _mint(uint256 amount) internal {
+        uint256 expiration = block.timestamp + 1 days;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Mint,
+            account: MINTER,
+            amount: amount,
+            expiration: expiration,
+            nonce: asset.nonces(MINTER)
+        });
+
+        bytes32 digest = asset.hash(op);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        vm.prank(MINTER);
+        asset.mint(amount, expiration, witnessSig);
     }
 
     function _sign(uint256 key, bytes32 digest) internal pure returns (bytes memory) {
@@ -106,177 +649,28 @@ contract WrappedAssetTest is TestsBase {
         return abi.encodePacked(r, s, v);
     }
 
-    // function test_fuzz_mint_direct(uint256 amount) public {
-    //     amount = bound(amount, 1, type(uint256).max);
-    //     uint256 balBefore = asset.balanceOf(USER);
-    //     _mintTokens(USER, amount);
-    //     uint256 balAfter = asset.balanceOf(USER);
-    //     assertEq(balBefore, balAfter - amount, "Balance mismatch");
-    // }
-    // function test_mint_direct_nonMinter() public {
-    //     vm.expectRevert();
-    //     asset.mint(USER, 20 ether);
-    // }
-    // function test_fuzz_mint_signature(uint256 amount) public returns (bytes memory signature) {
-    //     address user = USER;
-    //     amount = bound(amount, 1, type(uint256).max);
-    //     uint256 expiration = block.timestamp + 10 days;
-    //     signature = _createMintSignature(user, amount, expiration);
-    //     uint256 balBefore = asset.balanceOf(user);
-    //     asset.mint(user, amount, expiration, signature);
-    //     uint256 balAfter = asset.balanceOf(user);
-    //     assertEq(balBefore, balAfter - amount, "Balance mimsmatch");
-    // }
-    // function test_mint_signature_nonMinter() public {
-    //     bytes32 messageHash = asset.computeHash(asset.MINT_TYPEHASH(), USER, 20 ether, block.timestamp + 10 days);
-    //     (uint8 v, bytes32 r, bytes32 s) = vm.sign(BURNER_KEY, messageHash);
-    //     bytes memory signature = abi.encodePacked(r, s, v);
-    //     vm.expectRevert();
-    //     asset.mint(USER, 20 ether, block.timestamp + 10 days, signature);
-    // }
-    // function test_mint_signature_expired() public {
-    //     uint256 expiration = block.timestamp + 5 days;
-    //     bytes32 messageHash = asset.computeHash(asset.MINT_TYPEHASH(), USER, 10 ether, expiration);
-    //     (uint8 v, bytes32 r, bytes32 s) = vm.sign(MINTER_KEY, messageHash);
-    //     bytes memory signature = abi.encodePacked(r, s, v);
-    //     skip(5 days + 1);
-    //     vm.expectRevert(WrappedAsset.SignatureExpired.selector);
-    //     asset.mint(USER, 10 ether, expiration, signature);
-    // }
-    // function test_mint_signature_replay() public {
-    //     bytes memory signature = test_fuzz_mint_signature(20 ether);
-    //     vm.expectRevert(WrappedAsset.SignatureUsed.selector);
-    //     asset.mint(USER, 20 ether, block.timestamp + 10 days, signature);
-    // }
-    // function test_mint_signature_reuse_diffAsset() public {
-    //     WrappedAsset asset2 = WrappedAsset(_deployNewAsset("Test Wrapped Asset 2", "TWA2"));
-    //     uint256 expiration = block.timestamp + 5 days;
-    //     bytes32 messageHash = asset.computeHash(asset.MINT_TYPEHASH(), USER, 10 ether, expiration);
-    //     (uint8 v, bytes32 r, bytes32 s) = vm.sign(MINTER_KEY, messageHash);
-    //     bytes memory signature = abi.encodePacked(r, s, v);
-    //     vm.expectRevert();
-    //     asset2.mint(USER, 10 ether, expiration, signature);
-    // }
-    // function test_mint_signature_reuse_diffChain() public {
-    //     uint256 expiration = block.timestamp + 5 days;
-    //     bytes32 messageHash = asset.computeHash(asset.MINT_TYPEHASH(), USER, 10 ether, expiration);
-    //     (uint8 v, bytes32 r, bytes32 s) = vm.sign(MINTER_KEY, messageHash);
-    //     bytes memory signature = abi.encodePacked(r, s, v);
-    //     vm.chainId(2);
-    //     vm.expectRevert();
-    //     asset.mint(USER, 10 ether, expiration, signature);
-    // }
-    // function test_mint_signature_change() public {
-    //     uint256 expiration = block.timestamp + 5 days;
-    //     bytes32 messageHash = asset.computeHash(asset.MINT_TYPEHASH(), USER, 10 ether, expiration);
-    //     (uint8 v, bytes32 r, bytes32 s) = vm.sign(MINTER_KEY, messageHash);
-    //     bytes memory signature = abi.encodePacked(r, s, v);
-    //     vm.expectRevert();
-    //     asset.mint(USER, 10 ether, expiration + 1, signature);
-    //     vm.expectRevert();
-    //     asset.mint(makeAddr("USER 2"), 10 ether, expiration, signature);
-    //     vm.expectRevert();
-    //     asset.mint(USER, 10 ether + 1, expiration, signature);
-    // }
-    // function test_fuzz_burn_direct(uint256 amount) public {
-    //     amount = bound(amount, 2, type(uint256).max);
-    //     _mintTokens(BURNER, amount);
-    //     uint256 balBefore = asset.balanceOf(BURNER);
-    //     vm.prank(BURNER);
-    //     asset.burn(amount);
-    //     uint256 balAfter = asset.balanceOf(BURNER);
-    //     assertEq(balAfter, balBefore - amount, "Balance mismatch");
-    // }
-    // function test_burn_direct_nonBurner() public {
-    //     _mintTokens(address(this), 20 ether);
-    //     vm.expectRevert();
-    //     asset.burn(20 ether);
-    // }
-    // function test_fuzz_burn_signature(uint256 amount) public returns (bytes memory signature) {
-    //     amount = bound(amount, 1, type(uint256).max);
-    //     _mintTokens(BURNER, amount);
-    //     uint256 expiration = block.timestamp + 10 days;
-    //     signature = _createBurnSignature(BURNER, amount, expiration);
-    //     uint256 balBefore = asset.balanceOf(BURNER);
-    //     asset.burn(BURNER, amount, expiration, signature);
-    //     uint256 balAfter = asset.balanceOf(BURNER);
-    //     assertEq(balAfter, balBefore - amount, "Balance mimsmatch");
-    // }
-    // function test_burn_signature_nonBurner() public {
-    //     _mintTokens(BURNER, 20 ether);
-    //     bytes32 messageHash = asset.computeHash(asset.BURN_TYPEHASH(), BURNER, 20 ether, block.timestamp + 10 days);
-    //     (uint8 v, bytes32 r, bytes32 s) = vm.sign(MINTER_KEY, messageHash);
-    //     bytes memory signature = abi.encodePacked(r, s, v);
-    //     vm.expectRevert();
-    //     asset.burn(BURNER, 20 ether, block.timestamp + 10 days, signature);
-    // }
-    // function test_burn_signature_expired() public {
-    //     _mintTokens(BURNER, 10 ether);
-    //     uint256 expiration = block.timestamp + 5 days;
-    //     bytes32 messageHash = asset.computeHash(asset.BURN_TYPEHASH(), BURNER, 10 ether, expiration);
-    //     (uint8 v, bytes32 r, bytes32 s) = vm.sign(BURNER_KEY, messageHash);
-    //     bytes memory signature = abi.encodePacked(r, s, v);
-    //     skip(5 days + 1);
-    //     vm.expectRevert(WrappedAsset.SignatureExpired.selector);
-    //     asset.burn(BURNER, 10 ether, expiration, signature);
-    // }
-    // function test_burn_signature_replay() public {
-    //     _mintTokens(BURNER, 20 ether);
-    //     bytes memory signature = test_fuzz_burn_signature(20 ether);
-    //     vm.expectRevert(WrappedAsset.SignatureUsed.selector);
-    //     asset.burn(BURNER, 20 ether, block.timestamp + 10 days, signature);
-    // }
-    // function test_burn_signature_reuse_diffAsset() public {
-    //     _mintTokens(BURNER, 10 ether);
-    //     WrappedAsset asset2 = WrappedAsset(_deployNewAsset("Test Wrapped Asset 2", "TWA2"));
-    //     uint256 expiration = block.timestamp + 5 days;
-    //     bytes32 messageHash = asset.computeHash(asset.BURN_TYPEHASH(), BURNER, 10 ether, expiration);
-    //     (uint8 v, bytes32 r, bytes32 s) = vm.sign(BURNER_KEY, messageHash);
-    //     bytes memory signature = abi.encodePacked(r, s, v);
-    //     vm.expectRevert();
-    //     asset2.burn(BURNER, 10 ether, expiration, signature);
-    // }
-    // function test_burn_signature_reuse_diffChain() public {
-    //     uint256 expiration = block.timestamp + 5 days;
-    //     bytes32 messageHash = asset.computeHash(asset.BURN_TYPEHASH(), USER, 10 ether, expiration);
-    //     (uint8 v, bytes32 r, bytes32 s) = vm.sign(BURNER_KEY, messageHash);
-    //     bytes memory signature = abi.encodePacked(r, s, v);
-    //     vm.chainId(2);
-    //     vm.expectRevert();
-    //     asset.mint(BURNER, 10 ether, expiration, signature);
-    // }
-    // function test_burn_signature_change() public {
-    //     uint256 expiration = block.timestamp + 5 days;
-    //     bytes32 messageHash = asset.computeHash(asset.BURN_TYPEHASH(), USER, 10 ether, expiration);
-    //     (uint8 v, bytes32 r, bytes32 s) = vm.sign(BURNER_KEY, messageHash);
-    //     bytes memory signature = abi.encodePacked(r, s, v);
-    //     vm.expectRevert();
-    //     asset.burn(BURNER, 10 ether, expiration + 1, signature);
-    //     vm.expectRevert();
-    //     asset.burn(USER, 10 ether, expiration, signature);
-    //     vm.expectRevert();
-    //     asset.burn(BURNER, 10 ether + 1, expiration, signature);
-    // }
-    // function _mintTokens(address user, uint256 amount) internal {
-    //     vm.prank(MINTER);
-    //     asset.mint(user, amount);
-    // }
-    // function _createMintSignature(address user, uint256 amount, uint256 expiration)
-    //     internal
-    //     view
-    //     returns (bytes memory)
-    // {
-    //     bytes32 messageHash = asset.computeHash(asset.MINT_TYPEHASH(), user, amount, expiration);
-    //     (uint8 v, bytes32 r, bytes32 s) = vm.sign(MINTER_KEY, messageHash);
-    //     return abi.encodePacked(r, s, v);
-    // }
-    // function _createBurnSignature(address user, uint256 amount, uint256 expiration)
-    //     internal
-    //     view
-    //     returns (bytes memory)
-    // {
-    //     bytes32 messageHash = asset.computeHash(asset.BURN_TYPEHASH(), user, amount, expiration);
-    //     (uint8 v, bytes32 r, bytes32 s) = vm.sign(BURNER_KEY, messageHash);
-    //     return abi.encodePacked(r, s, v);
-    // }
+    function _assertNonce(address account, uint256 nonce) internal view {
+        assertEq(asset.nonces(account), nonce, "Nonce");
+    }
+
+    function _assertLastEpoch(address account, uint256 timestamp, uint256 minted) internal view {
+        (uint48 epochTimestamp, uint208 epochMinted) = asset.lastEpoch(account);
+
+        assertEq(epochTimestamp, uint48(timestamp), "Epoch timestamp");
+        assertEq(epochMinted, uint192(minted), "Epoch minted");
+    }
+
+    function _assertQueue(
+        WrappedAsset.OperationState expectedState,
+        address account,
+        uint256 amount,
+        uint256 timestamp,
+        bytes32 predecessor
+    ) internal view returns (bytes32) {
+        (bytes32 id, WrappedAsset.OperationState state) =
+            asset.getQueuedOperation(account, amount, timestamp, predecessor);
+        assertEq(uint256(state), uint256(expectedState), "Queue State");
+
+        return id;
+    }
 }
