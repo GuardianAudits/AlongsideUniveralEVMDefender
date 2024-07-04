@@ -50,7 +50,12 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         "Operation(", "uint8 opType,", "address account,", "uint256 amount,", "uint256 expiration,", "uint256 nonce)"
     );
     bytes internal constant BRIDGE_OPERATION_TYPE = abi.encodePacked(
-        "BridgeOperation(", "Operation operation," "uint256 originChain,", "uint256 destinationChain)", OPERATION_TYPE
+        "BridgeOperation(",
+        "Operation operation,",
+        "uint256 fee,",
+        "uint256 originChain,",
+        "uint256 destinationChain)",
+        OPERATION_TYPE
     );
 
     bytes32 internal constant OPERATION_TYPE_HASH = keccak256(OPERATION_TYPE);
