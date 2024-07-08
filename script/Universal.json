@@ -1,4 +1,26 @@
 {
+    "actors": {
+        "minter": {
+            "development": "",
+            "staging": "0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863",
+            "production": ""
+        },
+        "burner": {
+            "development": "",
+            "staging": "0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863",
+            "production": ""
+        },
+        "witness": {
+            "development": "",
+            "staging": "0x3E1d6223614beB882144509E451c64605bc7c8D4",
+            "production": ""
+        },
+        "multisig": {
+            "development": "",
+            "staging": "0x66595ccF4D1Af8D522827D63E1B127b03877BAD7",
+            "production": ""
+        }
+    },
     "assets": [
         {
             "name": "Bitcoin (Universal)",
@@ -75,49 +97,42 @@
         {
             "name": "Arbitrum Sepolia",
             "environment": "staging",
-            "rpc_env": "ARBITRUM_SEPOLIA_RPC",
             "id": 421614
         },
         {
             "name": "Base Sepolia",
             "environment": "staging",
-            "rpc_env": "BASE_SEPOLIA_RPC",
             "id": 84532
         },
         {
             "name": "Avalanche Fuji",
             "environment": "staging",
-            "rpc_env": "AVALANCHE_FUJI_RPC",
-            "id": 43114
+            "id": 43113
         },
         {
             "name": "Polygon Amoy",
             "environment": "staging",
-            "rpc_env": "POLYGON_AMOY_RPC",
+            "rpc_env": "RPC_POLYGON",
             "id": 80002
         },
         {
             "name": "Anvil Arbitrum",
             "environment": "development",
-            "rpc_env": "DEV_RPC_ARBITRUM",
             "id": 4216142
         },
         {
             "name": "Anvil Base",
             "environment": "development",
-            "rpc_env": "DEV_RPC_BASE",
             "id": 845321
         },
         {
             "name": "Anvil Avalanche",
             "environment": "development",
-            "rpc_env": "DEV_RPC_AVALANCHE",
             "id": 431133
         },
         {
             "name": "Anvil Polygon",
             "environment": "development",
-            "rpc_env": "DEV_RPC_POLYGON",
             "id": 800011
         }
     ]

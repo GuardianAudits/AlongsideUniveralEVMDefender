@@ -2,6 +2,7 @@
 pragma solidity ^0.8.0;
 
 import {Script, console2, stdJson} from "forge-std/Script.sol";
+import {Test} from "forge-std/Test.sol";
 
 import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
@@ -10,7 +11,7 @@ import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
 import {ExclusiveDutchOrderReactor} from "UniswapX/src/reactors/ExclusiveDutchOrderReactor.sol";
 import {OrderQuoter} from "UniswapX/src/lens/OrderQuoter.sol";
 
-abstract contract BaseScript is Script {
+abstract contract BaseScript is Script, Test {
     using stdJson for string;
 
     struct Asset {
@@ -28,18 +29,18 @@ abstract contract BaseScript is Script {
     Asset[] public assets;
     uint256[] public supportedChains;
 
-    uint256 public baseFork;
     uint256 public arbitrumFork;
+    uint256 public baseFork;
     uint256 public avalancheFork;
     uint256 public polygonFork;
 
     bytes32 internal deploySalt;
 
-    uint256 internal deployerKey;
-    uint256 internal multisigKey;
-    uint256 internal minterKey;
-    uint256 internal burnerKey;
-    uint256 internal userKey;
+    uint256 public deployerKey;
+    uint256 public multisigKey;
+    uint256 public minterKey;
+    uint256 public burnerKey;
+    uint256 public userKey;
 
     address public multisig;
     address public witness;
@@ -67,21 +68,25 @@ abstract contract BaseScript is Script {
     }
 
     function _loadEnv(string memory environment, uint256 chain) internal {
-        if (keccak256(abi.encodePacked(environment)) == keccak256(abi.encodePacked(""))) {
-            environment = vm.envString("ENVIRONMENT");
-        }
+        assertEq(
+            keccak256(abi.encodePacked(environment)),
+            keccak256(abi.encodePacked(vm.envString("ENVIRONMENT"))),
+            "Wrong deployment for environment file."
+        );
 
         if (chain == 0) {
             chain = vm.envUint("CHAIN");
         }
 
         _loadChains(environment, chain);
+        _getAssets();
+        _getActors(environment);
     }
 
     function _loadChains(string memory env, uint256 chain) internal {
         string memory json = vm.readFile(JSON_FILE_PATH);
 
-        for (uint256 i; true;) {
+        for (uint256 i; true; ++i) {
             string memory key = string(abi.encodePacked(".chains[", vm.toString(i), "]"));
             bytes memory chainDetails = json.parseRaw(key);
             if (chainDetails.length == 0) break;
@@ -97,19 +102,17 @@ abstract contract BaseScript is Script {
 
             if (chain == 42161 || chain == 421614 || chain == 4216142) {
                 string memory rpc = vm.envString("RPC_ARBITRUM");
-                vm.createSelectFork(rpc);
+                arbitrumFork = vm.createSelectFork(rpc);
             } else if (chain == 8453 || chain == 84532 || chain == 845321) {
                 string memory rpc = vm.envString("RPC_BASE");
-                vm.createSelectFork(rpc);
+                baseFork = vm.createSelectFork(rpc);
             } else if (chain == 43114 || chain == 43113 || chain == 431133) {
                 string memory rpc = vm.envString("RPC_AVALANCHE");
-                vm.createSelectFork(rpc);
+                avalancheFork = vm.createSelectFork(rpc);
             } else if (chain == 80001 || chain == 80002 || chain == 800011) {
                 string memory rpc = vm.envString("RPC_POLYGON");
-                vm.createSelectFork(rpc);
+                polygonFork = vm.createSelectFork(rpc);
             }
-
-            ++i;
         }
     }
 
@@ -135,6 +138,27 @@ abstract contract BaseScript is Script {
                 ++i;
             }
         }
+    }
+
+    function _getActors(string memory environment) internal view {
+        string memory json = vm.readFile(JSON_FILE_PATH);
+
+        string memory key = string(abi.encodePacked(".actors"));
+
+        assertEq(
+            json.readAddress(string(abi.encodePacked(key, ".minter.", environment))), minter, "Wrong minter address."
+        );
+        assertEq(
+            json.readAddress(string(abi.encodePacked(key, ".burner.", environment))), burner, "Wrong burner address."
+        );
+        assertEq(
+            json.readAddress(string(abi.encodePacked(key, ".witness.", environment))), witness, "Wrong witness address."
+        );
+        assertEq(
+            json.readAddress(string(abi.encodePacked(key, ".multisig.", environment))),
+            multisig,
+            "Wrong multisig address."
+        );
     }
 
     function _deployFactory() internal returns (address, address) {
@@ -164,7 +188,7 @@ abstract contract BaseScript is Script {
 
         WrapFactory wrapFactory = WrapFactory(factory);
 
-        vm.broadcast();
+        vm.broadcast(multisigKey);
         asset = wrapFactory.deployBeaconProxy(name, symbol, operators, chains);
 
         console2.log(name, "address: ", asset);
@@ -177,8 +201,6 @@ abstract contract BaseScript is Script {
         returns (address factoryAddr, address beacon, address[] memory assetsAddr)
     {
         (factoryAddr, beacon) = _deployFactory();
-
-        _getAssets();
 
         WrappedAsset.Operator[] memory operators = new WrappedAsset.Operator[](3);
         uint256[] memory chainsWhitelist = new uint256[](supportedChains.length);
@@ -195,11 +217,21 @@ abstract contract BaseScript is Script {
             }
         }
 
+        bytes32 envHash = keccak256(abi.encodePacked(vm.envString("ENVIRONMENT")));
+
         console2.log("Assets: ", assets.length);
         assetsAddr = new address[](assets.length);
         for (uint256 i; i < assets.length; ++i) {
             address asset = _deployAsset(factoryAddr, assets[i].name, assets[i].symbol, operators, chainsWhitelist);
             assetsAddr[i] = asset;
+
+            if (envHash == keccak256(abi.encodePacked("development"))) {
+                assets[i].development = asset;
+            } else if (envHash == keccak256(abi.encodePacked("staging"))) {
+                assets[i].staging = asset;
+            } else if (envHash == keccak256(abi.encodePacked("production"))) {
+                assets[i].production = asset;
+            }
         }
     }
 
