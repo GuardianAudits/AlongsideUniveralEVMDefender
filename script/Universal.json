@@ -112,7 +112,6 @@
         {
             "name": "Polygon Amoy",
             "environment": "staging",
-            "rpc_env": "RPC_POLYGON",
             "id": 80002
         },
         {
