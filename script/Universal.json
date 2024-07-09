@@ -2,118 +2,70 @@
   "actors": {
     "minter": {
       "development": {
-        "address": "0x0000000000000000000000000000000000000000",
-        "limits": {
-          "uBTC": 100,
-          "uSOL": 100,
-          "uXRP": 100,
-          "uDOGE": 100,
-          "uDOT": 100,
-          "uNEAR": 100,
-          "uLTC": 100,
-          "uADA": 100,
-          "uBCH": 100,
-          "uALGO": 100
-        }
+        "address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577"
       },
       "staging": {
-        "address": "0x0000000000000000000000000000000000000000",
-        "limits": {
-          "uBTC": 100,
-          "uSOL": 100,
-          "uXRP": 100,
-          "uDOGE": 100,
-          "uDOT": 100,
-          "uNEAR": 100,
-          "uLTC": 100,
-          "uADA": 100,
-          "uBCH": 100,
-          "uALGO": 100
-        }
+        "address": "0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863"
       },
       "production": {
-        "address": "0x0000000000000000000000000000000000000000",
+        "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
         "limits": {
-          "uBTC": 100,
-          "uSOL": 100,
-          "uXRP": 100,
-          "uDOGE": 100,
-          "uDOT": 100,
-          "uNEAR": 100,
-          "uLTC": 100,
-          "uADA": 100,
-          "uBCH": 100,
-          "uALGO": 100
+          "uBTC": 0.2e18,
+          "uSOL": 35e18,
+          "uXRP": 4500e18,
+          "uADA": 5000e18,
+          "uDOGE": 18000e18,
+          "uDOT": 165e18,
+          "uNEAR": 220e18,
+          "uLTC": 115e18,
+          "uBCH": 3e18,
+          "uALGO": 7000e18
         }
       }
     },
     "burner": {
       "development": {
-        "address": "0x0000000000000000000000000000000000000000"
+        "address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577"
       },
       "staging": {
-        "address": "0x0000000000000000000000000000000000000000"
+        "address": "0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863"
       },
       "production": {
-        "address": "0x0000000000000000000000000000000000000000"
+        "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201"
       }
     },
     "witness": {
       "development": {
-        "address": "0x0000000000000000000000000000000000000000",
-        "limits": {
-          "uBTC": 100,
-          "uSOL": 100,
-          "uXRP": 100,
-          "uDOGE": 100,
-          "uDOT": 100,
-          "uNEAR": 100,
-          "uLTC": 100,
-          "uADA": 100,
-          "uBCH": 100,
-          "uALGO": 100
-        }
+        "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2"
       },
       "staging": {
-        "address": "0x0000000000000000000000000000000000000000",
-        "limits": {
-          "uBTC": 100,
-          "uSOL": 100,
-          "uXRP": 100,
-          "uDOGE": 100,
-          "uDOT": 100,
-          "uNEAR": 100,
-          "uLTC": 100,
-          "uADA": 100,
-          "uBCH": 100,
-          "uALGO": 100
-        }
+        "address": "0x3E1d6223614beB882144509E451c64605bc7c8D4"
       },
       "production": {
-        "address": "0x0000000000000000000000000000000000000000",
+        "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
         "limits": {
-          "uBTC": 100,
-          "uSOL": 100,
-          "uXRP": 100,
-          "uDOGE": 100,
-          "uDOT": 100,
-          "uNEAR": 100,
-          "uLTC": 100,
-          "uADA": 100,
-          "uBCH": 100,
-          "uALGO": 100
+          "uBTC": 0.2e18,
+          "uSOL": 35e18,
+          "uXRP": 4500e18,
+          "uADA": 5000e18,
+          "uDOGE": 18000e18,
+          "uDOT": 165e18,
+          "uNEAR": 220e18,
+          "uLTC": 115e18,
+          "uBCH": 3e18,
+          "uALGO": 7000e18
         }
       }
     },
     "multisig": {
       "development": {
-        "address": "0x0000000000000000000000000000000000000000"
+        "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
       },
       "staging": {
-        "address": "0x0000000000000000000000000000000000000000"
+        "address": "0x66595ccF4D1Af8D522827D63E1B127b03877BAD7"
       },
       "production": {
-        "address": "0x0000000000000000000000000000000000000000"
+        "address": "0x714FABfc558792122B057401392e2801f020F1cB"
       }
     }
   },
@@ -194,25 +146,25 @@
       "name": "Arbitrum",
       "development_id": "4216142",
       "staging_id": "421614",
-      "production_id": ""
+      "production_id": "42161"
     },
     {
       "name": "Base",
       "development_id": "845321",
       "staging_id": "84532",
-      "production_id": ""
+      "production_id": "8453"
     },
     {
       "name": "Avalanche",
       "development_id": "431133",
       "staging_id": "43113",
-      "production_id": ""
+      "production_id": "43114"
     },
     {
       "name": "Polygon",
       "development_id": "800011",
       "staging_id": "80002",
-      "production_id": ""
+      "production_id": "137"
     }
   ]
 }
