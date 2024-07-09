@@ -7,7 +7,7 @@ import {Script, console2} from "forge-std/Script.sol";
 import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
 import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/UpgradeableBeacon.sol";
 
-contract StagingDeploymentScript is BaseScript {
+contract StagingUpgradeScript is BaseScript {
     function run() public {
         _loadEnv("staging", 0);
 
