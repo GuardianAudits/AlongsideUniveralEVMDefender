@@ -9,19 +9,36 @@ import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
 import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
 
 contract DevDeploymentScript is BaseScript {
+    address minter;
+    address burner;
+    address user;
+
+    uint256 minterKey;
+    uint256 burnerKey;
+    uint256 userKey;
+
     function run() public {
         run(vm.envUint("CHAIN"));
     }
 
     function run(uint256 chain) public {
-        _loadEnv("development", chain);
-        _deployChain();
-    }
+        console2.logBytes32(0x0);
+        console2.logBytes32(keccak256(abi.encodePacked("MINTER_ROLE")));
+        console2.logBytes32(keccak256(abi.encodePacked("BURNER_ROLE")));
+        console2.logBytes32(keccak256(abi.encodePacked("WITNESS_ROLE")));
 
-    function _deployChain() internal {
-        (,, address[] memory assetsAddr) = _deployWrappedAssets();
+        _loadEnv("development", chain);
+
+        minterKey = vm.envUint("MERCHANT_KEY");
+        burnerKey = vm.envUint("MERCHANT_KEY");
+        userKey = vm.envUint("USER_KEY");
+
+        minter = vm.addr(minterKey);
+        burner = vm.addr(burnerKey);
+        user = vm.addr(userKey);
 
         (address reactor,) = _deployAggregator();
+        (,, address[] memory assetsAddr) = _deployWrappedAssets();
 
         if (PERMIT2.code.length == 0) {
             _mockPermit2();
@@ -30,9 +47,9 @@ contract DevDeploymentScript is BaseScript {
         vm.startBroadcast(deployerKey);
         ERC20Mock usdcMock = new ERC20Mock{salt: deploySalt}("USD Coin", "USDC", 6);
         usdcMock.mint(minter, 200_000 ether);
-        if (minter != burner) usdcMock.mint(minter, 200_000 ether);
         usdcMock.mint(user, 200_000 ether);
         vm.stopBroadcast();
+
         console2.log("Mock USDC: ", address(usdcMock));
 
         vm.startBroadcast(minterKey);
@@ -42,6 +59,7 @@ contract DevDeploymentScript is BaseScript {
 
         if (minter != burner) {
             vm.startBroadcast(burnerKey);
+            usdcMock.mint(burner, 200_000 ether);
             usdcMock.approve(reactor, type(uint256).max);
             usdcMock.approve(PERMIT2, type(uint256).max);
             vm.stopBroadcast();
@@ -65,5 +83,13 @@ contract DevDeploymentScript is BaseScript {
             IERC20(assetsAddr[i]).approve(PERMIT2, type(uint256).max);
             vm.stopBroadcast();
         }
+    }
+
+    function _mockPermit2() internal {
+        bytes memory bytecode = vm.getDeployedCode("lib/UniswapX/lib/permit2/out/Permit2.sol/Permit2.json");
+
+        vm.rpc(
+            "anvil_setCode", string(abi.encodePacked('["', vm.toString(PERMIT2), '", "', vm.toString(bytecode), '"]'))
+        );
     }
 }

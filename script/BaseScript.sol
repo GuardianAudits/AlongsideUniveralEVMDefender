@@ -22,27 +22,25 @@ abstract contract BaseScript is Script, Test {
         address production;
     }
 
+    struct Actor {
+        bytes32 role;
+        mapping(bytes32 => uint256) limit;
+    }
+
     string private constant JSON_FILE_PATH = "./script/Universal.json";
 
     address internal constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
 
+    address[] public actors;
+    mapping(address => Actor) public actorsDetails;
+
     Asset[] public assets;
     uint256[] public supportedChains;
 
-    uint256 public arbitrumFork;
-    uint256 public baseFork;
-    uint256 public avalancheFork;
-    uint256 public polygonFork;
-
     bytes32 internal deploySalt;
-
     uint256 public deployerKey;
 
     address public multisig;
-    address public witness;
-    address public minter;
-    address public burner;
-    address public user;
 
     mapping(address => uint256) limits;
 
@@ -60,50 +58,12 @@ abstract contract BaseScript is Script, Test {
         deploySalt = keccak256(abi.encodePacked(vm.envString("DEPLOY_SALT")));
         deployerKey = vm.envUint("DEPLOYER_KEY");
 
-        multisig = vm.envAddress("MULTISIG_ADDR");
-        witness = vm.envAddress("WITNESS_ADDR");
-        minter = vm.envAddress("MINTER_ADDR");
-        burner = vm.envAddress("BURNER_ADDR");
-
+        _loadAssets();
+        _loadActors(environment);
         _loadChains(environment, chain);
-        _getAssets();
-        _getActors(environment);
     }
 
-    function _loadChains(string memory env, uint256 chain) internal {
-        string memory json = vm.readFile(JSON_FILE_PATH);
-
-        for (uint256 i; true; ++i) {
-            string memory key = string(abi.encodePacked(".chains[", vm.toString(i), "]"));
-            bytes memory chainDetails = json.parseRaw(key);
-            if (chainDetails.length == 0) break;
-
-            uint256 id = json.readUint(string(abi.encodePacked(key, ".id")));
-
-            if (
-                keccak256(abi.encodePacked(json.readString(string(abi.encodePacked(key, ".environment")))))
-                    == keccak256(abi.encodePacked(env))
-            ) {
-                supportedChains.push(id);
-            }
-
-            if (chain == 42161 || chain == 421614 || chain == 4216142) {
-                string memory rpc = vm.envString("RPC_ARBITRUM");
-                arbitrumFork = vm.createSelectFork(rpc);
-            } else if (chain == 8453 || chain == 84532 || chain == 845321) {
-                string memory rpc = vm.envString("RPC_BASE");
-                baseFork = vm.createSelectFork(rpc);
-            } else if (chain == 43114 || chain == 43113 || chain == 431133) {
-                string memory rpc = vm.envString("RPC_AVALANCHE");
-                avalancheFork = vm.createSelectFork(rpc);
-            } else if (chain == 80001 || chain == 80002 || chain == 800011) {
-                string memory rpc = vm.envString("RPC_POLYGON");
-                polygonFork = vm.createSelectFork(rpc);
-            }
-        }
-    }
-
-    function _getAssets() internal {
+    function _loadAssets() internal {
         string memory json = vm.readFile(JSON_FILE_PATH);
 
         for (uint256 i; true;) {
@@ -127,27 +87,63 @@ abstract contract BaseScript is Script, Test {
         }
     }
 
-    function _getActors(string memory environment) internal {
+    function _loadActors(string memory environment) internal {
         string memory json = vm.readFile(JSON_FILE_PATH);
 
-        string memory key = string(abi.encodePacked(".actors"));
+        for (uint256 i; true; ++i) {
+            string memory key = string(abi.encodePacked(".actors[", vm.toString(i), "]"));
+            bytes memory actorRaw = json.parseRaw(key);
+            if (actorRaw.length == 0) break;
 
-        assertEq(
-            json.readAddress(string(abi.encodePacked(key, ".minter.", environment))), minter, "Wrong minter address."
-        );
-        limits[minter] = json.readUint(string(abi.encodePacked(key, ".minter.limit")));
-        assertEq(
-            json.readAddress(string(abi.encodePacked(key, ".burner.", environment))), burner, "Wrong burner address."
-        );
-        assertEq(
-            json.readAddress(string(abi.encodePacked(key, ".witness.", environment))), witness, "Wrong witness address."
-        );
-        limits[witness] = json.readUint(string(abi.encodePacked(key, ".witness.limit")));
-        assertEq(
-            json.readAddress(string(abi.encodePacked(key, ".multisig.", environment))),
-            multisig,
-            "Wrong multisig address."
-        );
+            address actor = json.readAddress(string(abi.encodePacked(key, ".", environment, ".address")));
+            bytes32 role = json.readBytes32(string(abi.encodePacked(key, ".role")));
+
+            if (role == 0x0) {
+                multisig = actor;
+                continue;
+            }
+
+            actors.push(actor);
+            actorsDetails[actor].role = role;
+
+            bytes memory limitsDetails = json.parseRaw(string(abi.encodePacked(key, ".", environment, ".limits")));
+            if (limitsDetails.length != 0) {
+                for (uint256 j; j < assets.length; ++j) {
+                    uint256 limit =
+                        json.readUint(string(abi.encodePacked(key, ".", environment, ".limits.", assets[j].symbol)));
+                    if (limit != 0) {
+                        actorsDetails[actor].limit[keccak256(abi.encodePacked(assets[j].symbol))] = limit;
+                    }
+                }
+            }
+        }
+    }
+
+    function _loadChains(string memory env, uint256 chain) internal {
+        string memory json = vm.readFile(JSON_FILE_PATH);
+
+        for (uint256 i; true; ++i) {
+            string memory key = string(abi.encodePacked(".chains[", vm.toString(i), "]"));
+            bytes memory chainDetails = json.parseRaw(key);
+            if (chainDetails.length == 0) break;
+
+            uint256 id = json.readUint(string(abi.encodePacked(key, ".", env, "_id")));
+            supportedChains.push(id);
+
+            if (chain == 42161 || chain == 421614 || chain == 4216142) {
+                string memory rpc = vm.envString("RPC_ARBITRUM");
+                vm.createSelectFork(rpc);
+            } else if (chain == 8453 || chain == 84532 || chain == 845321) {
+                string memory rpc = vm.envString("RPC_BASE");
+                vm.createSelectFork(rpc);
+            } else if (chain == 43114 || chain == 43113 || chain == 431133) {
+                string memory rpc = vm.envString("RPC_AVALANCHE");
+                vm.createSelectFork(rpc);
+            } else if (chain == 80001 || chain == 80002 || chain == 800011) {
+                string memory rpc = vm.envString("RPC_POLYGON");
+                vm.createSelectFork(rpc);
+            }
+        }
     }
 
     function _deployFactory() internal returns (address, address) {
@@ -166,16 +162,22 @@ abstract contract BaseScript is Script, Test {
         return (address(factory), beacon);
     }
 
-    function _deployAsset(
-        address factory,
-        string memory name,
-        string memory symbol,
-        WrappedAsset.Operator[] memory operators,
-        uint256[] memory chains
-    ) internal returns (address asset) {
+    function _deployAsset(address factory, string memory name, string memory symbol, uint256[] memory chains)
+        internal
+        returns (address asset)
+    {
         require(factory != address(0), "Zero Address");
 
         WrapFactory wrapFactory = WrapFactory(factory);
+
+        WrappedAsset.Operator[] memory operators = new WrappedAsset.Operator[](actors.length);
+        for (uint256 j; j < actors.length; ++j) {
+            operators[j] = WrappedAsset.Operator(
+                actorsDetails[actors[j]].role,
+                actors[j],
+                actorsDetails[actors[j]].limit[keccak256(abi.encodePacked(symbol))]
+            );
+        }
 
         vm.broadcast(deployerKey);
         asset = wrapFactory.deployBeaconProxy(name, symbol, operators, chains);
@@ -187,59 +189,21 @@ abstract contract BaseScript is Script, Test {
 
     function _deployWrappedAssets()
         internal
-        returns (
-            address factoryAddr,
-            address beacon,
-            address[] memory assetsAddr
-        )
+        returns (address factoryAddr, address beacon, address[] memory assetsAddr)
     {
         (factoryAddr, beacon) = _deployFactory();
 
-        WrappedAsset.Operator[] memory operators = new WrappedAsset.Operator[](
-            3
-        );
-        uint256[] memory chainsWhitelist = new uint256[](
-            supportedChains.length
-        );
-
-        operators[0] = WrappedAsset.Operator(
-            keccak256("MINTER_ROLE"),
-            minter,
-            100_000 ether
-        );
-        operators[1] = WrappedAsset.Operator(
-            keccak256("BURNER_ROLE"),
-            burner,
-            0
-        );
-        operators[2] = WrappedAsset.Operator(
-            keccak256("WITNESS_ROLE"),
-            witness,
-            200_000 ether
-        );
-
-        for (uint256 i; i < supportedChains.length; ) {
+        uint256[] memory chainsWhitelist = new uint256[](supportedChains.length);
+        for (uint256 i; i < supportedChains.length; ++i) {
             chainsWhitelist[i] = supportedChains[i];
-
-            unchecked {
-                ++i;
-            }
         }
 
-        bytes32 envHash = keccak256(
-            abi.encodePacked(vm.envString("ENVIRONMENT"))
-        );
+        bytes32 envHash = keccak256(abi.encodePacked(vm.envString("ENVIRONMENT")));
 
         console2.log("Assets: ", assets.length);
         assetsAddr = new address[](assets.length);
         for (uint256 i; i < assets.length; ++i) {
-            address asset = _deployAsset(
-                factoryAddr,
-                assets[i].name,
-                assets[i].symbol,
-                operators,
-                chainsWhitelist
-            );
+            address asset = _deployAsset(factoryAddr, assets[i].name, assets[i].symbol, chainsWhitelist);
             assetsAddr[i] = asset;
 
             if (envHash == keccak256(abi.encodePacked("development"))) {
@@ -255,34 +219,11 @@ abstract contract BaseScript is Script, Test {
         WrapFactory(factoryAddr).transferOwnership(multisig);
     }
 
-    function _mockPermit2() internal {
-        bytes memory bytecode = vm.getDeployedCode(
-            "lib/UniswapX/lib/permit2/out/Permit2.sol/Permit2.json"
-        );
-
-        vm.rpc(
-            "anvil_setCode",
-            string(
-                abi.encodePacked(
-                    '["',
-                    vm.toString(PERMIT2),
-                    '", "',
-                    vm.toString(bytecode),
-                    '"]'
-                )
-            )
-        );
-    }
-
-    function _deployAggregator()
-        internal
-        returns (address reactorAddr, address quoterAddr)
-    {
+    function _deployAggregator() internal returns (address reactorAddr, address quoterAddr) {
         vm.startBroadcast(deployerKey);
 
-        ExclusiveDutchOrderReactor reactor = new ExclusiveDutchOrderReactor{
-            salt: deploySalt
-        }(IPermit2(PERMIT2), multisig);
+        ExclusiveDutchOrderReactor reactor =
+            new ExclusiveDutchOrderReactor{salt: deploySalt}(IPermit2(PERMIT2), multisig);
         OrderQuoter quoter = new OrderQuoter{salt: deploySalt}();
 
         vm.stopBroadcast();
