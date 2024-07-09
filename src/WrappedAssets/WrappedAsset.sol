@@ -125,7 +125,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         __ERC20Permit_init(name_);
 
         uint256 length = operators.length;
-        for (uint256 i; i < length;) {
+        for (uint256 i; i < length; ++i) {
             if (operators[i].operator == address(0)) revert ZeroAddress();
             if (operators[i].role == MINTER_ROLE || operators[i].role == WITNESS_ROLE) {
                 _grantRole(operators[i].role, operators[i].operator);
@@ -135,16 +135,10 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
             } else {
                 revert InvalidRole();
             }
-            unchecked {
-                ++i;
-            }
         }
         length = chains.length;
-        for (uint256 i; i < length;) {
+        for (uint256 i; i < length; ++i) {
             _setChainWhitelist(chains[i], true);
-            unchecked {
-                ++i;
-            }
         }
     }
 

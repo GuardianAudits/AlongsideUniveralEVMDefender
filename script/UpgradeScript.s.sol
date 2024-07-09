@@ -23,7 +23,7 @@ contract StagingDeploymentScript is BaseScript {
         WrapFactory factory = WrapFactory(0x352b216f02079284b333FAB954ee1Cd19c780FEb);
         UpgradeableBeacon beacon = factory.beacon();
 
-        vm.startBroadcast(multisigKey);
+        vm.startBroadcast();
         WrappedAsset newImpl = new WrappedAsset();
         beacon.upgradeTo(address(newImpl));
         vm.stopBroadcast();

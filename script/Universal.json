@@ -3,7 +3,8 @@
         "minter": {
             "development": "",
             "staging": "0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863",
-            "production": ""
+            "production": "",
+            "limit": 100000
         },
         "burner": {
             "development": "",
@@ -13,7 +14,8 @@
         "witness": {
             "development": "",
             "staging": "0x3E1d6223614beB882144509E451c64605bc7c8D4",
-            "production": ""
+            "production": "",
+            "limit": 100000
         },
         "multisig": {
             "development": "",
@@ -26,70 +28,70 @@
             "name": "Bitcoin (Universal)",
             "symbol": "uBTC",
             "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
+            "staging_address": "0x4D7B467165D7d94dF248B11635C7529F4E340C86",
             "production_address": "0x0000000000000000000000000000000000000000"
         },
         {
             "name": "Solana (Universal)",
             "symbol": "uSOL",
             "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
+            "staging_address": "0x7828D511DE26d01c4e3788514331ED9D87C98b8d",
             "production_address": "0x0000000000000000000000000000000000000000"
         },
         {
             "name": "XRP (Universal)",
             "symbol": "uXRP",
             "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
+            "staging_address": "0xD30B60403920FB22a672030aFe4e7C76D27f8f4D",
             "production_address": "0x0000000000000000000000000000000000000000"
         },
         {
             "name": "Dogecoin (Universal)",
             "symbol": "uDOGE",
             "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
+            "staging_address": "0x6D4d822b91A9d39DAAC83D6B32f2BE40e16c7dd2",
             "production_address": "0x0000000000000000000000000000000000000000"
         },
         {
             "name": "Polkadot (Universal)",
             "symbol": "uDOT",
             "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
+            "staging_address": "0x123AfBB9E80972aA229ea53893f5451ba5f318D9",
             "production_address": "0x0000000000000000000000000000000000000000"
         },
         {
             "name": "NEAR (Universal)",
             "symbol": "uNEAR",
             "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
+            "staging_address": "0x1D91F85ecAf2f01c35f022b15563BF449D501e17",
             "production_address": "0x0000000000000000000000000000000000000000"
         },
         {
             "name": "Litecoin (Universal)",
             "symbol": "uLTC",
             "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
+            "staging_address": "0xE13C87C70F80f17936BE8Ba4B5C857DcDeE70434",
             "production_address": "0x0000000000000000000000000000000000000000"
         },
         {
             "name": "Cardano (Universal)",
             "symbol": "uADA",
             "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
+            "staging_address": "0x84CEaC438cB72672E02a1f36a6AEb4A9876894D6",
             "production_address": "0x0000000000000000000000000000000000000000"
         },
         {
             "name": "Bitcoin Cash (Universal)",
             "symbol": "uBCH",
             "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
+            "staging_address": "0xb106Daf069bc89f238F638a1d7222E3C9AF9D1BD",
             "production_address": "0x0000000000000000000000000000000000000000"
         },
         {
             "name": "Algorand (Universal)",
             "symbol": "uALGO",
             "development_address": "0x0000000000000000000000000000000000000000",
-            "staging_address": "0x0000000000000000000000000000000000000000",
+            "staging_address": "0x904203F7520007887193b5c3AD230956b800f81c",
             "production_address": "0x0000000000000000000000000000000000000000"
         }
     ],

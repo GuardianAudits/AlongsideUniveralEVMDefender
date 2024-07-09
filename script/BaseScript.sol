@@ -37,7 +37,6 @@ abstract contract BaseScript is Script, Test {
     bytes32 internal deploySalt;
 
     uint256 public deployerKey;
-    uint256 public multisigKey;
     uint256 public minterKey;
     uint256 public burnerKey;
     uint256 public userKey;
@@ -48,24 +47,7 @@ abstract contract BaseScript is Script, Test {
     address public burner;
     address public user;
 
-    constructor() {
-        deploySalt = keccak256(abi.encodePacked(vm.envString("DEPLOY_SALT")));
-        deployerKey = vm.envUint("DEPLOYER_KEY");
-
-        multisigKey = vm.envUint("MULTISIG_KEY");
-        multisig = vm.addr(multisigKey);
-
-        witness = vm.envAddress("WITNESS_ADDR");
-
-        minterKey = vm.envUint("MERCHANT_KEY");
-        minter = vm.addr(minterKey);
-
-        burnerKey = vm.envUint("MERCHANT_KEY");
-        burner = vm.addr(burnerKey);
-
-        userKey = vm.envUint("USER_KEY");
-        user = vm.addr(userKey);
-    }
+    mapping(address => uint256) limits;
 
     function _loadEnv(string memory environment, uint256 chain) internal {
         assertEq(
@@ -77,6 +59,14 @@ abstract contract BaseScript is Script, Test {
         if (chain == 0) {
             chain = vm.envUint("CHAIN");
         }
+
+        deploySalt = keccak256(abi.encodePacked(vm.envString("DEPLOY_SALT")));
+        deployerKey = vm.envUint("DEPLOYER_KEY");
+
+        multisig = vm.envAddress("MULTISIG_ADDR");
+        witness = vm.envAddress("WITNESS_ADDR");
+        minter = vm.envAddress("MINTER_ADDR");
+        burner = vm.envAddress("BURNER_ADDR");
 
         _loadChains(environment, chain);
         _getAssets();
@@ -140,7 +130,7 @@ abstract contract BaseScript is Script, Test {
         }
     }
 
-    function _getActors(string memory environment) internal view {
+    function _getActors(string memory environment) internal {
         string memory json = vm.readFile(JSON_FILE_PATH);
 
         string memory key = string(abi.encodePacked(".actors"));
@@ -148,12 +138,14 @@ abstract contract BaseScript is Script, Test {
         assertEq(
             json.readAddress(string(abi.encodePacked(key, ".minter.", environment))), minter, "Wrong minter address."
         );
+        limits[minter] = json.readUint(string(abi.encodePacked(key, ".minter.limit")));
         assertEq(
             json.readAddress(string(abi.encodePacked(key, ".burner.", environment))), burner, "Wrong burner address."
         );
         assertEq(
             json.readAddress(string(abi.encodePacked(key, ".witness.", environment))), witness, "Wrong witness address."
         );
+        limits[witness] = json.readUint(string(abi.encodePacked(key, ".witness.limit")));
         assertEq(
             json.readAddress(string(abi.encodePacked(key, ".multisig.", environment))),
             multisig,
@@ -162,10 +154,10 @@ abstract contract BaseScript is Script, Test {
     }
 
     function _deployFactory() internal returns (address, address) {
-        vm.startBroadcast(multisigKey);
+        vm.startBroadcast(deployerKey);
 
         WrappedAsset implementation = new WrappedAsset{salt: deploySalt}();
-        WrapFactory factory = new WrapFactory{salt: deploySalt}(address(implementation), multisig);
+        WrapFactory factory = new WrapFactory{salt: deploySalt}(address(implementation), vm.addr(deployerKey));
 
         vm.stopBroadcast();
 
@@ -188,7 +180,7 @@ abstract contract BaseScript is Script, Test {
 
         WrapFactory wrapFactory = WrapFactory(factory);
 
-        vm.broadcast(multisigKey);
+        vm.broadcast(deployerKey);
         asset = wrapFactory.deployBeaconProxy(name, symbol, operators, chains);
 
         console2.log(name, "address: ", asset);
@@ -233,6 +225,9 @@ abstract contract BaseScript is Script, Test {
                 assets[i].production = asset;
             }
         }
+
+        vm.broadcast(deployerKey);
+        WrapFactory(factoryAddr).transferOwnership(multisig);
     }
 
     function _mockPermit2() internal {
