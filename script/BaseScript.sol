@@ -37,9 +37,6 @@ abstract contract BaseScript is Script, Test {
     bytes32 internal deploySalt;
 
     uint256 public deployerKey;
-    uint256 public minterKey;
-    uint256 public burnerKey;
-    uint256 public userKey;
 
     address public multisig;
     address public witness;
@@ -190,18 +187,38 @@ abstract contract BaseScript is Script, Test {
 
     function _deployWrappedAssets()
         internal
-        returns (address factoryAddr, address beacon, address[] memory assetsAddr)
+        returns (
+            address factoryAddr,
+            address beacon,
+            address[] memory assetsAddr
+        )
     {
         (factoryAddr, beacon) = _deployFactory();
 
-        WrappedAsset.Operator[] memory operators = new WrappedAsset.Operator[](3);
-        uint256[] memory chainsWhitelist = new uint256[](supportedChains.length);
+        WrappedAsset.Operator[] memory operators = new WrappedAsset.Operator[](
+            3
+        );
+        uint256[] memory chainsWhitelist = new uint256[](
+            supportedChains.length
+        );
 
-        operators[0] = WrappedAsset.Operator(keccak256("MINTER_ROLE"), minter, 100_000 ether);
-        operators[1] = WrappedAsset.Operator(keccak256("BURNER_ROLE"), burner, 0);
-        operators[2] = WrappedAsset.Operator(keccak256("WITNESS_ROLE"), witness, 200_000 ether);
+        operators[0] = WrappedAsset.Operator(
+            keccak256("MINTER_ROLE"),
+            minter,
+            100_000 ether
+        );
+        operators[1] = WrappedAsset.Operator(
+            keccak256("BURNER_ROLE"),
+            burner,
+            0
+        );
+        operators[2] = WrappedAsset.Operator(
+            keccak256("WITNESS_ROLE"),
+            witness,
+            200_000 ether
+        );
 
-        for (uint256 i; i < supportedChains.length;) {
+        for (uint256 i; i < supportedChains.length; ) {
             chainsWhitelist[i] = supportedChains[i];
 
             unchecked {
@@ -209,12 +226,20 @@ abstract contract BaseScript is Script, Test {
             }
         }
 
-        bytes32 envHash = keccak256(abi.encodePacked(vm.envString("ENVIRONMENT")));
+        bytes32 envHash = keccak256(
+            abi.encodePacked(vm.envString("ENVIRONMENT"))
+        );
 
         console2.log("Assets: ", assets.length);
         assetsAddr = new address[](assets.length);
         for (uint256 i; i < assets.length; ++i) {
-            address asset = _deployAsset(factoryAddr, assets[i].name, assets[i].symbol, operators, chainsWhitelist);
+            address asset = _deployAsset(
+                factoryAddr,
+                assets[i].name,
+                assets[i].symbol,
+                operators,
+                chainsWhitelist
+            );
             assetsAddr[i] = asset;
 
             if (envHash == keccak256(abi.encodePacked("development"))) {
@@ -231,19 +256,33 @@ abstract contract BaseScript is Script, Test {
     }
 
     function _mockPermit2() internal {
-        bytes memory bytecode = vm.getDeployedCode("lib/UniswapX/lib/permit2/out/Permit2.sol/Permit2.json");
+        bytes memory bytecode = vm.getDeployedCode(
+            "lib/UniswapX/lib/permit2/out/Permit2.sol/Permit2.json"
+        );
 
         vm.rpc(
             "anvil_setCode",
-            string(abi.encodePacked("[\"", vm.toString(PERMIT2), "\", \"", vm.toString(bytecode), "\"]"))
+            string(
+                abi.encodePacked(
+                    '["',
+                    vm.toString(PERMIT2),
+                    '", "',
+                    vm.toString(bytecode),
+                    '"]'
+                )
+            )
         );
     }
 
-    function _deployAggregator() internal returns (address reactorAddr, address quoterAddr) {
+    function _deployAggregator()
+        internal
+        returns (address reactorAddr, address quoterAddr)
+    {
         vm.startBroadcast(deployerKey);
 
-        ExclusiveDutchOrderReactor reactor =
-            new ExclusiveDutchOrderReactor{salt: deploySalt}(IPermit2(PERMIT2), multisig);
+        ExclusiveDutchOrderReactor reactor = new ExclusiveDutchOrderReactor{
+            salt: deploySalt
+        }(IPermit2(PERMIT2), multisig);
         OrderQuoter quoter = new OrderQuoter{salt: deploySalt}();
 
         vm.stopBroadcast();
