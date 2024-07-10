@@ -84,6 +84,7 @@ contract DevDeploymentScript is BaseScript {
             vm.stopBroadcast();
         }
 
+        _assertRoles();
         _assertRolesAndLimit();
         _assertWhitelistedChains();
     }
@@ -94,6 +95,29 @@ contract DevDeploymentScript is BaseScript {
         vm.rpc(
             "anvil_setCode", string(abi.encodePacked('["', vm.toString(PERMIT2), '", "', vm.toString(bytecode), '"]'))
         );
+    }
+
+    function _assertRoles() internal {
+        for (uint256 i; i < assets.length; ++i) {
+            WrappedAsset asset = WrappedAsset(assets[i].development);
+
+            assertTrue(
+                asset.hasRole(asset.MINTER_ROLE(), address(0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577)),
+                "Missing minter role"
+            );
+            assertTrue(
+                asset.hasRole(asset.BURNER_ROLE(), address(0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577)),
+                "Missing burner role"
+            );
+            assertTrue(
+                asset.hasRole(asset.WITNESS_ROLE(), address(0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2)),
+                "Missing witness role"
+            );
+            assertTrue(
+                asset.hasRole(asset.DEFAULT_ADMIN_ROLE(), address(0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0)),
+                "Missing multisig role"
+            );
+        }
     }
 
     function _assertRolesAndLimit() internal {
