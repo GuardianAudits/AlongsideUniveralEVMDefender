@@ -225,8 +225,10 @@ abstract contract BaseScript is Script, Test {
             }
         }
 
-        vm.broadcast(deployerKey);
+        vm.startBroadcast(deployerKey);
+        UpgradeableBeacon(beacon).transferOwnership(multisig);
         WrapFactory(factoryAddr).transferOwnership(multisig);
+        vm.stopBroadcast();
     }
 
     function _deployAggregator() internal returns (address reactorAddr, address quoterAddr) {
