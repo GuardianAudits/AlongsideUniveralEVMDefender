@@ -49,7 +49,7 @@ contract TestsBase is Test, BaseScript {
         (WITNESS, WITNESS_KEY) = makeAddrAndKey("WITNESS");
         (EXECUTOR, EXECUTOR_KEY) = makeAddrAndKey("EXECUTOR");
 
-        _getAssets();
+        _loadEnv("development", 4216144);
     }
 
     function setUp() public virtual {
