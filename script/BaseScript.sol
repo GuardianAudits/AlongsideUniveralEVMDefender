@@ -248,6 +248,20 @@ abstract contract BaseScript is Script, Test {
     /*
         - ASSERTIONS -
     */
+    function _assertAll(
+        uint256 currentChain,
+        address knownMerchant,
+        address knownWitness,
+        address knownAdmin,
+        uint256[] memory knownChains,
+        SymbolLimit[] memory symbolLimits
+    ) internal view {
+        _assertRolesAndLimit();
+        _assertWhitelistedChains();
+        _manuallyAssertRoles(knownMerchant, knownWitness, knownAdmin);
+        _manuallyAssertChains(knownChains, currentChain);
+        _manuallyAssertLimits(knownMerchant, knownWitness, symbolLimits);
+    }
 
     function _getAssetByEnvHash(uint256 index) internal view returns (WrappedAsset) {
         bytes32 envHash = keccak256(abi.encodePacked(vm.envString("ENVIRONMENT")));
@@ -290,7 +304,7 @@ abstract contract BaseScript is Script, Test {
         - MANUAL ASSERTIONS: THEY MUST BE CALLED BY PARENT SCRIPT MANUALLY -
     */
 
-    function _manuallyAssertRoles(address knownMerchant, address knownWitness, address knownAdmin) internal {
+    function _manuallyAssertRoles(address knownMerchant, address knownWitness, address knownAdmin) internal view {
         for (uint256 i; i < assets.length; ++i) {
             WrappedAsset asset = _getAssetByEnvHash(i);
             assertTrue(asset.hasRole(asset.MINTER_ROLE(), knownMerchant), "Missing minter role");
@@ -302,6 +316,7 @@ abstract contract BaseScript is Script, Test {
 
     function _manuallyAssertLimits(address knownMerchant, address knownWitness, SymbolLimit[] memory symbolLimits)
         internal
+        view
     {
         for (uint256 i; i < assets.length; ++i) {
             WrappedAsset asset = _getAssetByEnvHash(i);
@@ -316,7 +331,7 @@ abstract contract BaseScript is Script, Test {
         }
     }
 
-    function _manuallyAssertChains(uint256[4] memory knownChains, uint256 currentChain) internal {
+    function _manuallyAssertChains(uint256[] memory knownChains, uint256 currentChain) internal view {
         for (uint256 i; i < assets.length; ++i) {
             WrappedAsset asset = _getAssetByEnvHash(i);
             for (uint256 j; j < knownChains.length; ++j) {

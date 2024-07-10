@@ -92,13 +92,11 @@ contract DevDeploymentScript is BaseScript {
         address knownMerchant = address(0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577);
         address knownWitness = address(0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2);
         address knownAdmin = address(0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0);
-        uint256[4] memory knownChains = [uint256(4216142), uint256(845321), uint256(431133), uint256(800011)];
-
-        _assertRolesAndLimit();
-        _assertWhitelistedChains();
-        _manuallyAssertRoles(knownMerchant, knownWitness, knownAdmin);
-        _manuallyAssertChains(knownChains, currentChain);
-
+        uint256[] memory knownChains = new uint256[](4);
+        knownChains[0] = uint256(4216142);
+        knownChains[1] = uint256(845321);
+        knownChains[2] = uint256(431133);
+        knownChains[3] = uint256(800011);
         SymbolLimit[] memory symbolLimits = new SymbolLimit[](10);
         symbolLimits[0] = SymbolLimit("uBTC", 100001000000000000000000);
         symbolLimits[1] = SymbolLimit("uSOL", 100002000000000000000000);
@@ -110,6 +108,6 @@ contract DevDeploymentScript is BaseScript {
         symbolLimits[7] = SymbolLimit("uLTC", 100008000000000000000000);
         symbolLimits[8] = SymbolLimit("uBCH", 100009000000000000000000);
         symbolLimits[9] = SymbolLimit("uALGO", 100010000000000000000000);
-        _manuallyAssertLimits(knownMerchant, knownWitness, symbolLimits);
+        _assertAll(currentChain, knownMerchant, knownWitness, knownAdmin, knownChains, symbolLimits);
     }
 }
