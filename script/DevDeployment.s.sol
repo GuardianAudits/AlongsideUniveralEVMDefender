@@ -83,6 +83,9 @@ contract DevDeploymentScript is BaseScript {
             IERC20(assetsAddr[i]).approve(PERMIT2, type(uint256).max);
             vm.stopBroadcast();
         }
+
+        _assertRolesAndLimit();
+        _assertWhitelistedChains();
     }
 
     function _mockPermit2() internal {
@@ -91,5 +94,32 @@ contract DevDeploymentScript is BaseScript {
         vm.rpc(
             "anvil_setCode", string(abi.encodePacked('["', vm.toString(PERMIT2), '", "', vm.toString(bytecode), '"]'))
         );
+    }
+
+    function _assertRolesAndLimit() internal {
+        for (uint256 i; i < assets.length; ++i) {
+            WrappedAsset asset = WrappedAsset(assets[i].development);
+
+            for (uint256 j; j < actors.length; ++j) {
+                assertTrue(asset.hasRole(actorsDetails[actors[j]].role, actors[j]), "Missing role");
+
+                if (
+                    actorsDetails[actors[j]].role == asset.MINTER_ROLE()
+                        || actorsDetails[actors[j]].role == asset.WITNESS_ROLE()
+                ) {
+                    bytes32 symbolHash = keccak256(abi.encodePacked(assets[i].symbol));
+                    assertEq(asset.mintLimit(actors[j]), actorsDetails[actors[j]].limit[symbolHash], "Wrong mint limit");
+                }
+            }
+        }
+    }
+
+    function _assertWhitelistedChains() internal {
+        for (uint256 i; i < assets.length; ++i) {
+            WrappedAsset asset = WrappedAsset(assets[i].development);
+            for (uint256 j; j < supportedChains.length; ++j) {
+                assertTrue(asset.chainsWhitelist(supportedChains[j]), "Chain not whitelisted");
+            }
+        }
     }
 }
