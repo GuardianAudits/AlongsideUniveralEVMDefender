@@ -129,70 +129,70 @@
     {
       "name": "Bitcoin (Universal)",
       "symbol": "uBTC",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0x84e6cbC7e255e52e86c6BA5ad257B62dCbB2357A",
       "staging_address": "0x4D7B467165D7d94dF248B11635C7529F4E340C86",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Solana (Universal)",
       "symbol": "uSOL",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0x46A4ea062fc7Af227196D05f45212f2483d59CF8",
       "staging_address": "0x7828D511DE26d01c4e3788514331ED9D87C98b8d",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "XRP (Universal)",
       "symbol": "uXRP",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0xE1330CA357bA2C174685673c1B93675761439279",
       "staging_address": "0xD30B60403920FB22a672030aFe4e7C76D27f8f4D",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Dogecoin (Universal)",
       "symbol": "uDOGE",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0xAE3270951dcfe7045E3686362667306fAC0B107b",
       "staging_address": "0x6D4d822b91A9d39DAAC83D6B32f2BE40e16c7dd2",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Polkadot (Universal)",
       "symbol": "uDOT",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0xb32Eca0C451E1E14515Db1813469D4b35315049d",
       "staging_address": "0x123AfBB9E80972aA229ea53893f5451ba5f318D9",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "NEAR (Universal)",
       "symbol": "uNEAR",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0x3680dE15CcB087E081d77046215AaD4919Dbea5a",
       "staging_address": "0x1D91F85ecAf2f01c35f022b15563BF449D501e17",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Litecoin (Universal)",
       "symbol": "uLTC",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0x70220769e3D12c69cF4565Dcf6a759056AcFCc94",
       "staging_address": "0xE13C87C70F80f17936BE8Ba4B5C857DcDeE70434",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Cardano (Universal)",
       "symbol": "uADA",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0xb6EA41FA1c34B9F45CF934f1803092F3E7Fdc3C7",
       "staging_address": "0x84CEaC438cB72672E02a1f36a6AEb4A9876894D6",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Bitcoin Cash (Universal)",
       "symbol": "uBCH",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0x0a2880dd7EC6acdAC51d712Afd34d6D3F6EC9B2f",
       "staging_address": "0xb106Daf069bc89f238F638a1d7222E3C9AF9D1BD",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Algorand (Universal)",
       "symbol": "uALGO",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0x48EBb6858176f0673218ff2F33d55b46BE832814",
       "staging_address": "0x904203F7520007887193b5c3AD230956b800f81c",
       "production_address": "0x0000000000000000000000000000000000000000"
     }
