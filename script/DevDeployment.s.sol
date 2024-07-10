@@ -9,6 +9,10 @@ import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
 import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
 
 contract DevDeploymentScript is BaseScript {
+    address knownMerchant = address(0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577);
+    address knownWitness = address(0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2);
+    address knownAdmin = address(0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0);
+
     address minter;
     address burner;
     address user;
@@ -86,6 +90,9 @@ contract DevDeploymentScript is BaseScript {
 
         _assertRolesAndLimit();
         _assertWhitelistedChains();
+        _manuallyAssertRoles();
+        _manuallyAssertLimits();
+        _manuallyAssertChains(chain);
     }
 
     function _mockPermit2() internal {
@@ -99,8 +106,6 @@ contract DevDeploymentScript is BaseScript {
     function _assertRolesAndLimit() internal view {
         for (uint256 i; i < assets.length; ++i) {
             WrappedAsset asset = WrappedAsset(assets[i].development);
-
-            assertTrue(asset.hasRole(asset.DEFAULT_ADMIN_ROLE(), multisig), "Multisig role missing");
 
             for (uint256 j; j < actors.length; ++j) {
                 for (uint256 k; k < roles[actors[j]].length; ++k) {
@@ -121,6 +126,74 @@ contract DevDeploymentScript is BaseScript {
             for (uint256 j; j < supportedChains.length; ++j) {
                 assertTrue(asset.chainsWhitelist(supportedChains[j]), "Chain not whitelisted");
             }
+        }
+    }
+
+    function _manuallyAssertRoles() internal {
+        for (uint256 i; i < assets.length; ++i) {
+            WrappedAsset asset = WrappedAsset(assets[i].development);
+
+            assertTrue(asset.hasRole(asset.MINTER_ROLE(), knownMerchant), "Missing minter role");
+            assertTrue(asset.hasRole(asset.BURNER_ROLE(), knownMerchant), "Missing burner role");
+            assertTrue(asset.hasRole(asset.WITNESS_ROLE(), knownWitness), "Missing witness role");
+            assertTrue(asset.hasRole(asset.DEFAULT_ADMIN_ROLE(), knownAdmin), "Missing multisig role");
+        }
+    }
+
+    function _manuallyAssertLimits() internal {
+        for (uint256 i; i < assets.length; ++i) {
+            WrappedAsset asset = WrappedAsset(assets[i].development);
+            bytes32 symbolHash = keccak256(abi.encodePacked(assets[i].symbol));
+            if (symbolHash == keccak256(abi.encodePacked("uBTC"))) {
+                assertEq(asset.mintLimit(knownMerchant), 100001000000000000000000, "Wrong mint limit for minter");
+                assertEq(asset.mintLimit(knownWitness), 100001000000000000000000, "Wrong mint limit for witness");
+            } else if (symbolHash == keccak256(abi.encodePacked("uSOL"))) {
+                assertEq(asset.mintLimit(knownMerchant), 100002000000000000000000, "Wrong mint limit for minter");
+                assertEq(asset.mintLimit(knownWitness), 100002000000000000000000, "Wrong mint limit for witness");
+            } else if (symbolHash == keccak256(abi.encodePacked("uETH"))) {
+                assertEq(asset.mintLimit(knownMerchant), 100003000000000000000000, "Wrong mint limit for minter");
+                assertEq(asset.mintLimit(knownWitness), 100003000000000000000000, "Wrong mint limit for witness");
+            } else if (symbolHash == keccak256(abi.encodePacked("uXRP"))) {
+                assertEq(asset.mintLimit(knownMerchant), 100003000000000000000000, "Wrong mint limit for minter");
+                assertEq(asset.mintLimit(knownWitness), 100003000000000000000000, "Wrong mint limit for witness");
+            } else if (symbolHash == keccak256(abi.encodePacked("uADA"))) {
+                assertEq(asset.mintLimit(knownMerchant), 100004000000000000000000, "Wrong mint limit for minter");
+                assertEq(asset.mintLimit(knownWitness), 100004000000000000000000, "Wrong mint limit for witness");
+            } else if (symbolHash == keccak256(abi.encodePacked("uDOGE"))) {
+                assertEq(asset.mintLimit(knownMerchant), 100005000000000000000000, "Wrong mint limit for minter");
+                assertEq(asset.mintLimit(knownWitness), 100005000000000000000000, "Wrong mint limit for witness");
+            } else if (symbolHash == keccak256(abi.encodePacked("uDOT"))) {
+                assertEq(asset.mintLimit(knownMerchant), 100006000000000000000000, "Wrong mint limit for minter");
+                assertEq(asset.mintLimit(knownWitness), 100006000000000000000000, "Wrong mint limit for witness");
+            } else if (symbolHash == keccak256(abi.encodePacked("uNEAR"))) {
+                assertEq(asset.mintLimit(knownMerchant), 100007000000000000000000, "Wrong mint limit for minter");
+                assertEq(asset.mintLimit(knownWitness), 100007000000000000000000, "Wrong mint limit for witness");
+            } else if (symbolHash == keccak256(abi.encodePacked("uLTC"))) {
+                assertEq(asset.mintLimit(knownMerchant), 100008000000000000000000, "Wrong mint limit for minter");
+                assertEq(asset.mintLimit(knownWitness), 100008000000000000000000, "Wrong mint limit for witness");
+            } else if (symbolHash == keccak256(abi.encodePacked("uBCH"))) {
+                assertEq(asset.mintLimit(knownMerchant), 100009000000000000000000, "Wrong mint limit for minter");
+                assertEq(asset.mintLimit(knownWitness), 100009000000000000000000, "Wrong mint limit for witness");
+            } else if (symbolHash == keccak256(abi.encodePacked("uALGO"))) {
+                assertEq(asset.mintLimit(knownMerchant), 100010000000000000000000, "Wrong mint limit for minter");
+                assertEq(asset.mintLimit(knownWitness), 100010000000000000000000, "Wrong mint limit for witness");
+            }
+        }
+    }
+
+    function _manuallyAssertChains(uint256 currentChain) internal {
+        uint256[4] memory chains = [uint256(4216142), uint256(845321), uint256(431133), uint256(800011)];
+        for (uint256 i; i < assets.length; ++i) {
+            WrappedAsset asset = WrappedAsset(assets[i].development);
+            for (uint256 j; j < chains.length; ++j) {
+                if (chains[j] != currentChain) {
+                    console2.log("checking whitelist");
+                    console2.log(chains[j]);
+                    console2.log(asset.chainsWhitelist(chains[j]));
+                    assertTrue(asset.chainsWhitelist(chains[j]), "Chain not whitelisted");
+                }
+            }
+            assertFalse(asset.chainsWhitelist(9999), "Wrong chain whitelisted");
         }
     }
 }
