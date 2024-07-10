@@ -22,6 +22,11 @@ abstract contract BaseScript is Script, Test {
         address production;
     }
 
+    struct SymbolLimit {
+        string symbol;
+        uint256 limit;
+    }
+
     string private constant JSON_FILE_PATH = "./script/Universal.json";
 
     address internal constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
@@ -238,5 +243,88 @@ abstract contract BaseScript is Script, Test {
 
         console2.log("Reactor: ", reactorAddr);
         console2.log("Quoter: ", quoterAddr);
+    }
+
+    /*
+        - ASSERTIONS -
+    */
+
+    function _getAssetByEnvHash(uint256 index) internal view returns (WrappedAsset) {
+        bytes32 envHash = keccak256(abi.encodePacked(vm.envString("ENVIRONMENT")));
+        if (envHash == keccak256(abi.encodePacked("development"))) {
+            return WrappedAsset(assets[index].development);
+        } else if (envHash == keccak256(abi.encodePacked("staging"))) {
+            return WrappedAsset(assets[index].staging);
+        } else if (envHash == keccak256(abi.encodePacked("production"))) {
+            return WrappedAsset(assets[index].production);
+        }
+        revert("Unknown environment");
+    }
+
+    function _assertRolesAndLimit() internal view {
+        for (uint256 i; i < assets.length; ++i) {
+            WrappedAsset asset = _getAssetByEnvHash(i);
+            for (uint256 j; j < actors.length; ++j) {
+                for (uint256 k; k < roles[actors[j]].length; ++k) {
+                    assertTrue(asset.hasRole(roles[actors[j]][k], actors[j]), "Missing role");
+
+                    if (roles[actors[j]][k] == asset.MINTER_ROLE() || roles[actors[j]][k] == asset.WITNESS_ROLE()) {
+                        bytes32 symbolHash = keccak256(abi.encodePacked(assets[i].symbol));
+                        assertEq(asset.mintLimit(actors[j]), limits[actors[j]][symbolHash], "Wrong mint limit");
+                    }
+                }
+            }
+        }
+    }
+
+    function _assertWhitelistedChains() internal view {
+        for (uint256 i; i < assets.length; ++i) {
+            WrappedAsset asset = _getAssetByEnvHash(i);
+            for (uint256 j; j < supportedChains.length; ++j) {
+                assertTrue(asset.chainsWhitelist(supportedChains[j]), "Chain not whitelisted");
+            }
+        }
+    }
+
+    /*
+        - MANUAL ASSERTIONS: THEY MUST BE CALLED BY PARENT SCRIPT MANUALLY -
+    */
+
+    function _manuallyAssertRoles(address knownMerchant, address knownWitness, address knownAdmin) internal {
+        for (uint256 i; i < assets.length; ++i) {
+            WrappedAsset asset = _getAssetByEnvHash(i);
+            assertTrue(asset.hasRole(asset.MINTER_ROLE(), knownMerchant), "Missing minter role");
+            assertTrue(asset.hasRole(asset.BURNER_ROLE(), knownMerchant), "Missing burner role");
+            assertTrue(asset.hasRole(asset.WITNESS_ROLE(), knownWitness), "Missing witness role");
+            assertTrue(asset.hasRole(asset.DEFAULT_ADMIN_ROLE(), knownAdmin), "Missing multisig role");
+        }
+    }
+
+    function _manuallyAssertLimits(address knownMerchant, address knownWitness, SymbolLimit[] memory symbolLimits)
+        internal
+    {
+        for (uint256 i; i < assets.length; ++i) {
+            WrappedAsset asset = _getAssetByEnvHash(i);
+            bytes32 symbolHash = keccak256(abi.encodePacked(assets[i].symbol));
+
+            for (uint256 j; j < symbolLimits.length; ++j) {
+                if (symbolHash == keccak256(abi.encodePacked(symbolLimits[j].symbol))) {
+                    assertEq(asset.mintLimit(knownMerchant), symbolLimits[j].limit, "Wrong mint limit for minter");
+                    assertEq(asset.mintLimit(knownWitness), symbolLimits[j].limit, "Wrong mint limit for witness");
+                }
+            }
+        }
+    }
+
+    function _manuallyAssertChains(uint256[4] memory knownChains, uint256 currentChain) internal {
+        for (uint256 i; i < assets.length; ++i) {
+            WrappedAsset asset = _getAssetByEnvHash(i);
+            for (uint256 j; j < knownChains.length; ++j) {
+                if (knownChains[j] != currentChain) {
+                    assertTrue(asset.chainsWhitelist(knownChains[j]), "Chain not whitelisted");
+                }
+            }
+            assertFalse(asset.chainsWhitelist(9999), "Wrong chain whitelisted");
+        }
     }
 }

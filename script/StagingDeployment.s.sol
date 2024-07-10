@@ -13,13 +13,19 @@ contract StagingDeploymentScript is BaseScript {
     }
 
     function run(uint256 chain) public {
+        // DEPLOY
         _loadEnv("staging", chain);
         _deployWrappedAssets();
         _deployAggregator();
 
+        // MOCK
+        _mockSetup();
+    }
+
+    function _mockSetup() internal returns (address) {
         vm.broadcast(deployerKey);
         ERC20Mock usdcMock = new ERC20Mock{salt: deploySalt}("USD Coin", "USDC", 6);
-
         console2.log("Mock USDC: ", address(usdcMock));
+        return address(usdcMock);
     }
 }
