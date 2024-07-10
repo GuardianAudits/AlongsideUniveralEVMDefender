@@ -92,7 +92,8 @@ abstract contract BaseScript is Script, Test {
             address actor = json.readAddress(string(abi.encodePacked(key, ".", environment, ".address")));
             bytes32 role = json.readBytes32(string(abi.encodePacked(key, ".role")));
 
-            if (role == 0x0) {
+            if (role == 0x0000000000000000000000000000000000000000000000000000000000000000) {
+                console2.log("Multisig: ", actor);
                 multisig = actor;
                 continue;
             }
@@ -184,7 +185,7 @@ abstract contract BaseScript is Script, Test {
         }
 
         vm.broadcast(deployerKey);
-        asset = wrapFactory.deployBeaconProxy(name, symbol, operators, chains);
+        asset = wrapFactory.deployBeaconProxy(name, symbol, multisig, operators, chains);
 
         console2.log(name, "address: ", asset);
 

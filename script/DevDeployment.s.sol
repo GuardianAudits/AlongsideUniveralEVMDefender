@@ -84,7 +84,6 @@ contract DevDeploymentScript is BaseScript {
             vm.stopBroadcast();
         }
 
-        _assertRoles();
         _assertRolesAndLimit();
         _assertWhitelistedChains();
     }
@@ -100,6 +99,8 @@ contract DevDeploymentScript is BaseScript {
     function _assertRolesAndLimit() internal view {
         for (uint256 i; i < assets.length; ++i) {
             WrappedAsset asset = WrappedAsset(assets[i].development);
+
+            assertTrue(asset.hasRole(asset.DEFAULT_ADMIN_ROLE(), multisig), "Multisig role missing");
 
             for (uint256 j; j < actors.length; ++j) {
                 for (uint256 k; k < roles[actors[j]].length; ++k) {

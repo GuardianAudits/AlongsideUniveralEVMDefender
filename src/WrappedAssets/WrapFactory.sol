@@ -16,13 +16,14 @@ contract WrapFactory is Ownable2Step {
     function deployBeaconProxy(
         string memory name,
         string memory symbol,
+        address multisig,
         WrappedAsset.Operator[] calldata operators,
         uint256[] calldata chains
     ) external onlyOwner returns (address) {
         bytes32 _salt = keccak256(abi.encodePacked(name, symbol));
 
         bytes memory data =
-            abi.encodeWithSelector(WrappedAsset.initialize.selector, name, symbol, owner(), operators, chains);
+            abi.encodeWithSelector(WrappedAsset.initialize.selector, name, symbol, multisig, operators, chains);
         return address(new BeaconProxy{salt: _salt}(address(beacon), data));
     }
 }

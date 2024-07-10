@@ -20,4 +20,6 @@ docs/
 
 # Dotenv file
 .env
+.env.dev
 .env.staging
+.env.prod
