@@ -187,9 +187,6 @@ contract DevDeploymentScript is BaseScript {
             WrappedAsset asset = WrappedAsset(assets[i].development);
             for (uint256 j; j < chains.length; ++j) {
                 if (chains[j] != currentChain) {
-                    console2.log("checking whitelist");
-                    console2.log(chains[j]);
-                    console2.log(asset.chainsWhitelist(chains[j]));
                     assertTrue(asset.chainsWhitelist(chains[j]), "Chain not whitelisted");
                 }
             }
