@@ -96,25 +96,24 @@ contract DevDeploymentScript is BaseScript {
         );
     }
 
-    function _assertRolesAndLimit() internal {
+    function _assertRolesAndLimit() internal view {
         for (uint256 i; i < assets.length; ++i) {
             WrappedAsset asset = WrappedAsset(assets[i].development);
 
             for (uint256 j; j < actors.length; ++j) {
-                assertTrue(asset.hasRole(actorsDetails[actors[j]].role, actors[j]), "Missing role");
+                for (uint256 k; k < roles[actors[j]].length; ++k) {
+                    assertTrue(asset.hasRole(roles[actors[j]][k], actors[j]), "Missing role");
 
-                if (
-                    actorsDetails[actors[j]].role == asset.MINTER_ROLE()
-                        || actorsDetails[actors[j]].role == asset.WITNESS_ROLE()
-                ) {
-                    bytes32 symbolHash = keccak256(abi.encodePacked(assets[i].symbol));
-                    assertEq(asset.mintLimit(actors[j]), actorsDetails[actors[j]].limit[symbolHash], "Wrong mint limit");
+                    if (roles[actors[j]][k] == asset.MINTER_ROLE() || roles[actors[j]][k] == asset.WITNESS_ROLE()) {
+                        bytes32 symbolHash = keccak256(abi.encodePacked(assets[i].symbol));
+                        assertEq(asset.mintLimit(actors[j]), limits[actors[j]][symbolHash], "Wrong mint limit");
+                    }
                 }
             }
         }
     }
 
-    function _assertWhitelistedChains() internal {
+    function _assertWhitelistedChains() internal view {
         for (uint256 i; i < assets.length; ++i) {
             WrappedAsset asset = WrappedAsset(assets[i].development);
             for (uint256 j; j < supportedChains.length; ++j) {

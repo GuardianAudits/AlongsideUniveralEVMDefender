@@ -22,17 +22,13 @@ abstract contract BaseScript is Script, Test {
         address production;
     }
 
-    struct Actor {
-        bytes32 role;
-        mapping(bytes32 => uint256) limit;
-    }
-
     string private constant JSON_FILE_PATH = "./script/Universal.json";
 
     address internal constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
 
     address[] public actors;
-    mapping(address => Actor) public actorsDetails;
+    mapping(address => bytes32[]) public roles;
+    mapping(address => mapping(bytes32 => uint256)) public limits;
 
     Asset[] public assets;
     uint256[] public supportedChains;
@@ -41,8 +37,6 @@ abstract contract BaseScript is Script, Test {
     uint256 public deployerKey;
 
     address public multisig;
-
-    mapping(address => uint256) limits;
 
     function _loadEnv(string memory environment, uint256 chain) internal {
         assertEq(
@@ -103,8 +97,11 @@ abstract contract BaseScript is Script, Test {
                 continue;
             }
 
-            actors.push(actor);
-            actorsDetails[actor].role = role;
+            if (roles[actor].length == 0) {
+                actors.push(actor);
+            }
+
+            roles[actor].push(role);
 
             bytes memory limitsDetails = json.parseRaw(string(abi.encodePacked(key, ".", environment, ".limits")));
             if (limitsDetails.length != 0) {
@@ -112,7 +109,7 @@ abstract contract BaseScript is Script, Test {
                     uint256 limit =
                         json.readUint(string(abi.encodePacked(key, ".", environment, ".limits.", assets[j].symbol)));
                     if (limit != 0) {
-                        actorsDetails[actor].limit[keccak256(abi.encodePacked(assets[j].symbol))] = limit;
+                        limits[actor][keccak256(abi.encodePacked(assets[j].symbol))] = limit;
                     }
                 }
             }
@@ -170,13 +167,20 @@ abstract contract BaseScript is Script, Test {
 
         WrapFactory wrapFactory = WrapFactory(factory);
 
-        WrappedAsset.Operator[] memory operators = new WrappedAsset.Operator[](actors.length);
-        for (uint256 j; j < actors.length; ++j) {
-            operators[j] = WrappedAsset.Operator(
-                actorsDetails[actors[j]].role,
-                actors[j],
-                actorsDetails[actors[j]].limit[keccak256(abi.encodePacked(symbol))]
-            );
+        uint256 length = actors.length;
+        for (uint256 i; i < actors.length; ++i) {
+            length += roles[actors[i]].length - 1;
+        }
+
+        uint256 index;
+        WrappedAsset.Operator[] memory operators = new WrappedAsset.Operator[](length);
+        for (uint256 i; i < actors.length; ++i) {
+            for (uint256 j; j < roles[actors[i]].length; ++j) {
+                operators[index] = WrappedAsset.Operator(
+                    roles[actors[i]][j], actors[i], limits[actors[i]][keccak256(abi.encodePacked(symbol))]
+                );
+                index++;
+            }
         }
 
         vm.broadcast(deployerKey);
