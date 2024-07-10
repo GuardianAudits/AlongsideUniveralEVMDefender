@@ -17,7 +17,7 @@ contract DevDeploymentScript is BaseScript {
         // DEPLOY
         _loadEnv("development", chain);
         (address reactor,) = _deployAggregator();
-        (,, address[] memory assetsAddr) = _deployWrappedAssets();
+        address[] memory assetsAddr = _deployWrappedAssets();
 
         // MOCK
         _mockSetup(reactor, assetsAddr);

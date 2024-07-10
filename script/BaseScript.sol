@@ -11,6 +11,8 @@ import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
 import {ExclusiveDutchOrderReactor} from "UniswapX/src/reactors/ExclusiveDutchOrderReactor.sol";
 import {OrderQuoter} from "UniswapX/src/lens/OrderQuoter.sol";
 
+import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/UpgradeableBeacon.sol";
+
 abstract contract BaseScript is Script, Test {
     using stdJson for string;
 
@@ -42,6 +44,9 @@ abstract contract BaseScript is Script, Test {
     uint256 public deployerKey;
 
     address public multisig;
+
+    UpgradeableBeacon beacon;
+    WrapFactory factory;
 
     function _loadEnv(string memory environment, uint256 chain) internal {
         assertEq(
@@ -149,27 +154,25 @@ abstract contract BaseScript is Script, Test {
         }
     }
 
-    function _deployFactory() internal returns (address, address) {
+    function _deployFactory() internal {
         vm.startBroadcast(deployerKey);
 
         WrappedAsset implementation = new WrappedAsset{salt: deploySalt}();
-        WrapFactory factory = new WrapFactory{salt: deploySalt}(address(implementation), vm.addr(deployerKey));
+        factory = new WrapFactory{salt: deploySalt}(address(implementation), vm.addr(deployerKey));
 
         vm.stopBroadcast();
 
-        address beacon = address(factory.beacon());
+        beacon = UpgradeableBeacon(address(factory.beacon()));
 
         console2.log("Wrap Factory: ", address(factory));
-        console2.log("Upgradeable Beacon: ", beacon);
-
-        return (address(factory), beacon);
+        console2.log("Upgradeable Beacon: ", address(beacon));
     }
 
-    function _deployAsset(address factory, string memory name, string memory symbol, uint256[] memory chains)
+    function _deployAsset(string memory name, string memory symbol, uint256[] memory chains)
         internal
         returns (address asset)
     {
-        require(factory != address(0), "Zero Address");
+        require(address(factory) != address(0), "Zero Address");
 
         WrapFactory wrapFactory = WrapFactory(factory);
 
@@ -197,11 +200,8 @@ abstract contract BaseScript is Script, Test {
         return asset;
     }
 
-    function _deployWrappedAssets()
-        internal
-        returns (address factoryAddr, address beacon, address[] memory assetsAddr)
-    {
-        (factoryAddr, beacon) = _deployFactory();
+    function _deployWrappedAssets() internal returns (address[] memory assetsAddr) {
+        _deployFactory();
 
         uint256[] memory chainsWhitelist = new uint256[](supportedChains.length);
         for (uint256 i; i < supportedChains.length; ++i) {
@@ -213,7 +213,7 @@ abstract contract BaseScript is Script, Test {
         console2.log("Assets: ", assets.length);
         assetsAddr = new address[](assets.length);
         for (uint256 i; i < assets.length; ++i) {
-            address asset = _deployAsset(factoryAddr, assets[i].name, assets[i].symbol, chainsWhitelist);
+            address asset = _deployAsset(assets[i].name, assets[i].symbol, chainsWhitelist);
             assetsAddr[i] = asset;
 
             if (envHash == keccak256(abi.encodePacked("development"))) {
@@ -226,8 +226,8 @@ abstract contract BaseScript is Script, Test {
         }
 
         vm.startBroadcast(deployerKey);
-        UpgradeableBeacon(beacon).transferOwnership(multisig);
-        WrapFactory(factoryAddr).transferOwnership(multisig);
+        beacon.transferOwnership(multisig);
+        factory.transferOwnership(multisig);
         vm.stopBroadcast();
     }
 
@@ -278,6 +278,9 @@ abstract contract BaseScript is Script, Test {
     }
 
     function _assertRolesAndLimit() internal view {
+        assertEq(factory.owner(), multisig, "Factory ownership");
+        assertEq(beacon.owner(), multisig, "Beacon ownership");
+
         for (uint256 i; i < assets.length; ++i) {
             WrappedAsset asset = _getAssetByEnvHash(i);
             for (uint256 j; j < actors.length; ++j) {
@@ -307,6 +310,9 @@ abstract contract BaseScript is Script, Test {
     */
 
     function _manuallyAssertRoles(address knownMerchant, address knownWitness, address knownAdmin) internal view {
+        assertEq(factory.owner(), knownAdmin, "Factory ownership");
+        assertEq(beacon.owner(), knownAdmin, "Beacon ownership");
+
         for (uint256 i; i < assets.length; ++i) {
             WrappedAsset asset = _getAssetByEnvHash(i);
             assertTrue(asset.hasRole(asset.MINTER_ROLE(), knownMerchant), "Missing minter role");
