@@ -29,9 +29,9 @@ contract DevDeploymentScript is BaseScript {
 
         _loadEnv("development", chain);
 
-        minterKey = vm.envUint("MERCHANT_KEY");
-        burnerKey = vm.envUint("MERCHANT_KEY");
-        userKey = vm.envUint("USER_KEY");
+        minterKey = 0x49ae9d5750ee8551a67587949012b47f1191c659dc09be629d0e4592b3262226;
+        burnerKey = 0x49ae9d5750ee8551a67587949012b47f1191c659dc09be629d0e4592b3262226;
+        userKey = 0x5a82e6f494ed31063b44da8c22ec3ab7bf9a99c0c9ebee95211435e88a9e1042;
 
         minter = vm.addr(minterKey);
         burner = vm.addr(burnerKey);
