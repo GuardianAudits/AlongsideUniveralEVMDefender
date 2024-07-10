@@ -301,7 +301,7 @@ abstract contract BaseScript is Script, Test {
     }
 
     /*
-        - MANUAL ASSERTIONS: THEY MUST BE CALLED BY PARENT SCRIPT MANUALLY -
+        - MANUAL ASSERTIONS: VALUES MUST BE PROVIDED BY PARENT SCRIPT -
     */
 
     function _manuallyAssertRoles(address knownMerchant, address knownWitness, address knownAdmin) internal view {
