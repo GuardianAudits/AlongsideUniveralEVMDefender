@@ -147,7 +147,7 @@ abstract contract BaseScript is Script, Test {
             } else if (chain == 43114 || chain == 43113 || chain == 431133) {
                 string memory rpc = vm.envString("RPC_AVALANCHE");
                 vm.createSelectFork(rpc);
-            } else if (chain == 80001 || chain == 80002 || chain == 800011) {
+            } else if (chain == 137 || chain == 80002 || chain == 800011) {
                 string memory rpc = vm.envString("RPC_POLYGON");
                 vm.createSelectFork(rpc);
             }
@@ -278,7 +278,7 @@ abstract contract BaseScript is Script, Test {
     }
 
     function _assertRolesAndLimit() internal view {
-        assertEq(factory.owner(), multisig, "Factory ownership");
+        assertEq(factory.pendingOwner(), multisig, "Factory ownership");
         assertEq(beacon.owner(), multisig, "Beacon ownership");
 
         for (uint256 i; i < assets.length; ++i) {
@@ -310,8 +310,8 @@ abstract contract BaseScript is Script, Test {
     */
 
     function _manuallyAssertRoles(address knownMerchant, address knownWitness, address knownAdmin) internal view {
-        assertEq(factory.owner(), knownAdmin, "Factory ownership");
         assertEq(beacon.owner(), knownAdmin, "Beacon ownership");
+        assertEq(factory.pendingOwner(), knownAdmin, "Factory ownership");
 
         for (uint256 i; i < assets.length; ++i) {
             WrappedAsset asset = _getAssetByEnvHash(i);
