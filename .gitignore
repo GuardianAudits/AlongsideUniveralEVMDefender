@@ -23,3 +23,5 @@ docs/
 .env.dev
 .env.staging
 .env.prod
+
+.DS_Store
