@@ -1,6 +1,9 @@
 lib/UniswapX:openzeppelin-contracts-upgradeable/=lib/UniswapX/lib/openzeppelin-contracts-upgradeable/
 lib/UniswapX:openzeppelin-contracts/=lib/UniswapX/lib/openzeppelin-contracts/contracts/
 lib/UniswapX:openzeppelin/=lib/UniswapX/lib/openzeppelin-contracts/contracts/
+lib/safe-tools:safe-contracts/=lib/safe-tools/lib/safe-contracts/contracts/
+lib/safe-tools:safe-contracts/=lib/safe-tools/lib/safe-contracts/contracts/
+lib/safe-tools:solady/=lib/safe-tools/lib/solady/src/
 @openzeppelin/contracts-upgradeable/=lib/openzeppelin-contracts-upgradeable/contracts/
 @openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/
 openzeppelin-contracts/=lib/openzeppelin-contracts/contracts/

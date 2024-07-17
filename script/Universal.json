@@ -125,6 +125,52 @@
       }
     }
   ],
+  "contracts": {
+    "factory": {
+      "development": {
+        "address": ""
+      },
+      "staging": {
+        "address": "0x1D019F31ce41036Fc1ecABaC49DA62B345748cf7"
+      },
+      "production": {
+        "address": "0xfbf5f276B2B770C1438c0F34d3745142dAd5943E"
+      }
+    },
+    "beacon": {
+      "development": {
+        "address": ""
+      },
+      "staging": {
+        "address": "0x987971ceC60DaFB04FD5411219BeB0b016c8E027"
+      },
+      "production": {
+        "address": "0xa0b59B5A943551D703f611C1c1AC7c924975D2AA"
+      }
+    },
+    "reactor": {
+      "development": {
+        "address": ""
+      },
+      "staging": {
+        "address": "0x500F687db17B4D560A837bD215982EDbBc4F78C1"
+      },
+      "production": {
+        "address": "0xC5DC4B297F4e90A84d3b229523fd9d0247CF470f"
+      }
+    },
+    "quoter": {
+      "development": {
+        "address": ""
+      },
+      "staging": {
+        "address": "0xA0F8866B45A05D08321a2DB42b79340f4f3ffc6d"
+      },
+      "production": {
+        "address": "0x43EE7d64e8235c573264Dd1bb561918110116d69"
+      }
+    }
+  },
   "assets": [
     {
       "name": "Bitcoin (Universal)",

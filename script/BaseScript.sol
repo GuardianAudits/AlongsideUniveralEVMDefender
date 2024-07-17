@@ -45,8 +45,10 @@ abstract contract BaseScript is Script, Test {
 
     address public multisig;
 
-    UpgradeableBeacon beacon;
-    WrapFactory factory;
+    WrapFactory public factory;
+    UpgradeableBeacon public beacon;
+    ExclusiveDutchOrderReactor public reactor;
+    OrderQuoter public quoter;
 
     function _loadEnv(string memory environment, uint256 chain) internal {
         assertEq(
@@ -65,6 +67,7 @@ abstract contract BaseScript is Script, Test {
         _loadAssets();
         _loadActors(environment);
         _loadChains(environment, chain);
+        _loadContracts(environment);
     }
 
     function _loadAssets() internal {
@@ -125,6 +128,18 @@ abstract contract BaseScript is Script, Test {
                 }
             }
         }
+    }
+
+    function _loadContracts(string memory environment) internal {
+        string memory json = vm.readFile(JSON_FILE_PATH);
+        string memory key = string(abi.encodePacked(".contracts."));
+
+        factory = WrapFactory(json.readAddress(string(abi.encodePacked(key, ".factory.", environment, ".address"))));
+        beacon = UpgradeableBeacon(json.readAddress(string(abi.encodePacked(key, ".beacon.", environment, ".address"))));
+        reactor = ExclusiveDutchOrderReactor(
+            json.readAddress(string(abi.encodePacked(key, ".reactor.", environment, ".address")))
+        );
+        quoter = OrderQuoter(json.readAddress(string(abi.encodePacked(key, ".quoter.", environment, ".address"))));
     }
 
     function _loadChains(string memory env, uint256 chain) internal {
@@ -234,9 +249,8 @@ abstract contract BaseScript is Script, Test {
     function _deployAggregator() internal returns (address reactorAddr, address quoterAddr) {
         vm.startBroadcast(deployerKey);
 
-        ExclusiveDutchOrderReactor reactor =
-            new ExclusiveDutchOrderReactor{salt: deploySalt}(IPermit2(PERMIT2), multisig);
-        OrderQuoter quoter = new OrderQuoter{salt: deploySalt}();
+        reactor = new ExclusiveDutchOrderReactor{salt: deploySalt}(IPermit2(PERMIT2), multisig);
+        quoter = new OrderQuoter{salt: deploySalt}();
 
         vm.stopBroadcast();
 
