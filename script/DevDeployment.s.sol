@@ -109,6 +109,17 @@ contract DevDeploymentScript is BaseScript {
         symbolLimits[7] = SymbolLimit("uLTC", 100008000000000000000000);
         symbolLimits[8] = SymbolLimit("uBCH", 100009000000000000000000);
         symbolLimits[9] = SymbolLimit("uALGO", 100010000000000000000000);
+        // Batch 1
+        symbolLimits[10] = SymbolLimit("uETH", 100011000000000000000000);
+        symbolLimits[11] = SymbolLimit("uAVAX", 100012000000000000000000);
+        symbolLimits[12] = SymbolLimit("uSHIB", 100013000000000000000000);
+        symbolLimits[13] = SymbolLimit("uLINK", 100014000000000000000000);
+        symbolLimits[14] = SymbolLimit("uMATIC", 100015000000000000000000);
+        symbolLimits[15] = SymbolLimit("uUNI", 100016000000000000000000);
+        symbolLimits[16] = SymbolLimit("uAPT", 100017000000000000000000);
+        symbolLimits[17] = SymbolLimit("uSTX", 100018000000000000000000);
+        symbolLimits[18] = SymbolLimit("uMKR", 100019000000000000000000);
+        symbolLimits[19] = SymbolLimit("uRNDR", 100020000000000000000000);
         _assertAll(currentChain, knownMerchant, knownWitness, knownAdmin, knownChains, symbolLimits);
     }
 }
