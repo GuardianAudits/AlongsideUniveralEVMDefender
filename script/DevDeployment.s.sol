@@ -97,7 +97,8 @@ contract DevDeploymentScript is BaseScript {
         knownChains[1] = uint256(845321);
         knownChains[2] = uint256(431133);
         knownChains[3] = uint256(800011);
-        SymbolLimit[] memory symbolLimits = new SymbolLimit[](10);
+        SymbolLimit[] memory symbolLimits = new SymbolLimit[](20);
+        // Batch 0
         symbolLimits[0] = SymbolLimit("uBTC", 100001000000000000000000);
         symbolLimits[1] = SymbolLimit("uSOL", 100002000000000000000000);
         symbolLimits[2] = SymbolLimit("uXRP", 100003000000000000000000);
