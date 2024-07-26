@@ -142,6 +142,10 @@ abstract contract BaseScript is Script, Test {
         quoter = OrderQuoter(json.readAddress(string(abi.encodePacked(key, ".quoter.", environment, ".address"))));
     }
 
+    function _loadChains(string memory env) internal {
+        _loadChains(env, 0);
+    }
+
     function _loadChains(string memory env, uint256 chain) internal {
         string memory json = vm.readFile(JSON_FILE_PATH);
 

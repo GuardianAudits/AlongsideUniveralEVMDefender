@@ -55,7 +55,6 @@ contract UpdateMintLimitsScript is BaseScript {
                 }
             } else if (keccak256(abi.encodePacked(env)) == keccak256(abi.encodePacked("production"))) {
                 GnosisTest gnosis = new GnosisTest(multisig);
-                // vm.allowCheatcodes(address(gnosis));
                 gnosis.enableSimulation();
 
                 uint256 numActors = actors.length;
