@@ -32,8 +32,8 @@ contract TestsBase is Test, BaseScript {
     address public immutable EXECUTOR;
     uint256 public immutable EXECUTOR_KEY;
 
-    ExclusiveDutchOrderReactor public reactor;
-    OrderQuoter public quoter;
+    // ExclusiveDutchOrderReactor public reactor;
+    // OrderQuoter public quoter;
     IPermit2 public permit2;
     ERC20Mock public usdc;
 

@@ -8,7 +8,7 @@ import {Script, console2} from "forge-std/Script.sol";
 import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
 import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/UpgradeableBeacon.sol";
 
-contract StagingUpgradeScript is BaseScript, SafeTestTools {
+contract UpgradeScript is BaseScript, SafeTestTools {
     using SafeTestLib for SafeInstance;
 
     function run() public {
@@ -16,10 +16,12 @@ contract StagingUpgradeScript is BaseScript, SafeTestTools {
     }
 
     function run(string memory env) public {
-        _upgradeChain("ARBITRUM");
-        _upgradeChain("BASE");
-        _upgradeChain("AVALANCHE");
-        _upgradeChain("POLYGON");
+        string memory env = vm.envString("ENVIRONMENT");
+
+        uint256 numChains = supportedChains.length;
+        for (uint256 i; i < numChains; ++i) {
+            _upgradeChain(env, supportedChains[i]);
+        }
     }
 
     function _upgradeChain(string memory env, uint256 chainId) internal {
@@ -29,7 +31,7 @@ contract StagingUpgradeScript is BaseScript, SafeTestTools {
             vm.startBroadcast(vm.envUint("MULTISIG_KEY"));
             WrappedAsset newImpl = new WrappedAsset();
             beacon.upgradeTo(address(newImpl));
-        } else if (keccak256(abi.encodePacked(env)) == keccak256(abi.encodePacked("staging"))) {
+        } else if (keccak256(abi.encodePacked(env)) == keccak256(abi.encodePacked("production"))) {
             SafeInstance memory safeInstance = _attachToSafe(multisig);
             vm.startBroadcast(deployerKey);
             WrappedAsset newImpl = new WrappedAsset();

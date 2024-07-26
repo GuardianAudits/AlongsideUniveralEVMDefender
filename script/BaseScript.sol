@@ -137,7 +137,7 @@ abstract contract BaseScript is Script, Test {
         factory = WrapFactory(json.readAddress(string(abi.encodePacked(key, ".factory.", environment, ".address"))));
         beacon = UpgradeableBeacon(json.readAddress(string(abi.encodePacked(key, ".beacon.", environment, ".address"))));
         reactor = ExclusiveDutchOrderReactor(
-            json.readAddress(string(abi.encodePacked(key, ".reactor.", environment, ".address")))
+            payable(json.readAddress(string(abi.encodePacked(key, ".reactor.", environment, ".address"))))
         );
         quoter = OrderQuoter(json.readAddress(string(abi.encodePacked(key, ".quoter.", environment, ".address"))));
     }
