@@ -36,6 +36,12 @@ contract UpdateMintLimitsScript is BaseScript {
     function _updateChain(string memory env, uint256 chainId) internal {
         _loadEnv(env, chainId);
 
+        GnosisTest gnosis;
+        if (keccak256(abi.encodePacked(env)) == keccak256(abi.encodePacked("production"))) {
+            gnosis = new GnosisTest(multisig);
+            gnosis.enableSimulation();
+        }
+
         uint256 numAssets = assets.length;
         for (uint256 i; i < numAssets; ++i) {
             Asset memory asset = assets[i];
@@ -54,9 +60,6 @@ contract UpdateMintLimitsScript is BaseScript {
                     }
                 }
             } else if (keccak256(abi.encodePacked(env)) == keccak256(abi.encodePacked("production"))) {
-                GnosisTest gnosis = new GnosisTest(multisig);
-                gnosis.enableSimulation();
-
                 uint256 numActors = actors.length;
                 for (uint256 j; j < numActors; ++j) {
                     WrappedAsset uAsset = WrappedAsset(asset.production);
@@ -85,8 +88,10 @@ contract UpdateMintLimitsScript is BaseScript {
                 bytes memory batchExecutionData = gnosis.getBatchExecutionData(batch);
                 gnosis.executeBatchData(batchExecutionData);
 
-                console2.log("Batch execution data:");
-                console2.logBytes(batchExecutionData);
+                if (i == numAssets - 1) {
+                    console2.log("Batch execution data:");
+                    console2.logBytes(batchExecutionData);
+                }
             }
         }
     }
