@@ -45,6 +45,7 @@ contract UpdateMintLimitsScript is BaseScript {
         delete transactions;
 
         console2.log("Checking mint limits for chain %s", chainId);
+        console2.log("Updating mint limits for %s on chain %s", env, chainId);
         _loadEnv(env, chainId);
 
         GnosisTest gnosis;
@@ -79,7 +80,7 @@ contract UpdateMintLimitsScript is BaseScript {
                     uint256 newLimit = limits[actors[j]][keccak256(abi.encodePacked(asset.symbol))];
 
                     if (currentLimit != newLimit) {
-                        console2.log("Changing actor %s limit for %s on %s", actors[j], asset.symbol, chainId);
+                        console2.log("Changing actor %s limit for %s to %s", actors[j], asset.symbol, newLimit);
 
                         transactions.push(
                             GnosisTransaction({
