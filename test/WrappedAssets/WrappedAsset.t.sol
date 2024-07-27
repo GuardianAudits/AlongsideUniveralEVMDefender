@@ -428,12 +428,8 @@ contract WrappedAssetTest is TestsBase {
         bytes32 digest = asset.hash(op);
         bytes memory burnerSig = _sign(BURNER_KEY, digest);
 
-        uint256 balBefore = asset.balanceOf(USER);
-
         vm.expectRevert(WrappedAsset.CannotBurnFromOtherAccounts.selector);
         asset.burn(USER, amount, expiration, burnerSig);
-
-        uint256 balAfter = asset.balanceOf(USER);
     }
 
     function test_fuzz_initiateBridge(uint256 amount) public {

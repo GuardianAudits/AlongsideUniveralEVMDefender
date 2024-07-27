@@ -24,16 +24,27 @@ contract UpdateMintLimitsScript is BaseScript {
 
         _loadChains(env);
 
-        // uint256 numChains = supportedChains.length;
-        // for (uint256 i; i < numChains; ++i) {
-        //     console2.log("Updating chain %s", supportedChains[i]);
-        //     _updateChain(env, supportedChains[i]);
-        // }
+        uint256 numChains = supportedChains.length;
+        for (uint256 i; i < numChains; ++i) {
+            console2.log("Updating chain %s", supportedChains[i]);
+            _updateChain(env, supportedChains[i]);
+        }
+    }
 
-        _updateChain(env, 8453);
+    function run(string memory env, uint256 chain) public {
+        console2.log("Updating mint limits for %s", env);
+
+        if (bytes(env).length == 0) {
+            env = vm.envString("ENVIRONMENT");
+        }
+
+        _updateChain(env, chain);
     }
 
     function _updateChain(string memory env, uint256 chainId) internal {
+        delete transactions;
+
+        console2.log("Checking mint limits for chain %s", chainId);
         _loadEnv(env, chainId);
 
         GnosisTest gnosis;
@@ -47,10 +58,10 @@ contract UpdateMintLimitsScript is BaseScript {
             Asset memory asset = assets[i];
 
             if (keccak256(abi.encodePacked(env)) == keccak256(abi.encodePacked("staging"))) {
+                WrappedAsset uAsset = WrappedAsset(asset.staging);
+
                 uint256 numActors = actors.length;
                 for (uint256 j; j < numActors; ++j) {
-                    WrappedAsset uAsset = WrappedAsset(asset.staging);
-
                     uint256 currentLimit = uAsset.mintLimit(actors[j]);
                     uint256 newLimit = limits[actors[j]][keccak256(abi.encodePacked(asset.symbol))];
 
@@ -60,15 +71,15 @@ contract UpdateMintLimitsScript is BaseScript {
                     }
                 }
             } else if (keccak256(abi.encodePacked(env)) == keccak256(abi.encodePacked("production"))) {
+                WrappedAsset uAsset = WrappedAsset(asset.production);
+
                 uint256 numActors = actors.length;
                 for (uint256 j; j < numActors; ++j) {
-                    WrappedAsset uAsset = WrappedAsset(asset.production);
-
                     uint256 currentLimit = uAsset.mintLimit(actors[j]);
                     uint256 newLimit = limits[actors[j]][keccak256(abi.encodePacked(asset.symbol))];
 
                     if (currentLimit != newLimit) {
-                        console2.log("Changing limit for %s on %s", asset.symbol, chainId);
+                        console2.log("Changing actor %s limit for %s on %s", actors[j], asset.symbol, chainId);
 
                         transactions.push(
                             GnosisTransaction({
@@ -89,10 +100,16 @@ contract UpdateMintLimitsScript is BaseScript {
                 gnosis.executeBatchData(batchExecutionData);
 
                 if (i == numAssets - 1) {
-                    console2.log("Batch execution data:");
-                    console2.logBytes(batchExecutionData);
+                    if (transactions.length != 0) {
+                        console2.log("Batch execution data:");
+                        console2.logBytes(batchExecutionData);
+                    } else {
+                        console2.log("No limits to update");
+                    }
                 }
             }
         }
+
+        _assertRolesAndLimit();
     }
 }

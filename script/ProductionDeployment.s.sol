@@ -22,7 +22,7 @@ contract ProductionDeploymentScript is BaseScript {
         _checkAsserts(chain);
     }
 
-    function _checkAsserts(uint256 currentChain) internal {
+    function _checkAsserts(uint256 currentChain) internal view {
         address knownMerchant = address(0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201);
         address knownWitness = address(0x3F03f469c8CB1EDe015f282a219E84016c850c8B);
         address knownAdmin = address(0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe);
