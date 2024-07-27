@@ -52,6 +52,8 @@ abstract contract BaseScript is Script, Test {
     OrderQuoter public quoter;
 
     function _loadEnv(string memory environment, uint256 chain) internal {
+        _cleanEnv();
+
         assertEq(
             keccak256(abi.encodePacked(environment)),
             keccak256(abi.encodePacked(vm.envString("ENVIRONMENT"))),
@@ -148,7 +150,6 @@ abstract contract BaseScript is Script, Test {
     }
 
     function _loadChains(string memory env, uint256 chain) internal {
-        delete supportedChains;
         string memory json = vm.readFile(JSON_FILE_PATH);
 
         for (uint256 i; true; ++i) {
@@ -280,6 +281,16 @@ abstract contract BaseScript is Script, Test {
         }
     }
 
+    function _cleanEnv() internal {
+        for (uint256 i; i < actors.length; ++i) {
+            delete roles[actors[i]];
+        }
+
+        delete assets;
+        delete actors;
+        delete supportedChains;
+    }
+
     /*
         - ASSERTIONS -
     */
@@ -292,7 +303,8 @@ abstract contract BaseScript is Script, Test {
         SymbolLimit[] memory symbolLimits
     ) internal view {
         _assertOwnership();
-        _assertRolesAndLimit();
+        _assertRoles();
+        _assertLimits();
         _assertWhitelistedChains();
         _manuallyAssertRoles(knownMerchant, knownWitness, knownAdmin);
         _manuallyAssertChains(knownChains, currentChain);
@@ -316,7 +328,7 @@ abstract contract BaseScript is Script, Test {
         assertEq(beacon.owner(), multisig, "Beacon ownership");
     }
 
-    function _assertRolesAndLimit() internal view {
+    function _assertRoles() internal view {
         for (uint256 i; i < assets.length; ++i) {
             WrappedAsset asset = _getAssetByEnvHash(i);
             for (uint256 j; j < actors.length; ++j) {
@@ -324,11 +336,23 @@ abstract contract BaseScript is Script, Test {
                 for (uint256 k; k < roles[actor].length; ++k) {
                     bytes32 role = roles[actor][k];
                     assertTrue(asset.hasRole(role, actor), "Missing role");
+                }
+            }
+        }
+    }
 
-                    // if (roles[actors[j]][k] == asset.MINTER_ROLE() || roles[actors[j]][k] == asset.WITNESS_ROLE()) {
-                    //     bytes32 symbolHash = keccak256(abi.encodePacked(assets[i].symbol));
-                    //     assertEq(asset.mintLimit(actors[j]), limits[actors[j]][symbolHash], "Wrong mint limit");
-                    // }
+    function _assertLimits() internal view {
+        for (uint256 i; i < assets.length; ++i) {
+            WrappedAsset asset = _getAssetByEnvHash(i);
+            for (uint256 j; j < actors.length; ++j) {
+                address actor = actors[j];
+                for (uint256 k; k < roles[actor].length; ++k) {
+                    bytes32 role = roles[actor][k];
+
+                    if (roles[actors[j]][k] == asset.MINTER_ROLE() || roles[actors[j]][k] == asset.WITNESS_ROLE()) {
+                        bytes32 symbolHash = keccak256(abi.encodePacked(assets[i].symbol));
+                        assertEq(asset.mintLimit(actors[j]), limits[actors[j]][symbolHash], "Wrong mint limit");
+                    }
                 }
             }
         }

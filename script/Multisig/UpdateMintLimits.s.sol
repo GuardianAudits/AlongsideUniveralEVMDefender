@@ -26,6 +26,7 @@ contract UpdateMintLimitsScript is BaseScript {
 
         uint256 numChains = supportedChains.length;
         for (uint256 i; i < numChains; ++i) {
+            _loadChains(env);
             console2.log("Updating chain %s", supportedChains[i]);
             _updateChain(env, supportedChains[i]);
         }
@@ -111,6 +112,6 @@ contract UpdateMintLimitsScript is BaseScript {
             }
         }
 
-        _assertRolesAndLimit();
+        _assertLimits();
     }
 }

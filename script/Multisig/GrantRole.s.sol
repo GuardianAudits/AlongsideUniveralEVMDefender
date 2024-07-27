@@ -24,6 +24,7 @@ contract GrantRoleScript is BaseScript {
 
         uint256 numChains = supportedChains.length;
         for (uint256 i; i < numChains; ++i) {
+            _loadChains(env);
             console2.log("Updating chain %s", supportedChains[i]);
             _updateChainRoles(env, supportedChains[i]);
         }
@@ -122,6 +123,6 @@ contract GrantRoleScript is BaseScript {
             }
         }
 
-        _assertRolesAndLimit();
+        _assertRoles();
     }
 }
