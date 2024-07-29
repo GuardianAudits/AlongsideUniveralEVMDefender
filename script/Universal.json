@@ -188,7 +188,7 @@
   "contracts": {
     "factory": {
       "development": {
-        "address": ""
+        "address": "0x0000000000000000000000000000000000000000"
       },
       "staging": {
         "address": "0x1D019F31ce41036Fc1ecABaC49DA62B345748cf7"
@@ -199,7 +199,7 @@
     },
     "beacon": {
       "development": {
-        "address": ""
+        "address": "0x0000000000000000000000000000000000000000"
       },
       "staging": {
         "address": "0x987971ceC60DaFB04FD5411219BeB0b016c8E027"
@@ -210,7 +210,7 @@
     },
     "reactor": {
       "development": {
-        "address": ""
+        "address": "0x0000000000000000000000000000000000000000"
       },
       "staging": {
         "address": "0x500F687db17B4D560A837bD215982EDbBc4F78C1"
@@ -221,7 +221,7 @@
     },
     "quoter": {
       "development": {
-        "address": ""
+        "address": "0x0000000000000000000000000000000000000000"
       },
       "staging": {
         "address": "0xA0F8866B45A05D08321a2DB42b79340f4f3ffc6d"
