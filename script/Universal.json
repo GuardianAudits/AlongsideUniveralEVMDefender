@@ -260,21 +260,21 @@
     {
       "name": "Ethereum (Universal)",
       "symbol": "uETH",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0xc7373bE3FFDF4ED179e109b3B90C7b4151C266fd",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Avalanche (Universal)",
       "symbol": "uAVAX",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0xB32F332086fF3A17B0B3CB25BD595a409dd557Ec",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Shiba Inu (Universal)",
       "symbol": "uSHIB",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0x814a8B6F2D6cE240bAdbFC50c6F4F3d657819978",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
@@ -282,49 +282,49 @@
     {
       "name": "Chainlink (Universal)",
       "symbol": "uLINK",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0xbB10456F950328aa4cdB8E37F924b8e9E9fE908a",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Matic (Universal)",
       "symbol": "uMATIC",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0xbcB83431249935548144f55e03793630fF7CcD0B",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Uniswap (Universal)",
       "symbol": "uUNI",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0x91D2CA4C13D5d02F1Cc96038d12FA646a33B26c1",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Aptos (Universal)",
       "symbol": "uAPT",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0xc98D2EF90BDFfb3808D7d32BEd5337FB64CdFEA2",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Stacks (Universal)",
       "symbol": "uSTX",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0x607E4B7D65c957D6433Bc6CD66659AFD14188a57",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Maker (Universal)",
       "symbol": "uMKR",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0xB55C67d1F10E94356f8e611eEb700196E5badb11",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Render (Universal)",
       "symbol": "uRNDR",
-      "development_address": "0x0000000000000000000000000000000000000000",
+      "development_address": "0x2665DBC4cDa027826629a8B33344623A0FbCFd74",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     }
