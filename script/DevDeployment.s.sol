@@ -114,8 +114,8 @@ contract DevDeploymentScript is BaseScript {
         symbolLimits[11] = SymbolLimit("uAVAX", 100012000000000000000000);
         symbolLimits[12] = SymbolLimit("uSHIB", 100013000000000000000000);
         symbolLimits[13] = SymbolLimit("uLINK", 100014000000000000000000);
-        symbolLimits[14] = SymbolLimit("uMATIC", 100015000000000000000000);
-        symbolLimits[15] = SymbolLimit("uUNI", 100016000000000000000000);
+        symbolLimits[14] = SymbolLimit("uUNI", 100015000000000000000000);
+        symbolLimits[15] = SymbolLimit("uMATIC", 100016000000000000000000);
         symbolLimits[16] = SymbolLimit("uAPT", 100017000000000000000000);
         symbolLimits[17] = SymbolLimit("uSTX", 100018000000000000000000);
         symbolLimits[18] = SymbolLimit("uMKR", 100019000000000000000000);
