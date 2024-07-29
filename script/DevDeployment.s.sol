@@ -16,17 +16,17 @@ contract DevDeploymentScript is BaseScript {
     function run(uint256 chain) public {
         // DEPLOY
         _loadEnv("development", chain);
-        (address reactor,) = _deployAggregator();
-        (,, address[] memory assetsAddr) = _deployWrappedAssets();
+        (address newReactor,) = _deployAggregator();
+        address[] memory assetsAddr = _deployWrappedAssets();
 
         // MOCK
-        _mockSetup(reactor, assetsAddr);
+        _mockSetup(newReactor, assetsAddr);
 
         // ASSERTS
         _checkAsserts(chain);
     }
 
-    function _mockSetup(address reactor, address[] memory assetsAddr) internal {
+    function _mockSetup(address newReactor, address[] memory assetsAddr) internal {
         uint256 minterKey = 0x49ae9d5750ee8551a67587949012b47f1191c659dc09be629d0e4592b3262226;
         uint256 burnerKey = 0x49ae9d5750ee8551a67587949012b47f1191c659dc09be629d0e4592b3262226;
         uint256 userKey = 0x5a82e6f494ed31063b44da8c22ec3ab7bf9a99c0c9ebee95211435e88a9e1042;
@@ -48,14 +48,14 @@ contract DevDeploymentScript is BaseScript {
         console2.log("Mock USDC: ", address(usdcMock));
 
         vm.startBroadcast(minterKey);
-        usdcMock.approve(reactor, type(uint256).max);
+        usdcMock.approve(newReactor, type(uint256).max);
         usdcMock.approve(PERMIT2, type(uint256).max);
         vm.stopBroadcast();
 
         if (minter != burner) {
             vm.startBroadcast(burnerKey);
             usdcMock.mint(burner, 200_000 ether);
-            usdcMock.approve(reactor, type(uint256).max);
+            usdcMock.approve(newReactor, type(uint256).max);
             usdcMock.approve(PERMIT2, type(uint256).max);
             vm.stopBroadcast();
         }
@@ -65,12 +65,12 @@ contract DevDeploymentScript is BaseScript {
 
         for (uint256 i; i < assetsAddr.length; ++i) {
             vm.startBroadcast(minterKey);
-            IERC20(assetsAddr[i]).approve(reactor, type(uint256).max);
+            IERC20(assetsAddr[i]).approve(newReactor, type(uint256).max);
             IERC20(assetsAddr[i]).approve(PERMIT2, type(uint256).max);
             vm.stopBroadcast();
             if (minter != burner) {
                 vm.startBroadcast(burnerKey);
-                IERC20(assetsAddr[i]).approve(reactor, type(uint256).max);
+                IERC20(assetsAddr[i]).approve(newReactor, type(uint256).max);
                 IERC20(assetsAddr[i]).approve(PERMIT2, type(uint256).max);
                 vm.stopBroadcast();
             }
@@ -88,7 +88,7 @@ contract DevDeploymentScript is BaseScript {
         );
     }
 
-    function _checkAsserts(uint256 currentChain) internal {
+    function _checkAsserts(uint256 currentChain) internal view {
         address knownMerchant = address(0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577);
         address knownWitness = address(0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2);
         address knownAdmin = address(0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0);

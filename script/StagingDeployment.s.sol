@@ -32,7 +32,7 @@ contract StagingDeploymentScript is BaseScript {
         return address(usdcMock);
     }
 
-    function _checkAsserts(uint256 currentChain) internal {
+    function _checkAsserts(uint256 currentChain) internal view {
         address knownMerchant = address(0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863);
         address knownWitness = address(0x3E1d6223614beB882144509E451c64605bc7c8D4);
         address knownAdmin = address(0x66595ccF4D1Af8D522827D63E1B127b03877BAD7);

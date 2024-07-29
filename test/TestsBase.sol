@@ -32,9 +32,8 @@ contract TestsBase is Test, BaseScript {
     address public immutable EXECUTOR;
     uint256 public immutable EXECUTOR_KEY;
 
-    WrapFactory public factory;
-    ExclusiveDutchOrderReactor public reactor;
-    OrderQuoter public quoter;
+    // ExclusiveDutchOrderReactor public reactor;
+    // OrderQuoter public quoter;
     IPermit2 public permit2;
     ERC20Mock public usdc;
 
@@ -71,7 +70,7 @@ contract TestsBase is Test, BaseScript {
             chains[0] = 42161;
 
             vm.prank(MULTISIG);
-            address asset = factory.deployBeaconProxy(assets[i].name, assets[i].symbol, operators, chains);
+            address asset = factory.deployBeaconProxy(assets[i].name, assets[i].symbol, multisig, operators, chains);
             assets[i].development = asset;
         }
 
