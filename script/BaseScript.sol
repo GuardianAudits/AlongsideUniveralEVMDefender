@@ -159,9 +159,7 @@ abstract contract BaseScript is Script, Test {
 
             uint256 id = json.readUint(string(abi.encodePacked(key, ".", env, "_id")));
 
-            if (id != chain) {
-                supportedChains.push(id);
-            }
+            supportedChains.push(id);
 
             if (chain == 42161 || chain == 421614 || chain == 4216142) {
                 string memory rpc = vm.envString("RPC_ARBITRUM");
