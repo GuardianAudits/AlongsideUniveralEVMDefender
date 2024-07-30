@@ -307,70 +307,70 @@
       "symbol": "uETH",
       "development_address": "0xc7373bE3FFDF4ED179e109b3B90C7b4151C266fd",
       "staging_address": "0xEe69b4B59f442497658Cb0eC370B41c0C0f7115d",
-      "production_address": "0x0000000000000000000000000000000000000000"
+      "production_address": "0x1cff25B095cf6595afAbe35Dd7e5348666e57C11"
     },
     {
       "name": "Avalanche (Universal)",
       "symbol": "uAVAX",
       "development_address": "0xB32F332086fF3A17B0B3CB25BD595a409dd557Ec",
       "staging_address": "0xF955a1208836933a61d71d8F30D012B1d3b9770E",
-      "production_address": "0x0000000000000000000000000000000000000000"
+      "production_address": "0xd6a34b430C05ac78c24985f8abEE2616BC1788Cb"
     },
     {
       "name": "Shiba Inu (Universal)",
       "symbol": "uSHIB",
       "development_address": "0x814a8B6F2D6cE240bAdbFC50c6F4F3d657819978",
       "staging_address": "0xFC159cc549385155297f0d36472B302b16B6faf5",
-      "production_address": "0x0000000000000000000000000000000000000000"
+      "production_address": "0x239b9C1F24F3423062B0d364796e07Ee905E9FcE"
     },
     {
       "name": "Chainlink (Universal)",
       "symbol": "uLINK",
       "development_address": "0xbB10456F950328aa4cdB8E37F924b8e9E9fE908a",
       "staging_address": "0xD046F24fd828d81e701e9A48eb9465fBAAE14F22",
-      "production_address": "0x0000000000000000000000000000000000000000"
+      "production_address": "0xd403D1624DAEF243FbcBd4A80d8A6F36afFe32b2"
     },
     {
       "name": "Matic (Universal)",
       "symbol": "uMATIC",
       "development_address": "0xbcB83431249935548144f55e03793630fF7CcD0B",
       "staging_address": "0x6Ff122Ec0903145B7b69247dA01dC594abABa621",
-      "production_address": "0x0000000000000000000000000000000000000000"
+      "production_address": "0xE868C3d83EC287c01Bcb533A33d197d9BFa79DAD"
     },
     {
       "name": "Uniswap (Universal)",
       "symbol": "uUNI",
       "development_address": "0x91D2CA4C13D5d02F1Cc96038d12FA646a33B26c1",
       "staging_address": "0x1a0166994628f9BadD1309F9826b9E761552e100",
-      "production_address": "0x0000000000000000000000000000000000000000"
+      "production_address": "0xfb3CB973B2a9e2E09746393C59e7FB0d5189d290"
     },
     {
       "name": "Aptos (Universal)",
       "symbol": "uAPT",
       "development_address": "0xc98D2EF90BDFfb3808D7d32BEd5337FB64CdFEA2",
       "staging_address": "0x39263ed587042Eba465A83380E17bcFD5FCB06B6",
-      "production_address": "0x0000000000000000000000000000000000000000"
+      "production_address": "0x9c0e042d65a2e1fF31aC83f404E5Cb79F452c337"
     },
     {
       "name": "Stacks (Universal)",
       "symbol": "uSTX",
       "development_address": "0x607E4B7D65c957D6433Bc6CD66659AFD14188a57",
       "staging_address": "0xcFf34abc6DaAE82C49Ac5aeCD2d03F9A513d7503",
-      "production_address": "0x0000000000000000000000000000000000000000"
+      "production_address": "0x4b92eA5A2602Fba275150db4201A6047056F6913"
     },
     {
       "name": "Maker (Universal)",
       "symbol": "uMKR",
       "development_address": "0x9Ba3d542aa12cD28C02f1ff77078ABf83143e8D1",
       "staging_address": "0xAF490E43859eF2B7B8B18cF208445c329F032899",
-      "production_address": "0x915D4a384b371adCA79f5451cb0BCfe492f6aBd9"
+      "production_address": "0x30F16E3273AB6e4584B79B76fD944E577e49a5c8"
     },
     {
       "name": "Render (Universal)",
       "symbol": "uRNDR",
       "development_address": "0x2665DBC4cDa027826629a8B33344623A0FbCFd74",
-      "staging_address": "0x0000000000000000000000000000000000000000",
-      "production_address": "0x0000000000000000000000000000000000000000"
+      "staging_address": "0x915D4a384b371adCA79f5451cb0BCfe492f6aBd9",
+      "production_address": "0xa260BA5fd9FF3FaE55Ac4930165A9C33519dE694"
     }
   ],
   "chains": [
