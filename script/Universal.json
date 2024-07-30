@@ -188,7 +188,7 @@
   "contracts": {
     "factory": {
       "development": {
-        "address": "0x3866d87bafbc8AAeb93bA33Ae9AB7E8c28DCBA4b"
+        "address": "0xe9156D8870026b2fB4A46a141266949c357DBbdC"
       },
       "staging": {
         "address": "0x1D019F31ce41036Fc1ecABaC49DA62B345748cf7"
@@ -199,7 +199,7 @@
     },
     "beacon": {
       "development": {
-        "address": "0x8CE9f42aED7f19F22070509931C37Cb357B69455"
+        "address": "0x76de6225631247991a6af95A365C33A879627b0d"
       },
       "staging": {
         "address": "0x987971ceC60DaFB04FD5411219BeB0b016c8E027"
@@ -210,7 +210,7 @@
     },
     "reactor": {
       "development": {
-        "address": "0x1BF3F5dc7608946a2Ee52589e5659E39F63a822F"
+        "address": "0x6A5B14A33758FB039428C159fCFb1fB28845FA64"
       },
       "staging": {
         "address": "0x500F687db17B4D560A837bD215982EDbBc4F78C1"
@@ -221,7 +221,7 @@
     },
     "quoter": {
       "development": {
-        "address": "0x181Cb275Ff02c1D9Ac9F47A92836131dC69baE4A"
+        "address": "0xBce9604d07C00F9e025Ea86771AA89FC037eFc11"
       },
       "staging": {
         "address": "0xA0F8866B45A05D08321a2DB42b79340f4f3ffc6d"
@@ -235,49 +235,49 @@
     {
       "name": "Bitcoin (Universal)",
       "symbol": "uBTC",
-      "development_address": "0x4Fa0D38bC50973ef042B63968850937D50Eb7be7",
+      "development_address": "0xa062a0030133fC102d0890538FF7A68B450242b3",
       "staging_address": "0x4D7B467165D7d94dF248B11635C7529F4E340C86",
       "production_address": "0xF1143f3A8D76f1Ca740d29D5671d365F66C44eD1"
     },
     {
       "name": "Solana (Universal)",
       "symbol": "uSOL",
-      "development_address": "0x2d0BbC27BAc509Ebf751af85335cb71e511A80E7",
+      "development_address": "0x65D157c742D126B3E8FE8847cd8B7DE4c54dCc10",
       "staging_address": "0x7828D511DE26d01c4e3788514331ED9D87C98b8d",
       "production_address": "0x9B8Df6E244526ab5F6e6400d331DB28C8fdDdb55"
     },
     {
       "name": "XRP (Universal)",
       "symbol": "uXRP",
-      "development_address": "0xFA175C80f1911eFCaEC50FD90a064D5F19483D17",
+      "development_address": "0x92c8b32EC84c6157FDe45D57E23730350d28BD22",
       "staging_address": "0xD30B60403920FB22a672030aFe4e7C76D27f8f4D",
       "production_address": "0x2615a94df961278DcbC41Fb0a54fEc5f10a693aE"
     },
     {
       "name": "Dogecoin (Universal)",
       "symbol": "uDOGE",
-      "development_address": "0x8aa0D66cF62B5b9C543048AB994228DF9fB98D0c",
+      "development_address": "0x35A2e19C911B4686a589cefdff41aF226F507E65",
       "staging_address": "0x6D4d822b91A9d39DAAC83D6B32f2BE40e16c7dd2",
       "production_address": "0x12E96C2BFEA6E835CF8Dd38a5834fa61Cf723736"
     },
     {
       "name": "Polkadot (Universal)",
       "symbol": "uDOT",
-      "development_address": "0xf1B9214365Aeb7B1C8e8F4dB03c9c50832E177B0",
+      "development_address": "0x04deBCD00F24512b0B4a2631549E299311c69199",
       "staging_address": "0x123AfBB9E80972aA229ea53893f5451ba5f318D9",
       "production_address": "0x0F813f4785b2360009F9aC9BF6121a85f109efc6"
     },
     {
       "name": "NEAR (Universal)",
       "symbol": "uNEAR",
-      "development_address": "0xCBf192143EaC82de3a6adFe79a72ffDFB6B7EE6C",
+      "development_address": "0x177e07a52CaF3585a9C156f502E68c5B81153C08",
       "staging_address": "0x1D91F85ecAf2f01c35f022b15563BF449D501e17",
       "production_address": "0x5ed25E305E08F58AFD7995EaC72563E6BE65A617"
     },
     {
       "name": "Litecoin (Universal)",
       "symbol": "uLTC",
-      "development_address": "0x2eae277F24aA60f553569259B81CD4b8B85671be",
+      "development_address": "0x5070ae65D90eF4e6Dc1Ea33e9fAdeB5c9f233aFe",
       "staging_address": "0xE13C87C70F80f17936BE8Ba4B5C857DcDeE70434",
       "production_address": "0x3EB097375fc2FC361e4a472f5E7067238c547c52"
     },
@@ -291,35 +291,35 @@
     {
       "name": "Bitcoin Cash (Universal)",
       "symbol": "uBCH",
-      "development_address": "0xBc411e79209221683E57275b9307d1Dd1Df2dcd9",
+      "development_address": "0xC94bC2351f0C77624bF96F392E9a0419DC23A90D",
       "staging_address": "0xb106Daf069bc89f238F638a1d7222E3C9AF9D1BD",
       "production_address": "0x7bE0Cc2cADCD4A8f9901B4a66244DcDd9Bd02e0F"
     },
     {
       "name": "Algorand (Universal)",
       "symbol": "uALGO",
-      "development_address": "0x85e6C6c65d889edE27789c4df42A6B48E5b36f28",
+      "development_address": "0x7efD19501928fAF4f7b371AA7e57A53066274e50",
       "staging_address": "0x904203F7520007887193b5c3AD230956b800f81c",
       "production_address": "0x3a51f2a377EA8B55FAf3c671138A00503B031Af3"
     },
     {
       "name": "Ethereum (Universal)",
       "symbol": "uETH",
-      "development_address": "0xf33B01e441aa1D4B4faA88C41060a73a3Ae240F0",
+      "development_address": "0xf46eD94Da98e6575454CcE2d11D79b737D3457D4",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Avalanche (Universal)",
       "symbol": "uAVAX",
-      "development_address": "0x75E36512ac2C131E08fC39996F503D34298791ED",
+      "development_address": "0x3A5952BFF6C72616ec9C9b9886D8A92a85A48908",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Shiba Inu (Universal)",
       "symbol": "uSHIB",
-      "development_address": "0x13e8E3DcC7e72Ef9633Ea607C87DcD1a4a7533aF",
+      "development_address": "0xe7E98C07167C4e9A3096710608935F4D121FDc45",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
@@ -327,49 +327,49 @@
     {
       "name": "Chainlink (Universal)",
       "symbol": "uLINK",
-      "development_address": "0xfa6D723a9A4D9F80265b21310D951adA95d31B12",
+      "development_address": "0x6Ce84d8AFF74167FFf821476c5005AC96ec87A36",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Matic (Universal)",
       "symbol": "uMATIC",
-      "development_address": "0xBFde0ec61fA141baa280Ba4eB1fb1226567c7049",
+      "development_address": "0x2774DD36Be7C2541aA26E6Ad4939501091c87cF1",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Uniswap (Universal)",
       "symbol": "uUNI",
-      "development_address": "0x761385CBBa8cf5892889fa11baf6E76608333488",
+      "development_address": "0x315385D3ff566fCB0fe718D5A4c8E76811fcB885",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Aptos (Universal)",
       "symbol": "uAPT",
-      "development_address": "0x9fe439EcCa51B880d59920970D9CE313EB530413",
+      "development_address": "0xd7E37d4414D0f6425Cf60Ca2f8dd8f36eD91E5d6",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Stacks (Universal)",
       "symbol": "uSTX",
-      "development_address": "0x225573020d7db5e6Fc386f73fF94a6D674dEf75F",
+      "development_address": "0x74fc5601F6C2C2e0F6d3c34411A91E192bdb2387",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Maker (Universal)",
       "symbol": "uMKR",
-      "development_address": "0x61E84fD1dda3eC895EF563D79B85937f37a882FC",
+      "development_address": "0xE528673d8097eFe0B421F4c9684FD23B20d5b62b",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
     {
       "name": "Render (Universal)",
       "symbol": "uRNDR",
-      "development_address": "0xBdC9e9f7a16fb3974c7e3e3BB584f721c0C7afB2",
+      "development_address": "0xA9D38Bc263d71aeEfB92e8Ed328448227F5B926B",
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     }
