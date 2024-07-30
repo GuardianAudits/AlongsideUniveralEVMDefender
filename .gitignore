@@ -19,9 +19,7 @@ out/
 docs/
 
 # Dotenv file
-.env
-.env.dev
-.env.staging
-.env.prod
+.env*
+!.env.example
 
 .DS_Store
