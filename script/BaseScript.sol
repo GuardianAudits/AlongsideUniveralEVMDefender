@@ -201,6 +201,10 @@ abstract contract BaseScript is Script, Test {
 
         WrapFactory wrapFactory = WrapFactory(factory);
 
+        address owner = wrapFactory.owner();
+
+        assertEq(owner, vm.addr(deployerKey), "Deployer is not the owner");
+
         vm.broadcast(deployerKey);
         asset = wrapFactory.deployBeaconProxy(name, symbol, multisig, operators, chainsWhitelist);
 
@@ -329,12 +333,17 @@ abstract contract BaseScript is Script, Test {
     function _assertRoles() internal view {
         for (uint256 i; i < assets.length; ++i) {
             WrappedAsset asset = _getAssetByEnvHash(i);
-            for (uint256 j; j < actors.length; ++j) {
-                address actor = actors[j];
-                for (uint256 k; k < roles[actor].length; ++k) {
-                    bytes32 role = roles[actor][k];
-                    assertTrue(asset.hasRole(role, actor), "Missing role");
-                }
+            _assertRoles(address(asset));
+        }
+    }
+
+    function _assertRoles(address _asset) internal view {
+        WrappedAsset asset = WrappedAsset(_asset);
+        for (uint256 i; i < actors.length; ++i) {
+            address actor = actors[i];
+            for (uint256 j; j < roles[actor].length; ++j) {
+                bytes32 role = roles[actor][j];
+                assertTrue(asset.hasRole(role, actor), "Missing role");
             }
         }
     }
@@ -342,15 +351,20 @@ abstract contract BaseScript is Script, Test {
     function _assertLimits() internal view {
         for (uint256 i; i < assets.length; ++i) {
             WrappedAsset asset = _getAssetByEnvHash(i);
-            for (uint256 j; j < actors.length; ++j) {
-                address actor = actors[j];
-                for (uint256 k; k < roles[actor].length; ++k) {
-                    bytes32 role = roles[actor][k];
+            _assertLimits(address(asset));
+        }
+    }
 
-                    if (roles[actors[j]][k] == asset.MINTER_ROLE() || roles[actors[j]][k] == asset.WITNESS_ROLE()) {
-                        bytes32 symbolHash = keccak256(abi.encodePacked(assets[i].symbol));
-                        assertEq(asset.mintLimit(actors[j]), limits[actors[j]][symbolHash], "Wrong mint limit");
-                    }
+    function _assertLimits(address _asset) internal view {
+        WrappedAsset asset = WrappedAsset(_asset);
+        for (uint256 i; i < actors.length; ++i) {
+            address actor = actors[i];
+            for (uint256 j; j < roles[actor].length; ++j) {
+                bytes32 role = roles[actor][j];
+
+                if (roles[actors[i]][j] == asset.MINTER_ROLE() || roles[actors[i]][j] == asset.WITNESS_ROLE()) {
+                    bytes32 symbolHash = keccak256(abi.encodePacked(asset.symbol()));
+                    assertEq(asset.mintLimit(actors[i]), limits[actors[i]][symbolHash], "Wrong mint limit");
                 }
             }
         }
@@ -359,9 +373,14 @@ abstract contract BaseScript is Script, Test {
     function _assertWhitelistedChains() internal view {
         for (uint256 i; i < assets.length; ++i) {
             WrappedAsset asset = _getAssetByEnvHash(i);
-            for (uint256 j; j < supportedChains.length; ++j) {
-                assertTrue(asset.chainsWhitelist(supportedChains[j]), "Chain not whitelisted");
-            }
+            _assertWhitelistedChains(address(asset));
+        }
+    }
+
+    function _assertWhitelistedChains(address _asset) internal view {
+        WrappedAsset asset = WrappedAsset(_asset);
+        for (uint256 i; i < supportedChains.length; ++i) {
+            assertTrue(asset.chainsWhitelist(supportedChains[i]), "Chain not whitelisted");
         }
     }
 
