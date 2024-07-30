@@ -323,7 +323,6 @@
       "staging_address": "0x0000000000000000000000000000000000000000",
       "production_address": "0x0000000000000000000000000000000000000000"
     },
-
     {
       "name": "Chainlink (Universal)",
       "symbol": "uLINK",
