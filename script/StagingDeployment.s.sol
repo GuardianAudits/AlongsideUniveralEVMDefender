@@ -56,7 +56,7 @@ contract StagingDeploymentScript is BaseScript {
         // Batch 1
         symbolLimits[10] = SymbolLimit("uETH", 100011000000000000000000);
         symbolLimits[11] = SymbolLimit("uAVAX", 100012000000000000000000);
-        symbolLimits[12] = SymbolLimit("uSHIB", 100013000000000000000000);
+        symbolLimits[12] = SymbolLimit("uSHIB", 10001300000000000000000000000);
         symbolLimits[13] = SymbolLimit("uLINK", 100014000000000000000000);
         symbolLimits[14] = SymbolLimit("uMATIC", 100016000000000000000000);
         symbolLimits[15] = SymbolLimit("uUNI", 100015000000000000000000);
