@@ -55,10 +55,9 @@ contract GrantRoleScript is BaseScript {
         uint256 numAssets = assets.length;
         for (uint256 i; i < numAssets; ++i) {
             Asset memory asset = assets[i];
+            WrappedAsset uAsset = WrappedAsset(asset.proxyAddr);
 
             if (keccak256(abi.encodePacked(env)) == keccak256(abi.encodePacked("staging"))) {
-                WrappedAsset uAsset = WrappedAsset(asset.staging);
-
                 console2.logBytes32(uAsset.EXECUTOR_ROLE());
 
                 uint256 numActors = actors.length;
@@ -79,8 +78,6 @@ contract GrantRoleScript is BaseScript {
                     }
                 }
             } else if (keccak256(abi.encodePacked(env)) == keccak256(abi.encodePacked("production"))) {
-                WrappedAsset uAsset = WrappedAsset(asset.production);
-
                 uint256 numActors = actors.length;
                 for (uint256 j; j < numActors; ++j) {
                     uint256 numRoles = roles[actors[j]].length;

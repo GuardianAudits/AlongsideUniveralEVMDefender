@@ -71,7 +71,7 @@ contract TestsBase is Test, BaseScript {
 
             vm.prank(MULTISIG);
             address asset = factory.deployBeaconProxy(assets[i].name, assets[i].symbol, multisig, operators, chains);
-            assets[i].development = asset;
+            assets[i].proxyAddr = asset;
         }
 
         reactor = new ExclusiveDutchOrderReactor(IPermit2(permit2), MULTISIG);

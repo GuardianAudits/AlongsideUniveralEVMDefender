@@ -11,7 +11,7 @@ contract WrappedAssetTest is TestsBase {
     function setUp() public override {
         super.setUp();
 
-        asset = WrappedAsset(assets[0].development);
+        asset = WrappedAsset(assets[0].proxyAddr);
 
         skip(1 days);
     }

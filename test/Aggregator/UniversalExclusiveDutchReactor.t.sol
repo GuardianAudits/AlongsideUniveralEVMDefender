@@ -48,7 +48,7 @@ contract UniversalExclusiveDutchReactorTest is TestsBase, PermitSignature {
     bytes32 private constant USDC_PERMIT_TYPEHASH = 0x6e71edae12b1b97f4d1f60370fef10105fa2faae0126114a169c64845d6126c9;
 
     function test_usdc_swap_directApproval() public {
-        WrappedAsset outputToken = WrappedAsset(assets[0].development); //uSol
+        WrappedAsset outputToken = WrappedAsset(assets[0].proxyAddr); //uSol
 
         // Give user 10,000 USDC
         deal(address(usdc), USER, 10_000 ether);
@@ -126,7 +126,7 @@ contract UniversalExclusiveDutchReactorTest is TestsBase, PermitSignature {
     }
 
     function test_usdc_swap_erc20PermitApproval() public {
-        WrappedAsset outputToken = WrappedAsset(assets[0].development); //uSol
+        WrappedAsset outputToken = WrappedAsset(assets[0].proxyAddr); //uSol
 
         // Give user 10,000 USDC
         deal(address(usdc), USER, 10_000 ether);
