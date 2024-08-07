@@ -9,13 +9,14 @@ import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
 import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
 
 contract DevDeploymentScript is BaseScript {
+    string public constant ENVIRONMENT = "development";
+
     function run() public {
         run(vm.envUint("CHAIN"));
     }
 
-    function run(uint256 chain) public {
+    function run(uint256 chain) public usingEnvironment(ENVIRONMENT, chain) {
         // DEPLOY
-        _loadEnv("development", chain);
         (address newReactor,) = _deployAggregator();
         address[] memory assetsAddr = _deployWrappedAssets();
 
@@ -92,11 +93,13 @@ contract DevDeploymentScript is BaseScript {
         address knownMerchant = address(0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577);
         address knownWitness = address(0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2);
         address knownAdmin = address(0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0);
+
         uint256[] memory knownChains = new uint256[](4);
         knownChains[0] = uint256(4216142);
         knownChains[1] = uint256(845321);
         knownChains[2] = uint256(431133);
         knownChains[3] = uint256(800011);
+
         SymbolLimit[] memory symbolLimits = new SymbolLimit[](20);
         // Batch 0
         symbolLimits[0] = SymbolLimit("uBTC", 100001000000000000000000);
@@ -112,7 +115,7 @@ contract DevDeploymentScript is BaseScript {
         // Batch 1
         symbolLimits[10] = SymbolLimit("uETH", 100011000000000000000000);
         symbolLimits[11] = SymbolLimit("uAVAX", 100012000000000000000000);
-        symbolLimits[12] = SymbolLimit("uSHIB", 100013000000000000000000);
+        symbolLimits[12] = SymbolLimit("uSHIB", 10001300000000000000000000000);
         symbolLimits[13] = SymbolLimit("uLINK", 100014000000000000000000);
         symbolLimits[14] = SymbolLimit("uUNI", 100015000000000000000000);
         symbolLimits[15] = SymbolLimit("uMATIC", 100016000000000000000000);
@@ -120,6 +123,7 @@ contract DevDeploymentScript is BaseScript {
         symbolLimits[17] = SymbolLimit("uSTX", 100018000000000000000000);
         symbolLimits[18] = SymbolLimit("uMKR", 100019000000000000000000);
         symbolLimits[19] = SymbolLimit("uRNDR", 100020000000000000000000);
+
         _assertAll(currentChain, knownMerchant, knownWitness, knownAdmin, knownChains, symbolLimits);
     }
 }

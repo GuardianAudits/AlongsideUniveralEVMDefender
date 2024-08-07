@@ -47,7 +47,7 @@ abstract contract BaseScript is Script, Test {
     ExclusiveDutchOrderReactor public reactor;
     OrderQuoter public quoter;
 
-    modifier useEnvironment(string memory environment, uint256 chain) {
+    modifier usingEnvironment(string memory environment, uint256 chain) {
         _loadEnv(environment, chain);
         _;
         _cleanEnv();
@@ -71,27 +71,42 @@ abstract contract BaseScript is Script, Test {
         deploySalt = keccak256(abi.encodePacked(vm.envString("DEPLOY_SALT")));
         deployerKey = vm.envUint("DEPLOYER_KEY");
 
+        _loadRpc(chain);
         _loadContracts(environment);
         _loadAssets(environment);
         _loadChains(environment);
         _loadActors(environment, chain);
     }
 
+    function _loadRpc(uint256 chain) internal {
+        if (chain == 42161 || chain == 421614 || chain == 4216142) {
+            vm.createSelectFork(vm.rpcUrl("arbitrum"));
+        } else if (chain == 8453 || chain == 84532 || chain == 845321) {
+            vm.createSelectFork(vm.rpcUrl("base"));
+        } else if (chain == 43114 || chain == 43113 || chain == 431133) {
+            vm.createSelectFork(vm.rpcUrl("avalanche"));
+        } else if (chain == 137 || chain == 80002 || chain == 800011) {
+            vm.createSelectFork(vm.rpcUrl("polygon"));
+        } else {
+            revert("Chain not supported");
+        }
+    }
+
     function _loadContracts(string memory environment) internal {
         string memory json = vm.readFile(JSON_FILE_PATH);
-        string memory key = string(abi.encodePacked(environment, ".contracts."));
+        string memory key = string(abi.encodePacked(".", environment, ".contracts."));
 
-        factory = WrapFactory(json.readAddress(string(abi.encodePacked(key, ".factory"))));
-        beacon = UpgradeableBeacon(json.readAddress(string(abi.encodePacked(key, ".beacon"))));
-        reactor = ExclusiveDutchOrderReactor(payable(json.readAddress(string(abi.encodePacked(key, ".reactor")))));
-        quoter = OrderQuoter(json.readAddress(string(abi.encodePacked(key, ".quoter"))));
+        factory = WrapFactory(json.readAddress(string(abi.encodePacked(key, "factory"))));
+        beacon = UpgradeableBeacon(json.readAddress(string(abi.encodePacked(key, "beacon"))));
+        reactor = ExclusiveDutchOrderReactor(payable(json.readAddress(string(abi.encodePacked(key, "reactor")))));
+        quoter = OrderQuoter(json.readAddress(string(abi.encodePacked(key, "quoter"))));
     }
 
     function _loadAssets(string memory environment) internal {
         string memory json = vm.readFile(JSON_FILE_PATH);
 
         for (uint256 i; true;) {
-            string memory key = string(abi.encodePacked(environment, ".assets[", vm.toString(i), "]"));
+            string memory key = string(abi.encodePacked(".", environment, ".assets[", vm.toString(i), "]"));
             if (!vm.keyExistsJson(json, key)) break;
 
             Asset memory asset = Asset({
@@ -113,10 +128,10 @@ abstract contract BaseScript is Script, Test {
 
         for (uint256 i; true; ++i) {
             string memory key =
-                string(abi.encodePacked(environment, ".", vm.toString(chain), ".actors[", vm.toString(i), "]"));
+                string(abi.encodePacked(".", environment, ".", vm.toString(chain), ".actors[", vm.toString(i), "]"));
             if (!vm.keyExistsJson(json, key)) break;
 
-            address actor = json.readAddress(string(abi.encodePacked(key, ".", environment, ".address")));
+            address actor = json.readAddress(string(abi.encodePacked(key, ".address")));
             bytes32 role = json.readBytes32(string(abi.encodePacked(key, ".role")));
 
             if (role == 0x0000000000000000000000000000000000000000000000000000000000000000) {
@@ -130,23 +145,26 @@ abstract contract BaseScript is Script, Test {
 
             roles[actor].push(role);
 
-            if (vm.keyExistsJson(json, string(abi.encodePacked(key, ".", environment, ".limits")))) {
+            key = string(abi.encodePacked(key, ".limits"));
+            if (vm.keyExistsJson(json, key)) {
                 uint256 assetsLength = assets.length;
                 for (uint256 j; j < assetsLength; ++j) {
-                    uint256 limit = json.readUint(string(abi.encodePacked(key, ".limits.", assets[j].symbol)));
+                    uint256 limit = json.readUint(string(abi.encodePacked(key, ".", assets[j].symbol)));
                     if (limit != 0) {
                         limits[actor][keccak256(abi.encodePacked(assets[j].symbol))] = limit;
                     }
                 }
             }
         }
+
+        console2.log("Multisig: ", multisig);
     }
 
     function _loadChains(string memory environment) internal {
         string memory json = vm.readFile(JSON_FILE_PATH);
 
         for (uint256 i; true; ++i) {
-            string memory key = string(abi.encodePacked(environment, ".chains[", vm.toString(i), "].id"));
+            string memory key = string(abi.encodePacked(".", environment, ".chains[", vm.toString(i), "]"));
             if (!vm.keyExistsJson(json, key)) break;
 
             uint256 id = json.readUint(key);

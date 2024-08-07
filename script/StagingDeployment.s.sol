@@ -8,13 +8,14 @@ import {Script, console2} from "forge-std/Script.sol";
 import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
 
 contract StagingDeploymentScript is BaseScript {
+    string public constant ENVIRONMENT = "staging";
+
     function run() public {
         run(vm.envUint("CHAIN"));
     }
 
-    function run(uint256 chain) public {
+    function run(uint256 chain) public usingEnvironment(ENVIRONMENT, chain) {
         // DEPLOY
-        _loadEnv("staging", chain);
         _deployWrappedAssets();
         _deployAggregator();
 
@@ -32,15 +33,17 @@ contract StagingDeploymentScript is BaseScript {
         return address(usdcMock);
     }
 
-    function _checkAsserts(uint256 currentChain) internal view {
+    function _checkAsserts(uint256 chain) internal view {
         address knownMerchant = address(0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863);
         address knownWitness = address(0x3E1d6223614beB882144509E451c64605bc7c8D4);
         address knownAdmin = address(0x66595ccF4D1Af8D522827D63E1B127b03877BAD7);
+
         uint256[] memory knownChains = new uint256[](4);
         knownChains[0] = uint256(421614);
         knownChains[1] = uint256(84532);
         knownChains[2] = uint256(43113);
         knownChains[3] = uint256(80002);
+
         SymbolLimit[] memory symbolLimits = new SymbolLimit[](20);
         // Bath 0
         symbolLimits[0] = SymbolLimit("uBTC", 100001000000000000000000);
@@ -64,6 +67,7 @@ contract StagingDeploymentScript is BaseScript {
         symbolLimits[17] = SymbolLimit("uSTX", 100018000000000000000000);
         symbolLimits[18] = SymbolLimit("uMKR", 100019000000000000000000);
         symbolLimits[19] = SymbolLimit("uRNDR", 100020000000000000000000);
+
         _assertAll(currentChain, knownMerchant, knownWitness, knownAdmin, knownChains, symbolLimits);
     }
 }
