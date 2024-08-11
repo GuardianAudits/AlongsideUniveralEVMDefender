@@ -68,6 +68,6 @@ contract StagingDeploymentScript is BaseScript {
         symbolLimits[18] = SymbolLimit("uMKR", 100019000000000000000000);
         symbolLimits[19] = SymbolLimit("uRNDR", 100020000000000000000000);
 
-        _assertAll(currentChain, knownMerchant, knownWitness, knownAdmin, knownChains, symbolLimits);
+        _assertAll(block.chainid, knownMerchant, knownWitness, knownAdmin, knownChains, symbolLimits);
     }
 }

@@ -36,8 +36,9 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     error SignerIsNotWitness();
     error ZeroAddress();
     error ZeroAmount();
+    error MerchantPaused();
 
-    uint256 public constant EPOCH_DURATION = 1 days;
+    uint256 public constant EPOCH_DURATION = 8 hours;
     uint256 public constant QUEUE_EXPIRATION = 3 days;
     uint48 internal constant ADMIN_TRANSFER_DELAY = 1 days;
 
@@ -45,6 +46,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     bytes32 public constant BURNER_ROLE = keccak256("BURNER_ROLE");
     bytes32 public constant WITNESS_ROLE = keccak256("WITNESS_ROLE");
     bytes32 public constant EXECUTOR_ROLE = keccak256("EXECUTOR_ROLE");
+    bytes32 public constant RESPONDER_ROLE = keccak256("RESPONDER_ROLE");
 
     bytes internal constant OPERATION_TYPE = abi.encodePacked(
         "Operation(", "uint8 opType,", "address account,", "uint256 amount,", "uint256 expiration,", "uint256 nonce)"
@@ -109,6 +111,13 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
 
     bytes32 public mintQueueTail;
 
+    mapping(address => bool) public paused;
+
+    modifier notPaused(address account) {
+        _checkNotPaused(account);
+        _;
+    }
+
     constructor() {
         _disableInitializers();
     }
@@ -149,6 +158,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     function mint(uint256 amount, uint256 expiration, bytes memory attestationSig)
         external
         onlyRole(MINTER_ROLE)
+        notPaused(msg.sender)
         returns (uint256)
     {
         Operation memory op = Operation(OperationType.Mint, msg.sender, amount, expiration, nonces(msg.sender));
@@ -167,11 +177,13 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         uint256 expiration,
         bytes memory minterSig,
         bytes memory attestationSig
-    ) external returns (uint256) {
+    ) external notPaused(minter) returns (uint256) {
         Operation memory op = Operation(OperationType.Mint, minter, amount, expiration, nonces(minter));
         bytes32 digest = _validateAndHashOperation(op);
 
         address witness = _validateSignatureAndRole(digest, WITNESS_ROLE, attestationSig);
+        _checkNotPaused(witness);
+
         address signerMint = _validateSignatureAndRole(digest, MINTER_ROLE, minterSig);
         if (signerMint != minter) {
             revert CannotMintFromOtherAccounts();
@@ -182,13 +194,16 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         return _mint(minter, witness, amount);
     }
 
-    function burn(uint256 amount) external onlyRole(BURNER_ROLE) {
+    function burn(uint256 amount) external onlyRole(BURNER_ROLE) notPaused(msg.sender) {
         _burn(msg.sender, amount);
 
         emit TokensBurnt(msg.sender, amount);
     }
 
-    function burn(address burner, uint256 amount, uint256 expiration, bytes memory signature) external {
+    function burn(address burner, uint256 amount, uint256 expiration, bytes memory signature)
+        external
+        notPaused(burner)
+    {
         Operation memory op = Operation(OperationType.Burn, burner, amount, expiration, nonces(burner));
         bytes32 digest = _validateAndHashOperation(op);
 
@@ -211,7 +226,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         uint256 destinationChain,
         uint256 expiration,
         bytes memory signature
-    ) external onlyRole(BURNER_ROLE) {
+    ) external onlyRole(BURNER_ROLE) notPaused(msg.sender) {
         if (expiration <= block.timestamp) revert SignatureExpired();
         if (amount == 0) revert ZeroAmount();
         if (destinationChain == block.chainid) revert SameChain();
@@ -246,23 +261,25 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         uint256 originChain,
         uint256 expiration,
         bytes memory signature
-    ) external onlyRole(MINTER_ROLE) {
+    ) external onlyRole(MINTER_ROLE) notPaused(msg.sender) notPaused(witness) {
         if (expiration <= block.timestamp) revert SignatureExpired();
         if (amount == 0) revert ZeroAmount();
         if (!chainsWhitelist[originChain]) revert ChainNotSupported();
         if (fee >= amount) revert InvalidFee();
 
-        uint256 minterAmt = _calculateMintLimit(msg.sender, amount);
-        uint256 witnessAmt = _calculateMintLimit(witness, amount);
+        {
+            uint256 minterAmt = _calculateMintLimit(msg.sender, amount);
+            uint256 witnessAmt = _calculateMintLimit(witness, amount);
 
-        /* We want bridging to be fast, if the limit for a witness or mechant is reached,
+            /* We want bridging to be fast, if the limit for a witness or mechant is reached,
          the backend will relay it to a different merchant or witness.
          But bridging mints should never be queued. */
-        if (amount > minterAmt) {
-            revert BridgeMinterLimitSurpassed(msg.sender);
-        }
-        if (amount > witnessAmt) {
-            revert BridgeMinterLimitSurpassed(witness);
+            if (amount > minterAmt) {
+                revert BridgeMinterLimitSurpassed(msg.sender);
+            }
+            if (amount > witnessAmt) {
+                revert BridgeMinterLimitSurpassed(witness);
+            }
         }
 
         BridgeOperation memory op = BridgeOperation(
@@ -386,6 +403,30 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         chainsWhitelist[chain] = whitelist;
     }
 
+    function getMintedAmountLastEpoch(address account) external view returns (uint256) {
+        if ((block.timestamp - lastEpoch[account].startTimestamp) / EPOCH_DURATION == 0) {
+            return 0;
+        } else {
+            return lastEpoch[account].minted;
+        }
+    }
+
+    function getRemainingMintLimit(address account) external view returns (uint256) {
+        if ((block.timestamp - lastEpoch[account].startTimestamp) / EPOCH_DURATION == 0) {
+            return mintLimit[account];
+        } else {
+            return mintLimit[account] - lastEpoch[account].minted;
+        }
+    }
+
+    function pauseMerchant(address account) external onlyRole(RESPONDER_ROLE) {
+        paused[account] = true;
+    }
+
+    function unpauseMerchant(address account) external onlyRole(RESPONDER_ROLE) {
+        paused[account] = false;
+    }
+
     function _calculateMintLimit(address account, uint256 amount) internal returns (uint256) {
         Epoch memory epoch = lastEpoch[account];
         uint256 limitAmt = mintLimit[account];
@@ -467,5 +508,9 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         if (op.amount == 0) revert ZeroAmount();
 
         return hash(op);
+    }
+
+    function _checkNotPaused(address account) internal view {
+        if (paused[account]) revert MerchantPaused();
     }
 }
