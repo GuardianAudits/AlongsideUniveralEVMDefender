@@ -13,31 +13,29 @@ import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
 import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
 
 contract TestsBase is Test, BaseScript {
-    address public immutable MULTISIG;
-    uint256 public immutable MULTISIG_KEY;
-    address public immutable MINTER;
-    uint256 public immutable MINTER_KEY;
-    address public immutable MINTER2;
-    uint256 public immutable MINTER2_KEY;
-    address public immutable BURNER;
-    uint256 public immutable BURNER_KEY;
-    address public immutable USER;
-    uint256 public immutable USER_KEY;
-    address public immutable USER2;
-    uint256 public immutable USER2_KEY;
-    address public immutable BLACKLISTED_USER;
-    uint256 public immutable BLACKLISTED_USER_KEY;
-    address public immutable WITNESS;
-    uint256 public immutable WITNESS_KEY;
-    address public immutable EXECUTOR;
-    uint256 public immutable EXECUTOR_KEY;
+    address public MULTISIG;
+    uint256 public MULTISIG_KEY;
+    address public MINTER;
+    uint256 public MINTER_KEY;
+    address public MINTER2;
+    uint256 public MINTER2_KEY;
+    address public BURNER;
+    uint256 public BURNER_KEY;
+    address public USER;
+    uint256 public USER_KEY;
+    address public USER2;
+    uint256 public USER2_KEY;
+    address public BLACKLISTED_USER;
+    uint256 public BLACKLISTED_USER_KEY;
+    address public WITNESS;
+    uint256 public WITNESS_KEY;
+    address public EXECUTOR;
+    uint256 public EXECUTOR_KEY;
 
-    // ExclusiveDutchOrderReactor public reactor;
-    // OrderQuoter public quoter;
     IPermit2 public permit2;
     ERC20Mock public usdc;
 
-    constructor() {
+    function setUpLocal() public virtual {
         (MULTISIG, MULTISIG_KEY) = makeAddrAndKey("MULTISIG");
         (MINTER, MINTER_KEY) = makeAddrAndKey("MINTER");
         (MINTER2, MINTER2_KEY) = makeAddrAndKey("MINTER 2");
@@ -48,14 +46,9 @@ contract TestsBase is Test, BaseScript {
         (WITNESS, WITNESS_KEY) = makeAddrAndKey("WITNESS");
         (EXECUTOR, EXECUTOR_KEY) = makeAddrAndKey("EXECUTOR");
 
-        _loadEnv("development", 4216144);
-    }
-
-    function setUp() public virtual {
         _deployPermit2();
 
         WrappedAsset assetImpl = new WrappedAsset();
-
         factory = new WrapFactory(address(assetImpl), MULTISIG);
 
         uint256 length = assets.length;
@@ -78,6 +71,10 @@ contract TestsBase is Test, BaseScript {
         quoter = new OrderQuoter();
         usdc = new ERC20Mock("Circle USD", "USDC", 6);
     }
+
+    function setUpFork() public virtual {}
+
+    function setUp() public virtual {}
 
     function _deployPermit2() internal {
         bytes memory bytecode =

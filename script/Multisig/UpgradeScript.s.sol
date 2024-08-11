@@ -35,7 +35,7 @@ contract UpgradeScript is BaseScript {
     }
 
     function _upgradeChain(string memory env, uint256 chainId) internal {
-        _loadEnv(env, chainId);
+        loadEnv(env, chainId);
 
         WrappedAsset newImpl;
         if (keccak256(abi.encodePacked(env)) == keccak256(abi.encodePacked("staging"))) {

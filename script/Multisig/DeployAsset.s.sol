@@ -65,7 +65,7 @@ contract DeployAssetScript is BaseScript {
     function _deployAssetsOnChain(string memory env, uint256 chain, string[] memory names, string[] memory symbols)
         internal
     {
-        _loadEnv(env, chain);
+        loadEnv(env, chain);
 
         uint256[] memory chainsWhitelist = _getChains();
 

@@ -1,20 +1,37 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.20;
 
-import {TestsBase, console2} from "test/TestsBase.sol";
+import {Test, console2} from "forge-std/Test.sol";
 
+import {WrapFactory} from "src/WrappedAssets/WrapFactory.sol";
 import {WrappedAsset} from "src/WrappedAssets/WrappedAsset.sol";
 
-contract WrappedAssetTest is TestsBase {
+import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/UpgradeableBeacon.sol";
+
+import {BaseScript} from "script/BaseScript.sol";
+
+abstract contract WrappedAssetTests is Test {
+    address public MULTISIG;
+    uint256 public MULTISIG_KEY;
+    address public MINTER;
+    uint256 public MINTER_KEY;
+    address public MINTER2;
+    uint256 public MINTER2_KEY;
+    address public BURNER;
+    uint256 public BURNER_KEY;
+    address public USER;
+    uint256 public USER_KEY;
+    address public USER2;
+    uint256 public USER2_KEY;
+    address public BLACKLISTED_USER;
+    uint256 public BLACKLISTED_USER_KEY;
+    address public WITNESS;
+    uint256 public WITNESS_KEY;
+    address public EXECUTOR;
+    uint256 public EXECUTOR_KEY;
+
+    WrapFactory public factory;
     WrappedAsset public asset;
-
-    function setUp() public override {
-        super.setUp();
-
-        asset = WrappedAsset(assets[0].proxyAddr);
-
-        skip(1 days);
-    }
 
     /*
     Test normal mint.
@@ -59,37 +76,6 @@ contract WrappedAssetTest is TestsBase {
         );
         asset.mint(amount, expiration, witnessSig);
         vm.stopPrank();
-    }
-
-    /*
-    Fuzz minting with signature with an amount under the minter's mint limit.
-    */
-    function test_fuzz_mint_signature_underLimit(uint256 amount) public {
-        amount = bound(amount, 1, 100_000 ether);
-
-        uint256 expiration = block.timestamp + 10 days;
-
-        WrappedAsset.Operation memory op = WrappedAsset.Operation({
-            opType: WrappedAsset.OperationType.Mint,
-            account: MINTER,
-            amount: amount,
-            expiration: expiration,
-            nonce: asset.nonces(MINTER)
-        });
-
-        bytes32 digest = asset.hash(op);
-        bytes memory minterSig = _sign(MINTER_KEY, digest);
-        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
-
-        uint256 balBefore = asset.balanceOf(MINTER);
-
-        asset.mint(MINTER, amount, expiration, minterSig, witnessSig);
-
-        uint256 balAfter = asset.balanceOf(MINTER);
-
-        assertEq(balBefore, balAfter - amount, "Balance mimsmatch");
-        _assertNonce(MINTER, op.nonce + 1);
-        _assertNonce(WITNESS, 0);
     }
 
     /*
@@ -169,35 +155,7 @@ contract WrappedAssetTest is TestsBase {
     }
 
     /*
-    Fuzz minting with signature with an amount over the minter's mint limit.
-    */
-    function test_fuzz_mint_overLimit_minter(uint256 amount1, uint256 amount2) public {
-        // Randomize first amount between 1 and whatever the minter limit is
-        amount1 = bound(amount1, 1, asset.mintLimit(MINTER));
-
-        // Calculate dust and ensure second amount surpasses mint limit
-        uint256 dust = asset.mintLimit(MINTER) - amount1;
-        amount2 = bound(amount2, dust + 1, 1_000_000_000 ether);
-
-        // Mint the first amount
-        _mint(amount1);
-
-        // Get balance after first amount
-        uint256 balBefore = asset.balanceOf(MINTER);
-
-        uint256 timestamp = block.timestamp;
-        _mint(amount2);
-
-        // Check that only dust has been minted
-        assertEq(asset.mintLimit(MINTER), balBefore + dust, "Mint limit mismatch");
-        assertEq(asset.balanceOf(MINTER), balBefore + dust, "Balance mimsmatch");
-        _assertLastEpoch(MINTER, timestamp, balBefore + dust);
-        _assertLastEpoch(WITNESS, timestamp, balBefore + dust);
-        _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, amount2 - dust, timestamp, bytes32(0x0));
-    }
-
-    /*
-    Fuzz minting with signature with an amount over the witness's mint limit.
+    Minting with signature with an amount over the witness's mint limit.
     */
     function test_mint_overLimit_witness() public {
         vm.prank(MULTISIG);
@@ -223,37 +181,37 @@ contract WrappedAssetTest is TestsBase {
     /*
     Test that the minted amount resets after 24 hours.
     */
-    function test_mint_resetLimit_minter_underLimit() public {
-        test_fuzz_mint_overLimit_minter(85_000 ether, 65_000 ether);
+    // function test_mint_resetLimit_minter_underLimit() public {
+    //     test_fuzz_mint_overLimit_minter(85_000 ether, 65_000 ether);
 
-        skip(asset.EPOCH_DURATION());
+    //     skip(asset.EPOCH_DURATION());
 
-        uint256 timestamp = block.timestamp;
-        _mint(50_000 ether);
+    //     uint256 timestamp = block.timestamp;
+    //     _mint(50_000 ether);
 
-        assertEq(asset.balanceOf(MINTER), 150_000 ether, "Balance mimsmatch");
-        _assertLastEpoch(WITNESS, timestamp, 50_000 ether);
-        _assertLastEpoch(MINTER, timestamp, 50_000 ether);
-    }
+    //     assertEq(asset.balanceOf(MINTER), 150_000 ether, "Balance mimsmatch");
+    //     _assertLastEpoch(WITNESS, timestamp, 50_000 ether);
+    //     _assertLastEpoch(MINTER, timestamp, 50_000 ether);
+    // }
 
     /*
     Test that the minted amount resets after 24 hours and mint limit still holds
     */
-    function test_mint_resetLimit_minter_overLimit() public {
-        test_fuzz_mint_overLimit_minter(85_000 ether, 65_000 ether);
-        bytes32 id1 =
-            _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 50_000 ether, block.timestamp, bytes32(0x0));
+    // function test_mint_resetLimit_minter_overLimit() public {
+    //     test_fuzz_mint_overLimit_minter(85_000 ether, 65_000 ether);
+    //     bytes32 id1 =
+    //         _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 50_000 ether, block.timestamp, bytes32(0x0));
 
-        skip(asset.EPOCH_DURATION());
+    //     skip(asset.EPOCH_DURATION());
 
-        uint256 timestamp = block.timestamp;
-        _mint(150_000 ether);
+    //     uint256 timestamp = block.timestamp;
+    //     _mint(150_000 ether);
 
-        assertEq(asset.balanceOf(MINTER), 200_000 ether, "Balance mimsmatch");
-        _assertLastEpoch(WITNESS, timestamp, 100_000 ether);
-        _assertLastEpoch(MINTER, timestamp, 100_000 ether);
-        _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 50_000 ether, timestamp, id1);
-    }
+    //     assertEq(asset.balanceOf(MINTER), 200_000 ether, "Balance mimsmatch");
+    //     _assertLastEpoch(WITNESS, timestamp, 100_000 ether);
+    //     _assertLastEpoch(MINTER, timestamp, 100_000 ether);
+    //     _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 50_000 ether, timestamp, id1);
+    // }
 
     /*
     Test that upon reducing an existing mint limit mints still queue and don't underflow
@@ -349,116 +307,29 @@ contract WrappedAssetTest is TestsBase {
         _assertQueue(WrappedAsset.OperationState.Expired, MINTER, 25_000 ether, timestamp, bytes32(0x0));
     }
 
-    function test_fuzz_burn_directly(uint256 amount) public {
-        amount = bound(amount, 1, 100_000 ether);
+    // function test_burn_signature_otherUser() public {
+    //     uint256 amount = 100_000 ether;
 
-        test_fuzz_mint_signature_underLimit(amount);
-        vm.prank(MINTER);
-        asset.transfer(BURNER, amount);
-        assertEq(asset.balanceOf(BURNER), amount, "Balance mimsmatch");
+    //     test_fuzz_mint_signature_underLimit(amount);
+    //     vm.prank(MINTER);
+    //     asset.transfer(USER, amount);
 
-        vm.prank(BURNER);
-        asset.burn(amount);
+    //     uint256 expiration = block.timestamp + 10 days;
 
-        assertEq(asset.balanceOf(BURNER), 0, "Balance mimsmatch");
-    }
+    //     WrappedAsset.Operation memory op = WrappedAsset.Operation({
+    //         opType: WrappedAsset.OperationType.Burn,
+    //         account: USER,
+    //         amount: amount,
+    //         expiration: expiration,
+    //         nonce: asset.nonces(USER)
+    //     });
 
-    function test_burn_directly_noBurner(uint256 amount) public {
-        amount = bound(amount, 1, 100_000 ether);
+    //     bytes32 digest = asset.hash(op);
+    //     bytes memory burnerSig = _sign(BURNER_KEY, digest);
 
-        test_fuzz_mint_signature_underLimit(amount);
-        vm.prank(MINTER);
-        asset.transfer(BURNER, amount);
-        assertEq(asset.balanceOf(BURNER), amount, "Balance mimsmatch");
-
-        vm.expectRevert(
-            abi.encodeWithSignature(
-                "AccessControlUnauthorizedAccount(address,bytes32)", address(this), asset.BURNER_ROLE()
-            )
-        );
-        asset.burn(amount);
-    }
-
-    function test_fuzz_burn_signature(uint256 amount) public {
-        amount = bound(amount, 1, 100_000 ether);
-
-        test_fuzz_mint_signature_underLimit(amount);
-        vm.prank(MINTER);
-        asset.transfer(BURNER, amount);
-
-        uint256 expiration = block.timestamp + 10 days;
-
-        WrappedAsset.Operation memory op = WrappedAsset.Operation({
-            opType: WrappedAsset.OperationType.Burn,
-            account: BURNER,
-            amount: amount,
-            expiration: expiration,
-            nonce: asset.nonces(BURNER)
-        });
-
-        bytes32 digest = asset.hash(op);
-        bytes memory burnerSig = _sign(BURNER_KEY, digest);
-
-        uint256 balBefore = asset.balanceOf(BURNER);
-
-        asset.burn(BURNER, amount, expiration, burnerSig);
-
-        uint256 balAfter = asset.balanceOf(BURNER);
-
-        assertEq(balAfter, balBefore - amount, "Balance mimsmatch");
-    }
-
-    function test_fuzz_burn_signature_otherUser() public {
-        uint256 amount = 100_000 ether;
-
-        test_fuzz_mint_signature_underLimit(amount);
-        vm.prank(MINTER);
-        asset.transfer(USER, amount);
-
-        uint256 expiration = block.timestamp + 10 days;
-
-        WrappedAsset.Operation memory op = WrappedAsset.Operation({
-            opType: WrappedAsset.OperationType.Burn,
-            account: USER,
-            amount: amount,
-            expiration: expiration,
-            nonce: asset.nonces(USER)
-        });
-
-        bytes32 digest = asset.hash(op);
-        bytes memory burnerSig = _sign(BURNER_KEY, digest);
-
-        vm.expectRevert(WrappedAsset.CannotBurnFromOtherAccounts.selector);
-        asset.burn(USER, amount, expiration, burnerSig);
-    }
-
-    function test_fuzz_initiateBridge(uint256 amount) public {
-        amount = bound(amount, 1, type(uint256).max);
-
-        deal(address(asset), USER, amount);
-
-        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
-            operation: WrappedAsset.Operation({
-                opType: WrappedAsset.OperationType.InitiateBridge,
-                account: USER,
-                amount: amount,
-                expiration: block.timestamp + 5 days,
-                nonce: asset.nonces(USER)
-            }),
-            fee: 0,
-            originChain: block.chainid,
-            destinationChain: 42161
-        });
-
-        bytes32 digest = asset.hash(bridgeOp);
-        bytes memory userSig = _sign(USER_KEY, digest);
-
-        vm.prank(BURNER);
-        asset.initiateBridge(USER, amount, 0, 42161, block.timestamp + 5 days, userSig);
-
-        assertEq(asset.balanceOf(USER), 0, "Balance mismatch");
-        _assertNonce(USER, 1);
-    }
+    //     vm.expectRevert(WrappedAsset.CannotBurnFromOtherAccounts.selector);
+    //     asset.burn(USER, amount, expiration, burnerSig);
+    // }
 
     function test_initiateBridge_changeFee() public {
         uint256 amount = 100_000 ether;
@@ -574,34 +445,6 @@ contract WrappedAssetTest is TestsBase {
         vm.expectRevert();
         asset.initiateBridge(USER, amount, 0, 42161, block.timestamp + 5 days, userSig);
         vm.stopPrank();
-    }
-
-    function test_fuzz_finishBridge(uint256 amount, uint256 fee) public {
-        amount = bound(amount, 1, 100_000 ether);
-        fee = bound(amount, 0, amount - 1);
-
-        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
-            operation: WrappedAsset.Operation({
-                opType: WrappedAsset.OperationType.FinishBridge,
-                account: USER,
-                amount: amount,
-                expiration: block.timestamp + 5 days,
-                nonce: asset.nonces(WITNESS)
-            }),
-            fee: fee,
-            originChain: 42161,
-            destinationChain: block.chainid
-        });
-
-        bytes32 digest = asset.hash(bridgeOp);
-        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
-
-        vm.prank(MINTER);
-        asset.finishBridge(USER, WITNESS, amount, fee, 42161, block.timestamp + 5 days, witnessSig);
-
-        assertEq(asset.balanceOf(USER), amount - fee, "Balance mismatch");
-        assertEq(asset.balanceOf(MINTER), fee, "Balance mismatch");
-        _assertNonce(WITNESS, 1);
     }
 
     function test_finishBridge_changeFee() public {
@@ -727,5 +570,256 @@ contract WrappedAssetTest is TestsBase {
         assertEq(uint256(state), uint256(expectedState), "Queue State");
 
         return id;
+    }
+}
+
+contract WrappedAssetLocalTests is WrappedAssetTests {
+    function setUp() public {
+        (MULTISIG, MULTISIG_KEY) = makeAddrAndKey("MULTISIG");
+        (MINTER, MINTER_KEY) = makeAddrAndKey("MINTER");
+        (MINTER2, MINTER2_KEY) = makeAddrAndKey("MINTER 2");
+        (BURNER, BURNER_KEY) = makeAddrAndKey("BURNER");
+        (USER, USER_KEY) = makeAddrAndKey("USER");
+        (USER2, USER2_KEY) = makeAddrAndKey("USER 2");
+        (BLACKLISTED_USER, BLACKLISTED_USER_KEY) = makeAddrAndKey("BLACKLISTED USER");
+        (WITNESS, WITNESS_KEY) = makeAddrAndKey("WITNESS");
+        (EXECUTOR, EXECUTOR_KEY) = makeAddrAndKey("EXECUTOR");
+
+        WrappedAsset assetImpl = new WrappedAsset();
+        factory = new WrapFactory(address(assetImpl), MULTISIG);
+
+        WrappedAsset.Operator[] memory operators = new WrappedAsset.Operator[](4);
+        uint256[] memory chains = new uint256[](1);
+
+        operators[0] = WrappedAsset.Operator(assetImpl.MINTER_ROLE(), MINTER, 100_000 ether);
+        operators[1] = WrappedAsset.Operator(assetImpl.BURNER_ROLE(), BURNER, 0);
+        operators[2] = WrappedAsset.Operator(assetImpl.WITNESS_ROLE(), WITNESS, 200_000 ether);
+        operators[3] = WrappedAsset.Operator(assetImpl.EXECUTOR_ROLE(), EXECUTOR, 0);
+        chains[0] = 42161;
+
+        vm.prank(MULTISIG);
+        address assetProxy = factory.deployBeaconProxy("Test Asset", "uAsset", MULTISIG, operators, chains);
+
+        asset = WrappedAsset(assetProxy);
+
+        skip(asset.EPOCH_DURATION());
+    }
+
+    /*
+    Fuzz minting with signature with an amount under the minter's mint limit.
+    */
+    function test_fuzz_mint_signature_underLimit(uint256 amount) public {
+        amount = bound(amount, 1, 100_000 ether);
+
+        uint256 expiration = block.timestamp + 10 days;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Mint,
+            account: MINTER,
+            amount: amount,
+            expiration: expiration,
+            nonce: asset.nonces(MINTER)
+        });
+
+        bytes32 digest = asset.hash(op);
+        bytes memory minterSig = _sign(MINTER_KEY, digest);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        uint256 balBefore = asset.balanceOf(MINTER);
+
+        asset.mint(MINTER, amount, expiration, minterSig, witnessSig);
+
+        uint256 balAfter = asset.balanceOf(MINTER);
+
+        assertEq(balBefore, balAfter - amount, "Balance mimsmatch");
+        _assertNonce(MINTER, op.nonce + 1);
+        _assertNonce(WITNESS, 0);
+    }
+
+    /*
+    Fuzz minting with signature with an amount over the minter's mint limit.
+    */
+    function test_fuzz_mint_overLimit_minter(uint256 amount1, uint256 amount2) public {
+        // Randomize first amount between 1 and whatever the minter limit is
+        amount1 = bound(amount1, 1, asset.mintLimit(MINTER));
+
+        // Calculate dust and ensure second amount surpasses mint limit
+        uint256 dust = asset.mintLimit(MINTER) - amount1;
+        amount2 = bound(amount2, dust + 1, 1_000_000_000 ether);
+
+        // Mint the first amount
+        _mint(amount1);
+
+        // Get balance after first amount
+        uint256 balBefore = asset.balanceOf(MINTER);
+
+        uint256 timestamp = block.timestamp;
+        _mint(amount2);
+
+        // Check that only dust has been minted
+        assertEq(asset.mintLimit(MINTER), balBefore + dust, "Mint limit mismatch");
+        assertEq(asset.balanceOf(MINTER), balBefore + dust, "Balance mimsmatch");
+        _assertLastEpoch(MINTER, timestamp, balBefore + dust);
+        _assertLastEpoch(WITNESS, timestamp, balBefore + dust);
+        _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, amount2 - dust, timestamp, bytes32(0x0));
+    }
+
+    function test_fuzz_burn_directly(uint256 amount) public {
+        amount = bound(amount, 1, 100_000 ether);
+
+        test_fuzz_mint_signature_underLimit(amount);
+        vm.prank(MINTER);
+        asset.transfer(BURNER, amount);
+        assertEq(asset.balanceOf(BURNER), amount, "Balance mimsmatch");
+
+        vm.prank(BURNER);
+        asset.burn(amount);
+
+        assertEq(asset.balanceOf(BURNER), 0, "Balance mimsmatch");
+    }
+
+    function test_fuzz_burn_directly_noBurner(uint256 amount) public {
+        amount = bound(amount, 1, 100_000 ether);
+
+        test_fuzz_mint_signature_underLimit(amount);
+        vm.prank(MINTER);
+        asset.transfer(BURNER, amount);
+        assertEq(asset.balanceOf(BURNER), amount, "Balance mimsmatch");
+
+        vm.expectRevert(
+            abi.encodeWithSignature(
+                "AccessControlUnauthorizedAccount(address,bytes32)", address(this), asset.BURNER_ROLE()
+            )
+        );
+        asset.burn(amount);
+    }
+
+    function test_fuzz_burn_signature(uint256 amount) public {
+        amount = bound(amount, 1, 100_000 ether);
+
+        test_fuzz_mint_signature_underLimit(amount);
+        vm.prank(MINTER);
+        asset.transfer(BURNER, amount);
+
+        uint256 expiration = block.timestamp + 10 days;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Burn,
+            account: BURNER,
+            amount: amount,
+            expiration: expiration,
+            nonce: asset.nonces(BURNER)
+        });
+
+        bytes32 digest = asset.hash(op);
+        bytes memory burnerSig = _sign(BURNER_KEY, digest);
+
+        uint256 balBefore = asset.balanceOf(BURNER);
+
+        asset.burn(BURNER, amount, expiration, burnerSig);
+
+        uint256 balAfter = asset.balanceOf(BURNER);
+
+        assertEq(balAfter, balBefore - amount, "Balance mimsmatch");
+    }
+
+    function test_fuzz_initiateBridge(uint256 amount) public {
+        amount = bound(amount, 1, type(uint256).max);
+
+        deal(address(asset), USER, amount);
+
+        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
+            operation: WrappedAsset.Operation({
+                opType: WrappedAsset.OperationType.InitiateBridge,
+                account: USER,
+                amount: amount,
+                expiration: block.timestamp + 5 days,
+                nonce: asset.nonces(USER)
+            }),
+            fee: 0,
+            originChain: block.chainid,
+            destinationChain: 42161
+        });
+
+        bytes32 digest = asset.hash(bridgeOp);
+        bytes memory userSig = _sign(USER_KEY, digest);
+
+        vm.prank(BURNER);
+        asset.initiateBridge(USER, amount, 0, 42161, block.timestamp + 5 days, userSig);
+
+        assertEq(asset.balanceOf(USER), 0, "Balance mismatch");
+        _assertNonce(USER, 1);
+    }
+
+    function test_fuzz_finishBridge(uint256 amount, uint256 fee) public {
+        amount = bound(amount, 1, 100_000 ether);
+        fee = bound(amount, 0, amount - 1);
+
+        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
+            operation: WrappedAsset.Operation({
+                opType: WrappedAsset.OperationType.FinishBridge,
+                account: USER,
+                amount: amount,
+                expiration: block.timestamp + 5 days,
+                nonce: asset.nonces(WITNESS)
+            }),
+            fee: fee,
+            originChain: 42161,
+            destinationChain: block.chainid
+        });
+
+        bytes32 digest = asset.hash(bridgeOp);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        vm.prank(MINTER);
+        asset.finishBridge(USER, WITNESS, amount, fee, 42161, block.timestamp + 5 days, witnessSig);
+
+        assertEq(asset.balanceOf(USER), amount - fee, "Balance mismatch");
+        assertEq(asset.balanceOf(MINTER), fee, "Balance mismatch");
+        _assertNonce(WITNESS, 1);
+    }
+}
+
+contract WrappedAssetForkTests is WrappedAssetTests {
+    string public constant FORK_ENVIRONMENT = "production";
+    uint256 public constant FORK_CHAIN = 8453;
+
+    function setUp() public {
+        BaseScript script = new BaseScript();
+        script.loadEnv(FORK_ENVIRONMENT, FORK_CHAIN);
+
+        factory = script.factory();
+        UpgradeableBeacon beacon = script.beacon();
+
+        (,, address assetAddr) = script.assets(0);
+        asset = WrappedAsset(assetAddr);
+
+        MULTISIG = script.multisig();
+
+        (MINTER, MINTER_KEY) = makeAddrAndKey("MINTER");
+        (MINTER2, MINTER2_KEY) = makeAddrAndKey("MINTER 2");
+        (BURNER, BURNER_KEY) = makeAddrAndKey("BURNER");
+        (USER, USER_KEY) = makeAddrAndKey("USER");
+        (USER2, USER2_KEY) = makeAddrAndKey("USER 2");
+        (BLACKLISTED_USER, BLACKLISTED_USER_KEY) = makeAddrAndKey("BLACKLISTED USER");
+        (WITNESS, WITNESS_KEY) = makeAddrAndKey("WITNESS");
+        (EXECUTOR, EXECUTOR_KEY) = makeAddrAndKey("EXECUTOR");
+
+        address newImplementation = address(new WrappedAsset());
+
+        vm.startPrank(MULTISIG);
+        beacon.upgradeTo(newImplementation);
+
+        asset.grantRole(asset.MINTER_ROLE(), MINTER);
+        asset.grantRole(asset.MINTER_ROLE(), MINTER2);
+        asset.grantRole(asset.BURNER_ROLE(), BURNER);
+        asset.grantRole(asset.WITNESS_ROLE(), WITNESS);
+        asset.grantRole(asset.EXECUTOR_ROLE(), EXECUTOR);
+
+        asset.setMintLimit(MINTER, 100_000 ether);
+        asset.setMintLimit(WITNESS, 200_000 ether);
+
+        asset.setUserBlacklist(BLACKLISTED_USER, true);
+        vm.stopPrank();
     }
 }

@@ -44,7 +44,7 @@ contract GrantRoleScript is BaseScript {
         delete transactions;
 
         console2.log("Checking roles for chain %s", chainId);
-        _loadEnv(env, chainId);
+        loadEnv(env, chainId);
 
         GnosisTest gnosis;
         if (keccak256(abi.encodePacked(env)) == keccak256(abi.encodePacked("production"))) {

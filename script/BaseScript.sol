@@ -14,7 +14,7 @@ import {OrderQuoter} from "UniswapX/src/lens/OrderQuoter.sol";
 
 import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/UpgradeableBeacon.sol";
 
-abstract contract BaseScript is Script, Test {
+contract BaseScript is Script, Test {
     using stdJson for string;
 
     struct Asset {
@@ -48,12 +48,25 @@ abstract contract BaseScript is Script, Test {
     OrderQuoter public quoter;
 
     modifier usingEnvironment(string memory environment, uint256 chain) {
-        _loadEnv(environment, chain);
+        assertEq(
+            keccak256(abi.encodePacked(environment)),
+            keccak256(abi.encodePacked(vm.envString("ENVIRONMENT"))),
+            "Wrong deployment for environment file."
+        );
+        loadEnv(environment, chain);
         _;
         _cleanEnv();
     }
 
-    function _loadEnv(string memory environment, uint256 chain) internal {
+    function getNumActors() external view returns (uint256) {
+        return actors.length;
+    }
+
+    function getNumRoles(address actor) external view returns (uint256) {
+        return roles[actor].length;
+    }
+
+    function loadEnv(string memory environment, uint256 chain) public {
         if (bytes(environment).length == 0) {
             environment = vm.envString("ENVIRONMENT");
         }
@@ -61,12 +74,6 @@ abstract contract BaseScript is Script, Test {
         if (chain == 0) {
             chain = vm.envUint("CHAIN");
         }
-
-        assertEq(
-            keccak256(abi.encodePacked(environment)),
-            keccak256(abi.encodePacked(vm.envString("ENVIRONMENT"))),
-            "Wrong deployment for environment file."
-        );
 
         deploySalt = keccak256(abi.encodePacked(vm.envString("DEPLOY_SALT")));
         deployerKey = vm.envUint("DEPLOYER_KEY");

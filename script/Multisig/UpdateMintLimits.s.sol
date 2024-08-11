@@ -47,7 +47,7 @@ contract UpdateMintLimitsScript is BaseScript {
 
         console2.log("Checking mint limits for chain %s", chainId);
         console2.log("Updating mint limits for %s on chain %s", env, chainId);
-        _loadEnv(env, chainId);
+        loadEnv(env, chainId);
 
         GnosisTest gnosis;
         if (keccak256(abi.encodePacked(env)) == keccak256(abi.encodePacked("production"))) {
