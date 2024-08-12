@@ -36,7 +36,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     error SignerIsNotWitness();
     error ZeroAddress();
     error ZeroAmount();
-    error MerchantPaused();
+    error AccountPaused();
 
     uint256 public constant EPOCH_DURATION = 8 hours;
     uint256 public constant QUEUE_EXPIRATION = 3 days;
@@ -324,6 +324,22 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         }
     }
 
+    function resetEpoch(address account) external onlyRole(EXECUTOR_ROLE) {
+        if (!hasRole(MINTER_ROLE, account) && !hasRole(WITNESS_ROLE, account) && !hasRole(BURNER_ROLE, account)) {
+            revert InvalidRole();
+        }
+
+        lastEpoch[account] = Epoch({startTimestamp: block.timestamp.toUint48(), minted: uint208(0)});
+    }
+
+    function pause(address account) external onlyRole(RESPONDER_ROLE) {
+        paused[account] = true;
+    }
+
+    function unpauseMerchant(address account) external onlyRole(RESPONDER_ROLE) {
+        paused[account] = false;
+    }
+
     /*
         - ONLY ADMIN EXTERNAL FUNCTIONS -
     */
@@ -419,14 +435,6 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         }
     }
 
-    function pauseMerchant(address account) external onlyRole(RESPONDER_ROLE) {
-        paused[account] = true;
-    }
-
-    function unpauseMerchant(address account) external onlyRole(RESPONDER_ROLE) {
-        paused[account] = false;
-    }
-
     function _calculateMintLimit(address account, uint256 amount) internal returns (uint256) {
         Epoch memory epoch = lastEpoch[account];
         uint256 limitAmt = mintLimit[account];
@@ -511,6 +519,6 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     }
 
     function _checkNotPaused(address account) internal view {
-        if (paused[account]) revert MerchantPaused();
+        if (paused[account]) revert AccountPaused();
     }
 }
