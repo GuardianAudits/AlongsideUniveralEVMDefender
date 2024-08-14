@@ -332,7 +332,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         lastEpoch[account] = Epoch({startTimestamp: block.timestamp.toUint48(), minted: uint208(0)});
     }
 
-    function pause(address account) external onlyRole(RESPONDER_ROLE) {
+    function pauseMerchant(address account) external onlyRole(RESPONDER_ROLE) {
         paused[account] = true;
     }
 

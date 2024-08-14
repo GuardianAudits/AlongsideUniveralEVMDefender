@@ -29,6 +29,8 @@ abstract contract WrappedAssetTests is Test {
     uint256 public WITNESS_KEY;
     address public EXECUTOR;
     uint256 public EXECUTOR_KEY;
+    address public RESPONDER;
+    uint256 public RESPONDER_KEY;
 
     WrapFactory public factory;
     WrappedAsset public asset;
@@ -179,39 +181,65 @@ abstract contract WrappedAssetTests is Test {
     }
 
     /*
-    Test that the minted amount resets after 24 hours.
+    Test that the minted amount resets after 8 hours.
     */
-    // function test_mint_resetLimit_minter_underLimit() public {
-    //     test_fuzz_mint_overLimit_minter(85_000 ether, 65_000 ether);
+    function test_mint_resetLimit_minter_underLimit() public {
+        _mint(50_000 ether);
 
-    //     skip(asset.EPOCH_DURATION());
+        skip(asset.EPOCH_DURATION());
 
-    //     uint256 timestamp = block.timestamp;
-    //     _mint(50_000 ether);
+        uint256 timestamp = block.timestamp;
+        _mint(60_000 ether);
 
-    //     assertEq(asset.balanceOf(MINTER), 150_000 ether, "Balance mimsmatch");
-    //     _assertLastEpoch(WITNESS, timestamp, 50_000 ether);
-    //     _assertLastEpoch(MINTER, timestamp, 50_000 ether);
-    // }
+        assertEq(asset.balanceOf(MINTER), 110_000 ether, "Balance mimsmatch");
+        _assertLastEpoch(WITNESS, timestamp, 60_000 ether);
+        _assertLastEpoch(MINTER, timestamp, 60_000 ether);
+    }
 
     /*
-    Test that the minted amount resets after 24 hours and mint limit still holds
+    Test that the minted amount resets after 8 hours and mint limit still holds
     */
-    // function test_mint_resetLimit_minter_overLimit() public {
-    //     test_fuzz_mint_overLimit_minter(85_000 ether, 65_000 ether);
-    //     bytes32 id1 =
-    //         _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 50_000 ether, block.timestamp, bytes32(0x0));
+    function test_mint_resetLimit_minter_overLimit() public {
+        _mint(150_000 ether);
+        bytes32 id1 =
+            _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 50_000 ether, block.timestamp, bytes32(0x0));
 
-    //     skip(asset.EPOCH_DURATION());
+        skip(asset.EPOCH_DURATION());
 
-    //     uint256 timestamp = block.timestamp;
-    //     _mint(150_000 ether);
+        uint256 timestamp = block.timestamp;
+        _mint(150_000 ether);
 
-    //     assertEq(asset.balanceOf(MINTER), 200_000 ether, "Balance mimsmatch");
-    //     _assertLastEpoch(WITNESS, timestamp, 100_000 ether);
-    //     _assertLastEpoch(MINTER, timestamp, 100_000 ether);
-    //     _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 50_000 ether, timestamp, id1);
-    // }
+        assertEq(asset.balanceOf(MINTER), 200_000 ether, "Balance mimsmatch");
+        _assertLastEpoch(WITNESS, timestamp, 100_000 ether);
+        _assertLastEpoch(MINTER, timestamp, 100_000 ether);
+        _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 50_000 ether, timestamp, id1);
+    }
+
+    /*
+    Test that the epoch for both minter and witness can be reset by the executor
+    */
+    function test_mint_resetEpoch_minter() public {
+        uint256 timestamp = block.timestamp;
+        _mint(150_000 ether);
+        _assertQueue(WrappedAsset.OperationState.Waiting, MINTER, 50_000 ether, timestamp, bytes32(0x0));
+
+        vm.prank(EXECUTOR);
+        asset.resetEpoch(MINTER);
+        uint256 timestamp1 = block.timestamp;
+        _assertLastEpoch(WITNESS, timestamp, 100_000 ether);
+        _assertLastEpoch(MINTER, timestamp, 0);
+
+        vm.prank(EXECUTOR);
+        asset.resetEpoch(WITNESS);
+        uint256 timestamp2 = block.timestamp;
+        _assertLastEpoch(WITNESS, timestamp, 0);
+
+        _mint(150_000 ether);
+
+        assertEq(asset.balanceOf(MINTER), 200_000 ether, "Balance mimsmatch");
+        _assertLastEpoch(MINTER, timestamp1, 100_000 ether);
+        _assertLastEpoch(WITNESS, timestamp2, 100_000 ether);
+    }
 
     /*
     Test that upon reducing an existing mint limit mints still queue and don't underflow
@@ -307,29 +335,29 @@ abstract contract WrappedAssetTests is Test {
         _assertQueue(WrappedAsset.OperationState.Expired, MINTER, 25_000 ether, timestamp, bytes32(0x0));
     }
 
-    // function test_burn_signature_otherUser() public {
-    //     uint256 amount = 100_000 ether;
+    function test_burn_signature_otherUser() public {
+        uint256 amount = 100_000 ether;
 
-    //     test_fuzz_mint_signature_underLimit(amount);
-    //     vm.prank(MINTER);
-    //     asset.transfer(USER, amount);
+        _mint(amount);
+        vm.prank(MINTER);
+        asset.transfer(USER, amount);
 
-    //     uint256 expiration = block.timestamp + 10 days;
+        uint256 expiration = block.timestamp + 10 days;
 
-    //     WrappedAsset.Operation memory op = WrappedAsset.Operation({
-    //         opType: WrappedAsset.OperationType.Burn,
-    //         account: USER,
-    //         amount: amount,
-    //         expiration: expiration,
-    //         nonce: asset.nonces(USER)
-    //     });
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Burn,
+            account: USER,
+            amount: amount,
+            expiration: expiration,
+            nonce: asset.nonces(USER)
+        });
 
-    //     bytes32 digest = asset.hash(op);
-    //     bytes memory burnerSig = _sign(BURNER_KEY, digest);
+        bytes32 digest = asset.hash(op);
+        bytes memory burnerSig = _sign(BURNER_KEY, digest);
 
-    //     vm.expectRevert(WrappedAsset.CannotBurnFromOtherAccounts.selector);
-    //     asset.burn(USER, amount, expiration, burnerSig);
-    // }
+        vm.expectRevert(WrappedAsset.CannotBurnFromOtherAccounts.selector);
+        asset.burn(USER, amount, expiration, burnerSig);
+    }
 
     function test_initiateBridge_changeFee() public {
         uint256 amount = 100_000 ether;
@@ -522,7 +550,83 @@ abstract contract WrappedAssetTests is Test {
         vm.stopPrank();
     }
 
-    // TODO: test bridging more in-depth and test setChainWhitelist and setMintLimit after reaching limit
+    function test_pauseMinter_mint_direct() public {
+        vm.prank(RESPONDER);
+        asset.pauseMerchant(MINTER);
+
+        uint256 expiration = block.timestamp + 1 days;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Mint,
+            account: MINTER,
+            amount: 100_000 ether,
+            expiration: expiration,
+            nonce: asset.nonces(MINTER)
+        });
+
+        bytes32 digest = asset.hash(op);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        vm.expectRevert(WrappedAsset.AccountPaused.selector);
+        vm.prank(MINTER);
+        asset.mint(100_000 ether, expiration, witnessSig);
+    }
+
+    function test_pauseMinter_mint_sig() public {
+        vm.prank(RESPONDER);
+        asset.pauseMerchant(MINTER);
+
+        uint256 expiration = block.timestamp + 1 days;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Mint,
+            account: MINTER,
+            amount: 100_000 ether,
+            expiration: expiration,
+            nonce: asset.nonces(MINTER)
+        });
+
+        bytes32 digest = asset.hash(op);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+        bytes memory minterSig = _sign(MINTER_KEY, digest);
+
+        vm.expectRevert(WrappedAsset.AccountPaused.selector);
+        asset.mint(MINTER, 100_000 ether, expiration, witnessSig, minterSig);
+    }
+
+    function test_pauseBurner_burn_direct() public {
+        deal(address(asset), BURNER, 100_000 ether);
+
+        vm.prank(RESPONDER);
+        asset.pauseMerchant(BURNER);
+
+        vm.expectRevert(WrappedAsset.AccountPaused.selector);
+        vm.prank(BURNER);
+        asset.burn(100_000 ether);
+    }
+
+    function test_pauseBurner_burn_sig() public {
+        deal(address(asset), BURNER, 100_000 ether);
+
+        vm.prank(RESPONDER);
+        asset.pauseMerchant(BURNER);
+
+        uint256 expiration = block.timestamp + 10 days;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Burn,
+            account: BURNER,
+            amount: 100_000 ether,
+            expiration: expiration,
+            nonce: asset.nonces(BURNER)
+        });
+
+        bytes32 digest = asset.hash(op);
+        bytes memory burnerSig = _sign(BURNER_KEY, digest);
+
+        vm.expectRevert(WrappedAsset.AccountPaused.selector);
+        asset.burn(BURNER, 100_000 ether, expiration, burnerSig);
+    }
 
     function _mint(uint256 amount) internal {
         uint256 expiration = block.timestamp + 1 days;
@@ -584,6 +688,7 @@ contract WrappedAssetLocalTests is WrappedAssetTests {
         (BLACKLISTED_USER, BLACKLISTED_USER_KEY) = makeAddrAndKey("BLACKLISTED USER");
         (WITNESS, WITNESS_KEY) = makeAddrAndKey("WITNESS");
         (EXECUTOR, EXECUTOR_KEY) = makeAddrAndKey("EXECUTOR");
+        (RESPONDER, EXECUTOR_KEY) = makeAddrAndKey("RESPONDER");
 
         WrappedAsset assetImpl = new WrappedAsset();
         factory = new WrapFactory(address(assetImpl), MULTISIG);
@@ -597,10 +702,12 @@ contract WrappedAssetLocalTests is WrappedAssetTests {
         operators[3] = WrappedAsset.Operator(assetImpl.EXECUTOR_ROLE(), EXECUTOR, 0);
         chains[0] = 42161;
 
-        vm.prank(MULTISIG);
+        vm.startPrank(MULTISIG);
         address assetProxy = factory.deployBeaconProxy("Test Asset", "uAsset", MULTISIG, operators, chains);
-
         asset = WrappedAsset(assetProxy);
+
+        asset.grantRole(asset.RESPONDER_ROLE(), RESPONDER);
+        vm.stopPrank();
 
         skip(asset.EPOCH_DURATION());
     }
@@ -804,6 +911,7 @@ contract WrappedAssetForkTests is WrappedAssetTests {
         (BLACKLISTED_USER, BLACKLISTED_USER_KEY) = makeAddrAndKey("BLACKLISTED USER");
         (WITNESS, WITNESS_KEY) = makeAddrAndKey("WITNESS");
         (EXECUTOR, EXECUTOR_KEY) = makeAddrAndKey("EXECUTOR");
+        (RESPONDER, RESPONDER_KEY) = makeAddrAndKey("RESPONDER");
 
         address newImplementation = address(new WrappedAsset());
 
@@ -815,11 +923,16 @@ contract WrappedAssetForkTests is WrappedAssetTests {
         asset.grantRole(asset.BURNER_ROLE(), BURNER);
         asset.grantRole(asset.WITNESS_ROLE(), WITNESS);
         asset.grantRole(asset.EXECUTOR_ROLE(), EXECUTOR);
+        asset.grantRole(asset.RESPONDER_ROLE(), RESPONDER);
 
         asset.setMintLimit(MINTER, 100_000 ether);
         asset.setMintLimit(WITNESS, 200_000 ether);
 
         asset.setUserBlacklist(BLACKLISTED_USER, true);
         vm.stopPrank();
+    }
+
+    function test_assertEpochTime() public {
+        assertEq(asset.EPOCH_DURATION(), 8 hours, "Epoch Duration not updated.");
     }
 }
