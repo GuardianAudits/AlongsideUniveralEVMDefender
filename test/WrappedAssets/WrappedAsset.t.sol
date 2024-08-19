@@ -36,7 +36,7 @@ abstract contract WrappedAssetTests is Test {
     WrappedAsset public asset;
 
     /*
-    Test normal mint.
+    Test a normal mint operation called by a minter
     */
     function test_mint_directly() public {
         uint256 timestamp = block.timestamp;
@@ -51,7 +51,7 @@ abstract contract WrappedAssetTests is Test {
     }
 
     /*
-    Test minting normal minting by a non-minter.
+    Test minting normal minting by a non-minter
     */
     function test_mint_directly_noMinter() public {
         vm.startPrank(MULTISIG);
@@ -78,6 +78,28 @@ abstract contract WrappedAssetTests is Test {
         );
         asset.mint(amount, expiration, witnessSig);
         vm.stopPrank();
+    }
+
+    /*
+    Test minting with a signature delegated by a minter
+    */
+    function test_mint_signature() public {
+        uint256 amount = 100_000 ether;
+        uint256 expiration = block.timestamp + 1;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Mint,
+            account: MINTER,
+            amount: amount,
+            expiration: expiration,
+            nonce: asset.nonces(MINTER)
+        });
+
+        bytes32 digest = asset.hash(op);
+        bytes memory minterSig = _sign(MINTER_KEY, digest);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        asset.mint(MINTER, amount, expiration, minterSig, witnessSig);
     }
 
     /*
@@ -157,7 +179,7 @@ abstract contract WrappedAssetTests is Test {
     }
 
     /*
-    Minting with signature with an amount over the witness's mint limit.
+    Minting with signature with an amount over the witness's mint limit
     */
     function test_mint_overLimit_witness() public {
         vm.prank(MULTISIG);
@@ -181,7 +203,7 @@ abstract contract WrappedAssetTests is Test {
     }
 
     /*
-    Test that the minted amount resets after 8 hours.
+    Test that the minted amount resets after 8 hours
     */
     function test_mint_resetLimit_minter_underLimit() public {
         _mint(50_000 ether);
@@ -242,7 +264,7 @@ abstract contract WrappedAssetTests is Test {
     }
 
     /*
-    Test that upon reducing an existing mint limit mints still queue and don't underflow
+    Test that upon reducing an existing mint limit, mint operations still queue and don't underflow
     */
     function test_mint_setMintLimit_underflow() public {
         _mint(50_000 ether);
@@ -259,7 +281,7 @@ abstract contract WrappedAssetTests is Test {
     }
 
     /*
-    Test that executing a queued mint
+    Test executing a queued mint
     */
     function test_executeQueue() public {
         uint256 timestamp = block.timestamp;
@@ -276,6 +298,9 @@ abstract contract WrappedAssetTests is Test {
         _assertQueue(WrappedAsset.OperationState.Minted, MINTER, 25_000 ether, timestamp, bytes32(0x0));
     }
 
+    /*
+    Test executing multiple queued mints
+    */
     function test_executeQueue_multiple() public {
         uint256 timestamp1 = block.timestamp;
         _mint(125_000 ether);
@@ -301,6 +326,9 @@ abstract contract WrappedAssetTests is Test {
         _assertQueue(WrappedAsset.OperationState.Minted, MINTER, 50_000 ether, timestamp2, id1);
     }
 
+    /*
+    Test that a queued mint operation already executed can't be executed again
+    */
     function test_executeQueue_replay() public {
         uint256 timestamp = block.timestamp;
         _mint(125_000 ether);
@@ -316,6 +344,9 @@ abstract contract WrappedAssetTests is Test {
         _assertQueue(WrappedAsset.OperationState.Minted, MINTER, 25_000 ether, timestamp, bytes32(0x0));
     }
 
+    /*
+    Test that operations in the queue can't be executed once they expire
+    */
     function test_executeQueue_expired() public {
         uint256 timestamp = block.timestamp;
         _mint(125_000 ether);
@@ -335,14 +366,14 @@ abstract contract WrappedAssetTests is Test {
         _assertQueue(WrappedAsset.OperationState.Expired, MINTER, 25_000 ether, timestamp, bytes32(0x0));
     }
 
+    /*
+    Test that a different account cannot be used to burn tokens on behalf of burner
+    */
     function test_burn_signature_otherUser() public {
         uint256 amount = 100_000 ether;
-
-        _mint(amount);
-        vm.prank(MINTER);
-        asset.transfer(USER, amount);
-
         uint256 expiration = block.timestamp + 10 days;
+
+        deal(address(asset), USER, amount);
 
         WrappedAsset.Operation memory op = WrappedAsset.Operation({
             opType: WrappedAsset.OperationType.Burn,
@@ -359,6 +390,9 @@ abstract contract WrappedAssetTests is Test {
         asset.burn(USER, amount, expiration, burnerSig);
     }
 
+    /*
+    Test that only the fee signed by the user can be used to initiate a bridge operation
+    */
     function test_initiateBridge_changeFee() public {
         uint256 amount = 100_000 ether;
 
@@ -386,6 +420,9 @@ abstract contract WrappedAssetTests is Test {
         vm.stopPrank();
     }
 
+    /*
+    Test that only tokens from the user who signed can be burnt to initiate a bridge operation
+    */
     function test_initiateBridge_otherUser() public {
         uint256 amount = 100_000 ether;
 
@@ -413,6 +450,9 @@ abstract contract WrappedAssetTests is Test {
         vm.stopPrank();
     }
 
+    /*
+    Test that bridging can only be initiated to whitelisted chains
+    */
     function test_initiateBridge_blacklistedChain() public {
         uint256 amount = 100_000 ether;
 
@@ -443,6 +483,9 @@ abstract contract WrappedAssetTests is Test {
         vm.stopPrank();
     }
 
+    /*
+    Test that initiate bridging user signature cannot be replayed
+    */
     function test_initiateBridge_replay() public {
         uint256 amount = 100_000 ether;
 
@@ -475,6 +518,9 @@ abstract contract WrappedAssetTests is Test {
         vm.stopPrank();
     }
 
+    /*
+    Test that the fee cannot be changed by the minter when finishing a bridge operation
+    */
     function test_finishBridge_changeFee() public {
         uint256 amount = 100_000 ether;
 
@@ -500,6 +546,9 @@ abstract contract WrappedAssetTests is Test {
         vm.stopPrank();
     }
 
+    /*
+    Test that blacklisted users cannot transfer or receive tokens
+    */
     function test_blacklisting() public {
         deal(address(asset), USER, 100 ether);
         deal(address(asset), BLACKLISTED_USER, 100 ether);
@@ -550,9 +599,12 @@ abstract contract WrappedAssetTests is Test {
         vm.stopPrank();
     }
 
+    /*
+    Test that a paused minter cannot mint by calling mint himself
+    */
     function test_pauseMinter_mint_direct() public {
         vm.prank(RESPONDER);
-        asset.pauseMerchant(MINTER);
+        asset.pauseAccount(MINTER);
 
         uint256 expiration = block.timestamp + 1 days;
 
@@ -572,9 +624,37 @@ abstract contract WrappedAssetTests is Test {
         asset.mint(100_000 ether, expiration, witnessSig);
     }
 
+    /*
+    Test that a minter cannot mint directly if the witness is paused
+    */
+    function test_pauseWitness_mint_direct() public {
+        vm.prank(RESPONDER);
+        asset.pauseAccount(WITNESS);
+
+        uint256 expiration = block.timestamp + 1 days;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Mint,
+            account: MINTER,
+            amount: 100_000 ether,
+            expiration: expiration,
+            nonce: asset.nonces(MINTER)
+        });
+
+        bytes32 digest = asset.hash(op);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        vm.expectRevert(WrappedAsset.AccountPaused.selector);
+        vm.prank(MINTER);
+        asset.mint(100_000 ether, expiration, witnessSig);
+    }
+
+    /*
+    Test that a paused minter cannot mint by delegating the signature and have someone else call it
+    */
     function test_pauseMinter_mint_sig() public {
         vm.prank(RESPONDER);
-        asset.pauseMerchant(MINTER);
+        asset.pauseAccount(MINTER);
 
         uint256 expiration = block.timestamp + 1 days;
 
@@ -594,22 +674,147 @@ abstract contract WrappedAssetTests is Test {
         asset.mint(MINTER, 100_000 ether, expiration, witnessSig, minterSig);
     }
 
+    /*
+    Test that a paused minter cannot finish bridging
+    */
+    function test_pauseMinter_finishBridge() public {
+        vm.prank(RESPONDER);
+        asset.pauseAccount(MINTER);
+
+        uint256 amount = 100_000 ether;
+        uint256 fee = 10 ether;
+
+        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
+            operation: WrappedAsset.Operation({
+                opType: WrappedAsset.OperationType.FinishBridge,
+                account: USER,
+                amount: amount,
+                expiration: block.timestamp + 5 days,
+                nonce: asset.nonces(WITNESS)
+            }),
+            fee: fee,
+            originChain: 42161,
+            destinationChain: block.chainid
+        });
+
+        bytes32 digest = asset.hash(bridgeOp);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        vm.expectRevert(WrappedAsset.AccountPaused.selector);
+        vm.prank(MINTER);
+        asset.finishBridge(USER, WITNESS, amount, fee, 42161, block.timestamp + 5 days, witnessSig);
+    }
+
+    /*
+    Test that a paused witness cannot be used to finish bridging
+    */
+    function test_pauseWitness_finishBridge() public {
+        vm.prank(RESPONDER);
+        asset.pauseAccount(WITNESS);
+
+        uint256 amount = 100_000 ether;
+        uint256 fee = 10 ether;
+
+        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
+            operation: WrappedAsset.Operation({
+                opType: WrappedAsset.OperationType.FinishBridge,
+                account: USER,
+                amount: amount,
+                expiration: block.timestamp + 5 days,
+                nonce: asset.nonces(WITNESS)
+            }),
+            fee: fee,
+            originChain: 42161,
+            destinationChain: block.chainid
+        });
+
+        bytes32 digest = asset.hash(bridgeOp);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        vm.expectRevert(WrappedAsset.AccountPaused.selector);
+        vm.prank(MINTER);
+        asset.finishBridge(USER, WITNESS, amount, fee, 42161, block.timestamp + 5 days, witnessSig);
+    }
+
+    /*
+    Test that a blacklisted user cannot receive tokens from finishing bridging
+    */
+    function test_blacklistedUser_finishBridge() public {
+        vm.prank(MULTISIG);
+        asset.setUserBlacklist(USER, true);
+
+        uint256 amount = 100_000 ether;
+        uint256 fee = 10 ether;
+
+        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
+            operation: WrappedAsset.Operation({
+                opType: WrappedAsset.OperationType.FinishBridge,
+                account: USER,
+                amount: amount,
+                expiration: block.timestamp + 5 days,
+                nonce: asset.nonces(WITNESS)
+            }),
+            fee: fee,
+            originChain: 42161,
+            destinationChain: block.chainid
+        });
+
+        bytes32 digest = asset.hash(bridgeOp);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        vm.expectRevert(WrappedAsset.BlacklistedAddress.selector);
+        vm.prank(MINTER);
+        asset.finishBridge(USER, WITNESS, amount, fee, 42161, block.timestamp + 5 days, witnessSig);
+    }
+
+    /*
+    Test that no one can mint by having the minter delegate the signature if the witness is paused
+    */
+    function test_pauseWitness_mint_sig() public {
+        vm.prank(RESPONDER);
+        asset.pauseAccount(WITNESS);
+
+        uint256 amount = 100_000 ether;
+        uint256 expiration = block.timestamp + 1;
+
+        WrappedAsset.Operation memory op = WrappedAsset.Operation({
+            opType: WrappedAsset.OperationType.Mint,
+            account: MINTER,
+            amount: amount,
+            expiration: expiration,
+            nonce: asset.nonces(MINTER)
+        });
+
+        bytes32 digest = asset.hash(op);
+        bytes memory minterSig = _sign(MINTER_KEY, digest);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+
+        vm.expectRevert(WrappedAsset.AccountPaused.selector);
+        asset.mint(MINTER, amount, expiration, minterSig, witnessSig);
+    }
+
+    /*
+    Test that a paused burner cannot burn by calling burn himself
+    */
     function test_pauseBurner_burn_direct() public {
         deal(address(asset), BURNER, 100_000 ether);
 
         vm.prank(RESPONDER);
-        asset.pauseMerchant(BURNER);
+        asset.pauseAccount(BURNER);
 
         vm.expectRevert(WrappedAsset.AccountPaused.selector);
         vm.prank(BURNER);
         asset.burn(100_000 ether);
     }
 
+    /*
+    Test that a paused burner cannot burn by delegating the signature and have someone else call it
+    */
     function test_pauseBurner_burn_sig() public {
         deal(address(asset), BURNER, 100_000 ether);
 
         vm.prank(RESPONDER);
-        asset.pauseMerchant(BURNER);
+        asset.pauseAccount(BURNER);
 
         uint256 expiration = block.timestamp + 10 days;
 
@@ -628,6 +833,73 @@ abstract contract WrappedAssetTests is Test {
         asset.burn(BURNER, 100_000 ether, expiration, burnerSig);
     }
 
+    /*
+    Test that a paused burner cannot initiate bridging
+    */
+    function test_pauseBurner_initiateBridge() public {
+        vm.prank(RESPONDER);
+        asset.pauseAccount(BURNER);
+
+        uint256 amount = 100_000 ether;
+
+        deal(address(asset), USER, amount);
+
+        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
+            operation: WrappedAsset.Operation({
+                opType: WrappedAsset.OperationType.InitiateBridge,
+                account: USER,
+                amount: amount,
+                expiration: block.timestamp + 5 days,
+                nonce: asset.nonces(USER)
+            }),
+            fee: 0,
+            originChain: block.chainid,
+            destinationChain: 42161
+        });
+
+        bytes32 digest = asset.hash(bridgeOp);
+        bytes memory userSig = _sign(USER_KEY, digest);
+
+        vm.expectRevert(WrappedAsset.AccountPaused.selector);
+        vm.prank(BURNER);
+        asset.initiateBridge(USER, amount, 0, 42161, block.timestamp + 5 days, userSig);
+    }
+
+    /*
+    Test that bridging cannot be initiated for a blacklisted user
+    */
+    function test_blacklistedUser_initiateBridge() public {
+        vm.prank(MULTISIG);
+        asset.setUserBlacklist(USER, true);
+
+        uint256 amount = 100_000 ether;
+
+        deal(address(asset), USER, amount);
+
+        WrappedAsset.BridgeOperation memory bridgeOp = WrappedAsset.BridgeOperation({
+            operation: WrappedAsset.Operation({
+                opType: WrappedAsset.OperationType.InitiateBridge,
+                account: USER,
+                amount: amount,
+                expiration: block.timestamp + 5 days,
+                nonce: asset.nonces(USER)
+            }),
+            fee: 0,
+            originChain: block.chainid,
+            destinationChain: 42161
+        });
+
+        bytes32 digest = asset.hash(bridgeOp);
+        bytes memory userSig = _sign(USER_KEY, digest);
+
+        vm.expectRevert(WrappedAsset.BlacklistedAddress.selector);
+        vm.prank(BURNER);
+        asset.initiateBridge(USER, amount, 0, 42161, block.timestamp + 5 days, userSig);
+    }
+
+    /*
+        - HELPER FUNCTIONS -
+    */
     function _mint(uint256 amount) internal {
         uint256 expiration = block.timestamp + 1 days;
 
