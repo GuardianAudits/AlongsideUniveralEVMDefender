@@ -10,6 +10,8 @@ import {MessageHashUtils} from "openzeppelin-contracts/utils/cryptography/Messag
 import {ECDSA} from "openzeppelin-contracts/utils/cryptography/ECDSA.sol";
 import {SafeCast} from "openzeppelin-contracts/utils/math/SafeCast.sol";
 
+/// @title Wrapped Asset Contract
+/// @author Alongside
 contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDefaultAdminRulesUpgradeable {
     using MessageHashUtils for bytes32;
     using ECDSA for bytes32;
@@ -155,6 +157,12 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         - EXTERNAL FUNCTIONS -
     */
 
+    /// @notice Mint wrapped asset tokens by a minter
+    /// @dev This function can only be called by a non-paused account with Minter role and requires a valid attestation signature
+    /// @param amount The amount of tokens to mint
+    /// @param expiration The expiration of the sinagture
+    /// @param attestationSig The signature provided by the attestation service
+    /// @return Amount of tokens minted
     function mint(uint256 amount, uint256 expiration, bytes memory attestationSig)
         external
         onlyRole(MINTER_ROLE)
@@ -165,12 +173,21 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         bytes32 digest = _validateAndHashOperation(op);
 
         address witness = _validateSignatureAndRole(digest, WITNESS_ROLE, attestationSig);
+        _checkNotPaused(witness);
 
         _useNonce(msg.sender);
 
         return _mint(msg.sender, witness, amount);
     }
 
+    /// @notice Mint wrapped asset tokens with the signature from a minter
+    /// @dev This function can be called by anyone but requires a valid signature from a non-paused minter and witness
+    /// @param minter The address of the minter account
+    /// @param amount The amount of tokens to mint
+    /// @param expiration The expiration of the sinagtures
+    /// @param minterSig The signature provided by the minter account
+    /// @param attestationSig The signature provided by the attestation service
+    /// @return Amount of tokens minted.
     function mint(
         address minter,
         uint256 amount,
@@ -194,12 +211,21 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         return _mint(minter, witness, amount);
     }
 
+    /// @notice Burn wrapped asset tokens
+    /// @dev This function can only be called by a non-paused account with Burner role
+    /// @param amount The amount of tokens to burn
     function burn(uint256 amount) external onlyRole(BURNER_ROLE) notPaused(msg.sender) {
         _burn(msg.sender, amount);
 
         emit TokensBurnt(msg.sender, amount);
     }
 
+    /// @notice Burn wrapped asset tokens with the signature from a burner.
+    /// @dev This function can be called by anyone with a valid signature from a non-paused burner
+    /// @param burner The address of the account with the burner role
+    /// @param amount The amount of tokens to burn
+    /// @param expiration The expiration of the signature
+    /// @param signature The signature provided by the burner account
     function burn(address burner, uint256 amount, uint256 expiration, bytes memory signature)
         external
         notPaused(burner)
@@ -219,6 +245,14 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         emit TokensBurnt(burner, amount);
     }
 
+    /// @notice Bridge assets from this chain to another chain by burning the tokens in this chain
+    /// @dev This function can only be called by a non-paused account with Burner role and a valid signature from the bridging user
+    /// @param user The address of the user initiating the bridge
+    /// @param amount The amount of tokens to bridge
+    /// @param fee The fee taken for performing the bridge
+    /// @param destinationChain The chain to bridge to
+    /// @param expiration The expiration of the signature
+    /// @param signature The signature provided by the user
     function initiateBridge(
         address user,
         uint256 amount,
@@ -253,6 +287,15 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         emit BridgeInitiated(msg.sender, user, amount, fee, destinationChain);
     }
 
+    /// @notice Finish bridging the assets from other chain to this one
+    /// @dev This function can only be called by a non-paused account with Minter role and a valid signature from a non-paused account with witness role
+    /// @param user The address of the user initiating the bridge
+    /// @param witness The address of the witness account from the attestation service
+    /// @param amount The amount of tokens that have been bridged
+    /// @param fee The fee taken for performing the bridge
+    /// @param originChain The chain to bridge from
+    /// @param expiration The expiration of the signature
+    /// @param signature The signature provided by the witness
     function finishBridge(
         address user,
         address witness,
@@ -306,9 +349,16 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         _mint(msg.sender, fee);
     }
 
+    /// @notice Execute any mint operation that has been left pending on the queue
+    /// @dev This function can only be called by a multisig with Executor role on an operation from a non-paused minter
+    /// @param minter The address of the minter account that initiated the operation
+    /// @param amount The amount of tokens that are being bridged
+    /// @param timestamp The timestamp at which the operation was queued
+    /// @param predecessor The preceeding operation in the queue
     function executeQueue(address minter, uint256 amount, uint256 timestamp, bytes32 predecessor)
         external
         onlyRole(EXECUTOR_ROLE)
+        notPaused(minter)
     {
         (bytes32 id, OperationState state) = getQueuedOperation(minter, amount, timestamp, predecessor);
 
@@ -324,37 +374,58 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
         }
     }
 
-    function resetEpoch(address account) external onlyRole(EXECUTOR_ROLE) {
+    /*
+        - ONLY ADMIN EXTERNAL FUNCTIONS -
+    */
+
+    /// @notice Set mint limit for a given minter account
+    /// @dev This function can only be called by the admin
+    /// @param minter The minter account to set the mint limit for
+    /// @param amount The amount to set the limit to
+    function setMintLimit(address minter, uint256 amount) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        _setMintLimit(minter, amount);
+    }
+
+    /// @notice Whitelist/Blacklist a chain for bridging
+    /// @dev This function can only be called by the admin
+    /// @param chain The chain to whitelist
+    /// @param whitelist Whether to whitelist or blacklist the chain
+    function setChainWhitelist(uint256 chain, bool whitelist) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        _setChainWhitelist(chain, whitelist);
+    }
+
+    /// @notice Blacklist/Whitelist a user from transfering the tokens.
+    /// @dev This function can only be called by the admin, by default all users are whitelisted
+    /// @param user The chain to blacklist/whitelist
+    /// @param blacklist Whether to blacklist or whitelist the user
+    function setUserBlacklist(address user, bool blacklist) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        if (user == address(0)) revert ZeroAddress();
+        userBlacklist[user] = blacklist;
+    }
+
+    /// @notice Pause an account from minting, burning or bridging in the case of a security incident with the given account
+    /// @dev This function can only be called by an address with the responder role
+    /// @param account The account to pause
+    function pauseAccount(address account) external onlyRole(RESPONDER_ROLE) {
+        paused[account] = true;
+    }
+
+    /// @notice Unpause an account that had been paused
+    /// @dev This function can only be called by an address with the responder role
+    /// @param account The account to unpause
+    function unpauseAccount(address account) external onlyRole(RESPONDER_ROLE) {
+        paused[account] = false;
+    }
+
+    /// @notice Override the epoch with a new one for a given account
+    /// @dev This function can only be called by a multisig with Executor role on a non-paused account
+    /// @param account The account to override the epoch for
+    function resetEpoch(address account) external onlyRole(EXECUTOR_ROLE) notPaused(account) {
         if (!hasRole(MINTER_ROLE, account) && !hasRole(WITNESS_ROLE, account) && !hasRole(BURNER_ROLE, account)) {
             revert InvalidRole();
         }
 
         lastEpoch[account] = Epoch({startTimestamp: block.timestamp.toUint48(), minted: uint208(0)});
-    }
-
-    function pauseMerchant(address account) external onlyRole(RESPONDER_ROLE) {
-        paused[account] = true;
-    }
-
-    function unpauseMerchant(address account) external onlyRole(RESPONDER_ROLE) {
-        paused[account] = false;
-    }
-
-    /*
-        - ONLY ADMIN EXTERNAL FUNCTIONS -
-    */
-
-    function setMintLimit(address minter, uint256 amount) external onlyRole(DEFAULT_ADMIN_ROLE) {
-        _setMintLimit(minter, amount);
-    }
-
-    function setChainWhitelist(uint256 chain, bool whitelist) external onlyRole(DEFAULT_ADMIN_ROLE) {
-        _setChainWhitelist(chain, whitelist);
-    }
-
-    function setUserBlacklist(address user, bool blacklist) external onlyRole(DEFAULT_ADMIN_ROLE) {
-        if (user == address(0)) revert ZeroAddress();
-        userBlacklist[user] = blacklist;
     }
 
     /*
