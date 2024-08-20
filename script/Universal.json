@@ -708,102 +708,102 @@
       {
         "name": "Bitcoin (Universal)",
         "symbol": "uBTC",
-        "address": "0x2D7335D6a680Da5B21b183f7379067E82bfCE879"
+        "address": "0xb1492a4a3dB7aaE938D90Ff2bd3933FbF53c4674"
       },
       {
         "name": "Solana (Universal)",
         "symbol": "uSOL",
-        "address": "0xa4b011DCe0F125797f0B8FE773E4d20Aec4b897b"
+        "address": "0xBB1Cfe71992bfa180EFEBdb29bA9d4360d6C2aeF"
       },
       {
         "name": "XRP (Universal)",
         "symbol": "uXRP",
-        "address": "0x28C043ddc9730C45314eF16B4dc4dbfdb205c15D"
+        "address": "0x16a738D78d8fD5b8f534464Dea9dBF9404f1c1c5"
       },
       {
         "name": "Dogecoin (Universal)",
         "symbol": "uDOGE",
-        "address": "0x72cE55B0eF26668E6540C3Db8baFb617281cD30F"
+        "address": "0x095B4a9378Dc55f1C7191cF1F273868E1791CC5e"
       },
       {
         "name": "Polkadot (Universal)",
         "symbol": "uDOT",
-        "address": "0x46D0d96cff263B38087c67E5dB809e0A0C059a9C"
+        "address": "0xcF4078bdfA0F70b4792d8D359143D59048951114"
       },
       {
         "name": "NEAR (Universal)",
         "symbol": "uNEAR",
-        "address": "0x6C4cE999fA582024f1eeECfa696ea1Be27f8e91B"
+        "address": "0x2A6DA4b4887E133755D85EE8F48026430824f84c"
       },
       {
         "name": "Litecoin (Universal)",
         "symbol": "uLTC",
-        "address": "0x65FBEB54126852d14e27BE5B9852D78a466564bb"
+        "address": "0xc0535BB4f28A880869aD64D9a7676Ba475BB9a5A"
       },
       {
         "name": "Cardano (Universal)",
         "symbol": "uADA",
-        "address": "0x7b9f7FE96f43Ff9a7a0eBF2Fe7E57Eb8A4b7BEDC"
+        "address": "0xdA5c38Bd596941AbF1a2D7E4e91FA21eD09D9bCB"
       },
       {
         "name": "Bitcoin Cash (Universal)",
         "symbol": "uBCH",
-        "address": "0x749d65D2021807e9b5B10e877ab915A68090F03e"
+        "address": "0xD2dF021241E34AbC90b40f7DD3769e94123921A0"
       },
       {
         "name": "Algorand (Universal)",
         "symbol": "uALGO",
-        "address": "0xa53e00Ed5291eBA8350aBa62EeC116E3836bd937"
+        "address": "0xb64311Db00E421E6003a8e717601734AB5618178"
       },
       {
         "name": "Ethereum (Universal)",
         "symbol": "uETH",
-        "address": "0xc7373bE3FFDF4ED179e109b3B90C7b4151C266fd"
+        "address": "0x8f476a4B71E2D2dB34e3F45F7106089d7D2C0282"
       },
       {
         "name": "Avalanche (Universal)",
         "symbol": "uAVAX",
-        "address": "0xB32F332086fF3A17B0B3CB25BD595a409dd557Ec"
+        "address": "0x7465c234Ea316E21481357F08a8AC2aF18F1FF97"
       },
       {
         "name": "Shiba Inu (Universal)",
         "symbol": "uSHIB",
-        "address": "0x814a8B6F2D6cE240bAdbFC50c6F4F3d657819978"
+        "address": "0xD1D1c7741634A8F283B0D1D481471779F9F3718E"
       },
       {
         "name": "Chainlink (Universal)",
         "symbol": "uLINK",
-        "address": "0xbB10456F950328aa4cdB8E37F924b8e9E9fE908a"
+        "address": "0x3E79Df7158fF608a1fe15A84a9aE5D43CAE7A1Ba"
       },
       {
         "name": "Matic (Universal)",
         "symbol": "uMATIC",
-        "address": "0xbcB83431249935548144f55e03793630fF7CcD0B"
+        "address": "0xaCF2dAC03D810E08cFBED58e6C5cC6a5e16762B4"
       },
       {
         "name": "Uniswap (Universal)",
         "symbol": "uUNI",
-        "address": "0x91D2CA4C13D5d02F1Cc96038d12FA646a33B26c1"
+        "address": "0x6E8E64c10E384d388c874418951036B3B6FEe503"
       },
       {
         "name": "Aptos (Universal)",
         "symbol": "uAPT",
-        "address": "0xc98D2EF90BDFfb3808D7d32BEd5337FB64CdFEA2"
+        "address": "0x4822B4700cbDA96657942d5b84D1b047688cFBC7"
       },
       {
         "name": "Stacks (Universal)",
         "symbol": "uSTX",
-        "address": "0x607E4B7D65c957D6433Bc6CD66659AFD14188a57"
+        "address": "0x004a2C3341113594525e162e80980e2f249afbe7"
       },
       {
         "name": "Maker (Universal)",
         "symbol": "uMKR",
-        "address": "0x9Ba3d542aa12cD28C02f1ff77078ABf83143e8D1"
+        "address": "0x738d1Ff8093F0489dD016509f3eb3b32D8eAC155"
       },
       {
         "name": "Render (Universal)",
         "symbol": "uRNDR",
-        "address": "0x2665DBC4cDa027826629a8B33344623A0FbCFd74"
+        "address": "0x3e2805aa027f1BeD1080815FB3697154c77A6A66"
       }
     ],
     "chains": [4216142, 845321, 431133, 800011],
