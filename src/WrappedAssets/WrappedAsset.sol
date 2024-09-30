@@ -491,7 +491,7 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     }
 
     function getMintedAmountLastEpoch(address account) external view returns (uint256) {
-        if ((block.timestamp - lastEpoch[account].startTimestamp) / EPOCH_DURATION == 0) {
+        if ((block.timestamp - lastEpoch[account].startTimestamp) / EPOCH_DURATION != 0) {
             return 0;
         } else {
             return lastEpoch[account].minted;
@@ -499,10 +499,17 @@ contract WrappedAsset is Initializable, ERC20PermitUpgradeable, AccessControlDef
     }
 
     function getRemainingMintLimit(address account) external view returns (uint256) {
-        if ((block.timestamp - lastEpoch[account].startTimestamp) / EPOCH_DURATION == 0) {
-            return mintLimit[account];
+        uint256 limitAmt = mintLimit[account];
+        if ((block.timestamp - lastEpoch[account].startTimestamp) / EPOCH_DURATION != 0) {
+            return limitAmt;
         } else {
-            return mintLimit[account] - lastEpoch[account].minted;
+            uint256 mintedAmt = lastEpoch[account].minted;
+
+            if(limitAmt > mintedAmt) {
+                return limitAmt - mintedAmt;
+            } else {
+                return 0;
+            }
         }
     }
 
