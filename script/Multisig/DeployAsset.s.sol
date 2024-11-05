@@ -18,8 +18,8 @@ contract DeployAssetScript is BaseScript {
     function run() public {
         string[] memory names = new string[](1);
         string[] memory symbols = new string[](1);
-        names[0] = "Sui (Universal)";
-        symbols[0] = "uSUI";
+        names[0] = "DO NOT USE ApeCoin (Universal)";
+        symbols[0] = "DN_uAPE";
 
         run(vm.envString("ENVIRONMENT"), vm.envUint("CHAIN"), names, symbols);
     }
@@ -81,6 +81,20 @@ contract DeployAssetScript is BaseScript {
 
                 newAssets[i] = _precomputeAddress(names[i], symbols[i], operators, chainsWhitelist);
                 console2.log(names[i], "address: ", newAssets[i]);
+
+                bytes memory args = abi.encodeWithSignature(
+                    "constructor(address,bytes)",
+                    abi.encodeWithSignature(
+                        "initialize(string,string,address,(bytes32,address,uint256)[],uint256[])",
+                        names[i],
+                        symbols[i],
+                        multisig,
+                        operators,
+                        chainsWhitelist
+                    )
+                );
+                console2.log("%s Constructor Arguments", names[i]);
+                console2.logBytes(args);
             }
 
             bytes memory batchExecutionData = gnosis.getBatchExecutionData(batch);
