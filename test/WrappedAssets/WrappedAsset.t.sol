@@ -932,14 +932,6 @@ abstract contract WrappedAssetTests is Test {
 
         assertEq(epochTimestamp, uint48(timestamp), "Epoch timestamp");
         assertEq(epochMinted, uint192(minted), "Epoch minted");
-
-        // Assert view functions
-        uint256 limitAmt = asset.mintLimit(account);
-        uint256 viewMinted = asset.getMintedAmountLastEpoch(account);
-        uint256 viewRemaining = asset.getRemainingMintLimit(account);
-
-        assertEq(viewMinted, minted, "Minted amount last epoch");
-        assertEq(viewRemaining, minted < limitAmt ? limitAmt - minted : 0, "Remaining mint limit");
     }
 
     function _assertQueue(

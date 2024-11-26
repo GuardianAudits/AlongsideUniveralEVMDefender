@@ -58,8 +58,6 @@ contract DeployAssetScript is BaseScript {
             for (uint256 i; i < length; ++i) {
                 WrappedAsset.Operator[] memory operators = _getOperators(symbols[i]);
                 newAssets[i] = _deployAsset(names[i], symbols[i], operators, chainsWhitelist);
-
-                console2.log(names[i], "address: ", newAssets[i]);
             }
         } else if (keccak256(abi.encodePacked(env)) == keccak256(abi.encodePacked("production"))) {
             assertEq(factory.owner(), multisig, "Factory owner is not multisig");

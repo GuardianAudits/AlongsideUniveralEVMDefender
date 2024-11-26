@@ -14,7 +14,7 @@ contract ERC20Mock is ERC20Permit {
         _mint(account, value);
     }
 
-    function decimals() public view override returns(uint8) {
+    function decimals() public view override returns (uint8) {
         return tokenDecimals;
     }
 }
