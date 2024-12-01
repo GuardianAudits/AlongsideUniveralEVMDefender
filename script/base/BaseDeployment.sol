@@ -1,0 +1,119 @@
+//SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import {Script, console} from "forge-std/Script.sol";
+import {Actor, Asset, UniversalChain, Environment, ExternalContracts, FeedType, UniversalContracts, TypesLibrary} from "./Types.sol";
+
+import {UniversalOracle} from "src/oracle/UniversalOracle.sol";
+import {MockImplementation} from "script/Mock/MockImplementation.sol";
+import {MerchantL1} from "src/merchant/MerchantL1.sol";
+// import {MerchantL2} from "src/merchant/MerchantL2.sol";
+import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
+
+import {ERC1967Proxy} from "openzeppelin-contracts/proxy/ERC1967/ERC1967Proxy.sol";
+import {UUPSUpgradeable} from "openzeppelin-contracts/proxy/utils/UUPSUpgradeable.sol";
+
+contract BaseDeployment is Script {
+    bytes32 internal immutable DEPLOY_SALT;
+
+    constructor() {
+        vm.envString("DEPLOY_SALT");
+    }
+
+    function _deployOracle(Asset[] memory _assets, ExternalContracts memory externalContracts, address multisig) internal returns (UniversalOracle oracle) {
+        uint256 length = _assets.length;
+        address[] memory assetsAddresses = new address[](length);
+        UniversalOracle.Feed[] memory feeds = new UniversalOracle.Feed[](length);
+
+        for (uint256 i; i < length; ++i) {
+            assetsAddresses[i] = _assets[i].assetAddr;
+            feeds[i] = UniversalOracle.Feed({
+                feedType: _assets[i].feedType == FeedType.Chainlink ? UniversalOracle.FeedType.Chainlink : UniversalOracle.FeedType.Manual,
+                oracleData: _assets[i].feed
+            });
+        }
+
+        vm.startBroadcast();
+        oracle = new UniversalOracle{salt: DEPLOY_SALT}(externalContracts.sequencerUpTimeFeed, multisig, assetsAddresses, feeds);
+        vm.stopBroadcast();
+    }
+
+    function _deployMockImplementation() internal returns (MockImplementation) {
+        vm.broadcast();
+        return new MockImplementation{salt: DEPLOY_SALT}();
+    }
+
+    function _deployMerchantL1(
+        uint32 route,
+        address mockImplementation,
+        address multisig,
+        address executor,
+        ExternalContracts memory externalContracts,
+        uint256[] memory chainIds,
+        address[] memory destinations,
+        address[] memory usdcs
+    ) internal returns (MerchantL1) {
+        vm.startBroadcast();
+        // Deploy the proxy with a mock implementation to get the same address across chains
+        ERC1967Proxy merchantProxy = new ERC1967Proxy{salt: DEPLOY_SALT}(mockImplementation, bytes(""));
+
+        // Deploy the real implementation
+        MerchantL1 merchantImpl = new MerchantL1{salt: DEPLOY_SALT}(externalContracts.usdc, externalContracts.socket, route);
+
+        // Upgrade the proxy to the real implementation
+        UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(merchantImpl), abi.encodeWithSelector(merchantImpl.initialize.selector, multisig, executor, chainIds, destinations, externalContracts.usdc));
+        vm.stopBroadcast();
+
+        return MerchantL1(address(merchantProxy));
+    }
+
+    // function _deployMerchantL2(
+    //     uint32 route,
+    //     address mockImplementation,
+    //     address merchantController,
+    //     address reactor,
+    //     address multisig,
+    //     address executor,
+    //     ExternalContracts memory externalContracts,
+    //     uint256[] memory chainIds,
+    //     address[] memory destinations,
+    //     address[] memory usdcs
+    // ) internal returns (MerchantL2) {
+    //     vm.startBroadcast();
+    //     // Deploy the proxy with a mock implementation to get the same address across chains
+    //     ERC1967Proxy merchantProxy = new ERC1967Proxy{salt: DEPLOY_SALT}(mockImplementation, bytes(""));
+
+    //     // Deploy the real implementation
+    //     MerchantL2 merchantImpl = new MerchantL2{salt: DEPLOY_SALT}(externalContracts.usdc, externalContracts.socket, route);
+
+    //     // Upgrade the proxy to the real implementation
+    //     UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(merchantImpl), abi.encodeWithSelector(merchantImpl.initialize.selector, merchantController, reactor, multisig, executor, chainIds, destinations, usdcs));
+    //     vm.stopBroadcast();
+
+    //     return MerchantL2(address(merchantProxy));
+    // }
+
+    function _deployMerchantController(Asset[] memory assets, Actor[] memory operators, address oracle, address multisig) internal returns (MerchantController) {
+        address[] memory deployedAssets = new address[](assets.length);
+        for (uint256 i; i < assets.length; ++i) {
+            deployedAssets[i] = assets[i].assetAddr;
+        }
+
+        MerchantController.Operator[] memory operatorsArray = new MerchantController.Operator[](operators.length);
+        for (uint256 i; i < operators.length; ++i) {
+            operatorsArray[i] = MerchantController.Operator({
+                roles: operators[i].roles,
+                operator: operators[i].account,
+                limit: operators[i].limit
+            });
+        }
+
+        vm.startBroadcast();
+        MerchantController merchantController =
+            new MerchantController{salt: DEPLOY_SALT}(multisig, oracle, operatorsArray, deployedAssets);
+        vm.stopBroadcast();
+
+        return merchantController;
+    }
+
+}

@@ -4,12 +4,6 @@ pragma solidity ^0.8.20;
 import {Ownable2Step, Ownable} from "openzeppelin-contracts/access/Ownable2Step.sol";
 import {AggregatorV2V3Interface} from "chainlink/shared/interfaces/AggregatorV2V3Interface.sol";
 
-enum FeedType {
-    Unset,
-    Manual,
-    Chainlink
-}
-
 contract UniversalOracle is Ownable2Step {
     error ArrayLengthMismatch();
     error GracePeriodNotOver();
@@ -18,6 +12,12 @@ contract UniversalOracle is Ownable2Step {
     error FeedNotSet();
     error SequencerDown();
     error ZeroAddress();
+
+    enum FeedType {
+        Unset,
+        Manual,
+        Chainlink
+}
 
     struct Feed {
         FeedType feedType;

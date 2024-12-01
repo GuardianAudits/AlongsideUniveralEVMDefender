@@ -32,7 +32,6 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     error SameChain();
     error SignatureExpired();
     error SignerIsNotWitness();
-    error UnsupportedOperatorRole();
     error ZeroAddress();
     error ZeroAmount();
 
@@ -63,7 +62,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     }
 
     struct Operator {
-        bytes32 role;
+        bytes32[] roles;
         address operator;
         uint256 limit;
     }
@@ -120,15 +119,13 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         for (uint256 i = 0; i < length; ++i) {
             Operator memory operator = operators[i];
             if (operator.operator == address(0)) revert ZeroAddress();
-            if (operator.role == MINTER_ROLE || operator.role == WITNESS_ROLE) {
-                _grantRole(operator.role, operator.operator);
-                _setMintLimit(operator.operator, operator.limit);
-            } else if (
-                operator.role == BURNER_ROLE || operator.role == RESPONDER_ROLE || operator.role == EXECUTOR_ROLE
-            ) {
-                _grantRole(operator.role, operator.operator);
-            } else {
-                revert UnsupportedOperatorRole();
+
+            uint256 rolesLength = operator.roles.length;
+            for (uint256 j; j < rolesLength; ++j) {
+                _grantRole(operator.roles[j], operator.operator);
+                if (operator.roles[j] == MINTER_ROLE || operator.roles[j] == WITNESS_ROLE) {
+                    _setMintLimit(operator.operator, operator.limit);
+                }
             }
         }
 
