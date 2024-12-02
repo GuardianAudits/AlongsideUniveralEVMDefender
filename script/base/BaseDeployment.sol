@@ -7,7 +7,7 @@ import {Actor, Asset, UniversalChain, Environment, ExternalContracts, FeedType, 
 import {UniversalOracle} from "src/oracle/UniversalOracle.sol";
 import {MockImplementation} from "script/Mock/MockImplementation.sol";
 import {MerchantL1} from "src/merchant/MerchantL1.sol";
-// import {MerchantL2} from "src/merchant/MerchantL2.sol";
+import {MerchantL2} from "src/merchant/MerchantL2.sol";
 import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
 
 import {ERC1967Proxy} from "openzeppelin-contracts/proxy/ERC1967/ERC1967Proxy.sol";
@@ -67,31 +67,31 @@ contract BaseDeployment is Script {
         return MerchantL1(address(merchantProxy));
     }
 
-    // function _deployMerchantL2(
-    //     uint32 route,
-    //     address mockImplementation,
-    //     address merchantController,
-    //     address reactor,
-    //     address multisig,
-    //     address executor,
-    //     ExternalContracts memory externalContracts,
-    //     uint256[] memory chainIds,
-    //     address[] memory destinations,
-    //     address[] memory usdcs
-    // ) internal returns (MerchantL2) {
-    //     vm.startBroadcast();
-    //     // Deploy the proxy with a mock implementation to get the same address across chains
-    //     ERC1967Proxy merchantProxy = new ERC1967Proxy{salt: DEPLOY_SALT}(mockImplementation, bytes(""));
+    function _deployMerchantL2(
+        uint32 route,
+        address mockImplementation,
+        address merchantController,
+        address reactor,
+        address multisig,
+        address executor,
+        ExternalContracts memory externalContracts,
+        uint256[] memory chainIds,
+        address[] memory destinations,
+        address[] memory usdcs
+    ) internal returns (MerchantL2) {
+        vm.startBroadcast();
+        // Deploy the proxy with a mock implementation to get the same address across chains
+        ERC1967Proxy merchantProxy = new ERC1967Proxy{salt: DEPLOY_SALT}(mockImplementation, bytes(""));
 
-    //     // Deploy the real implementation
-    //     MerchantL2 merchantImpl = new MerchantL2{salt: DEPLOY_SALT}(externalContracts.usdc, externalContracts.socket, route);
+        // Deploy the real implementation
+        MerchantL2 merchantImpl = new MerchantL2{salt: DEPLOY_SALT}(externalContracts.usdc, externalContracts.socket, route);
 
-    //     // Upgrade the proxy to the real implementation
-    //     UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(merchantImpl), abi.encodeWithSelector(merchantImpl.initialize.selector, merchantController, reactor, multisig, executor, chainIds, destinations, usdcs));
-    //     vm.stopBroadcast();
+        // Upgrade the proxy to the real implementation
+        UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(merchantImpl), abi.encodeWithSelector(merchantImpl.initialize.selector, merchantController, reactor, multisig, executor, chainIds, destinations, usdcs));
+        vm.stopBroadcast();
 
-    //     return MerchantL2(address(merchantProxy));
-    // }
+        return MerchantL2(address(merchantProxy));
+    }
 
     function _deployMerchantController(Asset[] memory assets, Actor[] memory operators, address oracle, address multisig) internal returns (MerchantController) {
         address[] memory deployedAssets = new address[](assets.length);

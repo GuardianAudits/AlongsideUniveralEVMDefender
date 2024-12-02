@@ -62,7 +62,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     }
 
     struct Operator {
-        bytes32[] roles;
+        bytes32 role;
         address operator;
         uint256 limit;
     }
@@ -120,12 +120,9 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
             Operator memory operator = operators[i];
             if (operator.operator == address(0)) revert ZeroAddress();
 
-            uint256 rolesLength = operator.roles.length;
-            for (uint256 j; j < rolesLength; ++j) {
-                _grantRole(operator.roles[j], operator.operator);
-                if (operator.roles[j] == MINTER_ROLE || operator.roles[j] == WITNESS_ROLE) {
-                    _setMintLimit(operator.operator, operator.limit);
-                }
+            _grantRole(operator.role, operator.operator);
+            if (operator.role == MINTER_ROLE || operator.role == WITNESS_ROLE) {
+                _setMintLimit(operator.operator, operator.limit);
             }
         }
 
