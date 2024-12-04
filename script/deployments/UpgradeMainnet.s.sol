@@ -2,7 +2,7 @@
 pragma solidity ^0.8.20;
 
 import {Script, console} from "forge-std/Script.sol";
-import {Asset, Actor, UniversalContracts, UniversalChain, Environment, ExternalContracts} from "script/base/Types.sol";
+import {Asset, FeedType, Actor, UniversalContracts, UniversalChain, Environment, ExternalContracts} from "script/base/Types.sol";
 import {BaseDeployment, UniversalOracle, MerchantController, WrapFactoryV2, WrappedAssetV2} from
     "script/base/BaseDeployment.sol";
 import {JsonParser} from "script/base/JsonParser.sol";
@@ -26,7 +26,9 @@ contract UpgradeMainnetScript is Script, BaseDeployment, JsonParser, Assertions 
 
     function run() public {
         Asset[] memory assets = _readAssets(ENVIRONMENT, CHAIN);
+        _printAssets(assets);
         (Actor[] memory operators, address multisig) = _readActors(ENVIRONMENT, CHAIN);
+        _printActors(operators);
         ExternalContracts memory externalContracts = _readExternalContracts(ENVIRONMENT, CHAIN);
         UniversalContracts memory universalContracts = _readUniversalContracts(ENVIRONMENT);
 
@@ -73,5 +75,25 @@ contract UpgradeMainnetScript is Script, BaseDeployment, JsonParser, Assertions 
         console.log("Merchant Controller: %s", address(merchantController));
         console.log("Factory: %s", address(factory));
         console.log("New Implementation: %s", address(implementation));
+    }
+
+    function _printAssets(Asset[] memory assets) internal view {
+        for (uint256 i; i < assets.length; ++i) {
+            console.log("Asset: %s - %s", assets[i].name, assets[i].symbol);
+            console.log("Address: %s", assets[i].assetAddr);
+            console.log("Feed Type: %s", assets[i].feedType == FeedType.Manual ? "Manual" : "Chainlink");
+            console.log("Feed: %s", vm.toString(assets[i].feed));
+        }
+    }
+
+    function _printActors(Actor[] memory actors) internal view {
+        for (uint256 i; i < actors.length; ++i) {
+            console.log("Actor: %s", actors[i].name);
+            console.log("Address: %s", actors[i].account);
+            console.log("Limit: %s", actors[i].limit);
+            for (uint256 j; j < actors[i].roles.length; ++j) {
+                console.log("Role %s: %s", j, vm.toString(actors[i].roles[j]));
+            }
+        }
     }
 }

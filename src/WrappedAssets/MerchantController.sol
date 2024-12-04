@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.20;
 
+import {console} from "forge-std/console.sol";
+
 import {AccessControlDefaultAdminRules} from
     "openzeppelin-contracts/access/extensions/AccessControlDefaultAdminRules.sol";
 import {EIP712} from "openzeppelin-contracts/utils/cryptography/EIP712.sol";
@@ -117,6 +119,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
 
         uint256 length = operators.length;
         for (uint256 i = 0; i < length; ++i) {
+            console.log("Operator: %s", operators[i].operator);
             Operator memory operator = operators[i];
             if (operator.operator == address(0)) revert ZeroAddress();
 

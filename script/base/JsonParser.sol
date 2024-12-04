@@ -118,7 +118,9 @@ contract JsonParser is Script {
                     continue;
                 }
             }
-            _actors.push(actor);
+            if(actor.account != multisig) {
+                _actors.push(actor);
+            }
         }
 
         actors = _storageToMemory(_actors);

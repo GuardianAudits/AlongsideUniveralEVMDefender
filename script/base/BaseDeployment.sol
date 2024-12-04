@@ -101,14 +101,16 @@ contract BaseDeployment is Script {
             deployedAssets[i] = assets[i].assetAddr;
         }
 
-        uint256 length = operators.length;
+        uint256 length;
         for (uint256 i; i < operators.length; ++i) {
             for (uint256 j; j < operators[i].roles.length; ++j) {
                 length++;
             }
         }
 
-        MerchantController.Operator[] memory operatorsArray = new MerchantController.Operator[](length);
+        console.log("Length: %s", length);
+
+        MerchantController.Operator[] memory operatorsArray = new MerchantController.Operator[](length - 1);
         for (uint256 i; i < operators.length; ++i) {
             for(uint256 j; j < operators[i].roles.length; ++j) {
                 operatorsArray[i] = MerchantController.Operator({
@@ -116,6 +118,7 @@ contract BaseDeployment is Script {
                     operator: operators[i].account,
                     limit: operators[i].limit
                 });
+                console.log("Operator: %s", operatorsArray[i].operator);
             }
         }
 
