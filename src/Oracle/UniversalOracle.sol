@@ -36,7 +36,7 @@ contract UniversalOracle is Ownable2Step {
         sequencerUptimeFeed = AggregatorV2V3Interface(_sequencerUptimeFeed);
 
         if (assets.length != 0) {
-            setFeeds(assets, _feeds);
+            _setFeeds(assets, _feeds);
         }
     }
 
@@ -60,25 +60,33 @@ contract UniversalOracle is Ownable2Step {
         revert FeedNotSet();
     }
 
-    function setFeeds(address[] memory assets, Feed[] memory _feeds) public onlyOwner {
+    function setFeeds(address[] memory assets, Feed[] memory _feeds) external onlyOwner {
+        _setFeeds(assets, _feeds);
+    }
+
+    function setFeed(address asset, FeedType feedType, bytes31 feedData) external onlyOwner {
+        _setFeed(asset, feedType, feedData);
+    }
+
+    function getFeed(address asset) external view returns (uint8 feedType, bytes31 oracleData){
+        Feed memory feed = feeds[asset];
+        return (uint8(feed.feedType), feed.oracleData);
+    }
+
+    function _setFeeds(address[] memory assets, Feed[] memory _feeds) internal {
         uint256 length = assets.length;
         if (length != _feeds.length) revert ArrayLengthMismatch();
 
         for (uint256 i; i < length; i++) {
-            setFeed(assets[i], _feeds[i].feedType, _feeds[i].oracleData);
+            _setFeed(assets[i], _feeds[i].feedType, _feeds[i].oracleData);
         }
     }
 
-    function setFeed(address asset, FeedType feedType, bytes31 feedData) public onlyOwner {
+    function _setFeed(address asset, FeedType feedType, bytes31 feedData) internal {
         if (asset == address(0)) revert ZeroAddress();
         if (feedData == bytes31(0)) revert InvalidFeedData();
 
         feeds[asset] = Feed(feedType, feedData);
-    }
-
-    function getFeed(address asset) external view returns (uint8 feedType, bytes31 oracleData) {
-        Feed memory feed = feeds[asset];
-        return (uint8(feed.feedType), feed.oracleData);
     }
 
     function _checkSequencer() internal view {

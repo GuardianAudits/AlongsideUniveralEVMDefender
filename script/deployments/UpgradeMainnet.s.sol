@@ -74,8 +74,4 @@ contract UpgradeMainnetScript is Script, BaseDeployment, JsonParser, Assertions 
         console.log("Factory: %s", address(factory));
         console.log("New Implementation: %s", address(implementation));
     }
-
-    function _manualAssertions() internal {
-        // TODO: Add manual assertions
-    }
 }
