@@ -8,6 +8,7 @@ enum Environment {
 }
 
 enum UniversalChain {
+    Ethereum,
     Arbitrum,
     Base,
     Avalanche,
@@ -19,6 +20,7 @@ struct UniversalContracts {
     address beacon;
     address reactor;
     address quoter;
+    address merchantController;
 }
 
 struct ExternalContracts {
@@ -56,12 +58,43 @@ library TypesLibrary {
         revert("Invalid environment");
     }
 
-    function toString(UniversalChain self) internal pure returns (bytes memory) {
+    function toString(UniversalChain self) internal pure returns (string memory) {
+        if (self == UniversalChain.Ethereum) return "ethereum";
         if (self == UniversalChain.Arbitrum) return "arbitrum";
         if (self == UniversalChain.Base) return "base";
         if (self == UniversalChain.Avalanche) return "avalanche";
         if (self == UniversalChain.Polygon) return "polygon";
 
         revert("Invalid chain");
+    }
+
+    function chainId(UniversalChain self) internal pure returns (uint256) {
+        if (self == UniversalChain.Ethereum) return 1;
+        if (self == UniversalChain.Arbitrum) return 42161;
+        if (self == UniversalChain.Base) return 8453;
+
+        revert("Invalid chain");
+    }
+
+    function remainingChains(UniversalChain self, UniversalChain[] memory chains) internal pure returns (UniversalChain[] memory supportedChains) {
+        supportedChains = new UniversalChain[](chains.length - 1);
+        uint256 index;
+        for (uint256 i; i < chains.length; ++i) {
+            if (chains[i] != self) {
+                supportedChains[index] = chains[i];
+                ++index;
+            }
+        }
+    }
+
+    function remainingChainsIds(UniversalChain self, UniversalChain[] memory chains) internal pure returns (uint256[] memory supportedChains) {
+        supportedChains = new uint256[](chains.length - 1);
+        uint256 index;
+        for (uint256 i; i < chains.length; ++i) {
+            if (chains[i] != self) {
+                supportedChains[index] = chainId(chains[i]);
+                ++index;
+            }
+        }
     }
 }

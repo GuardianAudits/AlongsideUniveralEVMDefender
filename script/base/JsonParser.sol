@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.0;
 
-import {Script, stdJson} from "forge-std/Script.sol";
+import {Script, stdJson, console} from "forge-std/Script.sol";
 
 import {Actor, Asset, UniversalChain, Environment, ExternalContracts, FeedType, UniversalContracts, TypesLibrary} from "./Types.sol";
 
@@ -10,46 +10,55 @@ contract JsonParser is Script {
     using TypesLibrary for UniversalChain;
     using TypesLibrary for Environment;
 
-    string filePath;
+    string constant FILE_PATH = "script/UniversalV2.json";
 
     Asset[] private _assets;
     Actor[] private _actors;
 
-    constructor(string memory _filePath) {
-        filePath = _filePath;
-    }
 
     function _baseKey(Environment environment) internal pure returns (string memory) {
         return string(abi.encodePacked(".", environment.toString()));
     }
 
     function _readUniversalContracts(Environment environment) internal view returns (UniversalContracts memory contracts) {
-        string memory json = vm.readFile(filePath);
+        string memory json = vm.readFile(FILE_PATH);
         string memory baseKey = string(abi.encodePacked(_baseKey(environment), ".universal_contracts."));
 
         contracts = UniversalContracts({
             factory: json.readAddress(string(abi.encodePacked(baseKey, "factory"))),
             beacon: json.readAddress(string(abi.encodePacked(baseKey, "beacon"))),
             reactor: json.readAddress(string(abi.encodePacked(baseKey, "reactor"))),
-            quoter: json.readAddress(string(abi.encodePacked(baseKey, "quoter")))
+            quoter: json.readAddress(string(abi.encodePacked(baseKey, "quoter"))),
+            merchantController: json.readAddress(string(abi.encodePacked(baseKey, "merchant_controller")))
         });
     }
 
     function _readExternalContracts(Environment environment, UniversalChain chain) internal view returns (ExternalContracts memory contracts) {
-        string memory json = vm.readFile(filePath);
+        string memory json = vm.readFile(FILE_PATH);
         string memory baseKey = string(abi.encodePacked(_baseKey(environment), ".", chain.toString(), ".external_contracts."));
 
         contracts = ExternalContracts({
             usdc: json.readAddress(string(abi.encodePacked(baseKey, "usdc"))),
             socket: json.readAddress(string(abi.encodePacked(baseKey, "socket"))),
-            sequencerUpTimeFeed: json.readAddress(string(abi.encodePacked(baseKey, "sequencer_uptime_feed")))
+            sequencerUpTimeFeed: _readAddressIfExists(json, string(abi.encodePacked(baseKey, "sequencer_uptime_feed")))
         });
 
         return contracts;
     }
 
+    function _readUsdcs(Environment environment, UniversalChain[] memory chains) internal view returns (address[] memory usdcs) {
+        string memory json = vm.readFile(FILE_PATH);
+        usdcs = new address[](chains.length);
+
+        for (uint256 i; i < chains.length; ++i) {
+            UniversalChain chain = chains[i];
+            string memory key = string(abi.encodePacked(_baseKey(environment), ".", chain.toString(), ".external_contracts.usdc"));
+            usdcs[i] = json.readAddress(key);
+        }
+    }
+
     function _readAssets(Environment environment) internal returns (Asset[] memory assets) {
-        string memory json = vm.readFile(filePath);
+        string memory json = vm.readFile(FILE_PATH);
         string memory baseKey = string(abi.encodePacked(_baseKey(environment), ".assets."));
 
         for (uint256 i; true; ++i) {
@@ -82,7 +91,7 @@ contract JsonParser is Script {
     }
 
     function _loadActors(Environment environment, UniversalChain chain) internal returns (Actor[] memory actors, address multisig) {
-        string memory json = vm.readFile(filePath);
+        string memory json = vm.readFile(FILE_PATH);
 
         for (uint256 i; true; ++i) {
             string memory key =
@@ -127,6 +136,14 @@ contract JsonParser is Script {
 
         for (uint256 i; i < storageActors.length; ++i) {
             actors[i] = _actors[i];
+        }
+    }
+
+    function _readAddressIfExists(string memory json, string memory key) internal view returns (address) {
+        if (vm.keyExistsJson(json, key)) {
+            return json.readAddress(key);
+        } else {
+            return address(0);
         }
     }
 }

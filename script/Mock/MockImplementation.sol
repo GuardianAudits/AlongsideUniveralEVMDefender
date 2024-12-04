@@ -7,7 +7,7 @@ contract MockImplementation is UUPSUpgradeable {
     address public immutable owner;
 
     constructor() {
-        owner = msg.sender;
+        owner = tx.origin;
     }
 
     function _authorizeUpgrade(address) internal view override {

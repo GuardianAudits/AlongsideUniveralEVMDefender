@@ -61,7 +61,7 @@ contract BaseDeployment is Script {
         MerchantL1 merchantImpl = new MerchantL1{salt: DEPLOY_SALT}(externalContracts.usdc, externalContracts.socket, route);
 
         // Upgrade the proxy to the real implementation
-        UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(merchantImpl), abi.encodeWithSelector(merchantImpl.initialize.selector, multisig, executor, chainIds, destinations, externalContracts.usdc));
+        UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(merchantImpl), abi.encodeWithSelector(merchantImpl.initialize.selector, multisig, executor, chainIds, destinations, usdcs));
         vm.stopBroadcast();
 
         return MerchantL1(address(merchantProxy));
@@ -99,13 +99,22 @@ contract BaseDeployment is Script {
             deployedAssets[i] = assets[i].assetAddr;
         }
 
-        MerchantController.Operator[] memory operatorsArray = new MerchantController.Operator[](operators.length);
+        uint256 length = operators.length;
         for (uint256 i; i < operators.length; ++i) {
-            operatorsArray[i] = MerchantController.Operator({
-                roles: operators[i].roles,
-                operator: operators[i].account,
-                limit: operators[i].limit
-            });
+            for (uint256 j; j < operators[i].roles.length; ++j) {
+                length++;
+            }
+        }
+
+        MerchantController.Operator[] memory operatorsArray = new MerchantController.Operator[](length);
+        for (uint256 i; i < operators.length; ++i) {
+            for(uint256 j; j < operators[i].roles.length; ++j) {
+                operatorsArray[i] = MerchantController.Operator({
+                    role: operators[i].roles[j],
+                    operator: operators[i].account,
+                    limit: operators[i].limit
+                });
+            }
         }
 
         vm.startBroadcast();
