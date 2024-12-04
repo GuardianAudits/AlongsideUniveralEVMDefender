@@ -3,8 +3,8 @@ pragma solidity ^0.8.20;
 
 import {Ownable2Step, Ownable} from "openzeppelin-contracts/access/Ownable2Step.sol";
 import {AggregatorV2V3Interface} from "chainlink/shared/interfaces/AggregatorV2V3Interface.sol";
-
-contract UniversalOracle is Ownable2Step {
+import {Initializable} from "openzeppelin-contracts/proxy/utils/Initializable.sol";
+contract UniversalOracle is Ownable2Step, Initializable {
     error ArrayLengthMismatch();
     error GracePeriodNotOver();
     error InvalidFeedData();
@@ -26,11 +26,13 @@ contract UniversalOracle is Ownable2Step {
 
     uint256 internal constant GRACE_PERIOD_TIME = 3600;
 
-    AggregatorV2V3Interface internal immutable sequencerUptimeFeed;
+    AggregatorV2V3Interface internal sequencerUptimeFeed;
 
     mapping(address => Feed) public feeds;
 
-    constructor(address _sequencerUptimeFeed, address multisig, address[] memory assets, Feed[] memory _feeds) Ownable(multisig) {
+    constructor(address multisig) Ownable(multisig) {}
+
+    function initialize(address _sequencerUptimeFeed, address[] memory assets, Feed[] memory _feeds) external initializer {
         if (_sequencerUptimeFeed == address(0)) revert ZeroAddress();
 
         sequencerUptimeFeed = AggregatorV2V3Interface(_sequencerUptimeFeed);

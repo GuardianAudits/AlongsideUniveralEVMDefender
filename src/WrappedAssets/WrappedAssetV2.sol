@@ -69,6 +69,13 @@ contract WrappedAssetV2 is Initializable, ERC20PermitUpgradeable, AccessControlD
         _burn(account, amount);
     }
 
+    /// @notice Get the blacklist status of a user
+    /// @dev This function can only be called by the admin
+    /// @param user The user to get the blacklist status of
+    function getUserBlacklist(address user) external view returns (bool) {
+        return _getWrappedAssetV2Storage().userBlacklist[user];
+    }
+
     /*
         - ONLY ADMIN EXTERNAL FUNCTIONS -
     */

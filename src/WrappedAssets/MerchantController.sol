@@ -8,13 +8,14 @@ import {ECDSA} from "openzeppelin-contracts/utils/cryptography/ECDSA.sol";
 import {MessageHashUtils} from "openzeppelin-contracts/utils/cryptography/MessageHashUtils.sol";
 import {SafeCast} from "openzeppelin-contracts/utils/math/SafeCast.sol";
 import {Math} from "openzeppelin-contracts/utils/math/Math.sol";
+import {Initializable} from "openzeppelin-contracts/proxy/utils/Initializable.sol";
 
 import {NoncesUpgradeable} from "src/libs/NoncesUpgradeable.sol";
 
 import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
 import {UniversalOracle} from "src/Oracle/UniversalOracle.sol";
 
-contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpgradeable {
+contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpgradeable, Initializable {
     using MessageHashUtils for bytes32;
     using ECDSA for bytes32;
     using SafeCast for uint256;
@@ -109,10 +110,12 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         _;
     }
 
-    constructor(address multisig, address _oracle, Operator[] memory operators, address[] memory assets)
+    constructor(address multisig)
         AccessControlDefaultAdminRules(ADMIN_TRANSFER_DELAY, multisig)
         EIP712("Universal Assets Merchant Controller", "1")
-    {
+    {}
+
+    function initialize(address _oracle, Operator[] memory operators, address[] memory assets) external initializer {
         _setOracle(_oracle);
 
         uint256 length = operators.length;

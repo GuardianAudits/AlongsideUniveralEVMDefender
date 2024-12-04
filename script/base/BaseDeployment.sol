@@ -36,7 +36,8 @@ contract BaseDeployment is Script {
         }
 
         vm.startBroadcast();
-        oracle = new UniversalOracle{salt: DEPLOY_SALT}(externalContracts.sequencerUpTimeFeed, multisig, assetsAddresses, feeds);
+        oracle = new UniversalOracle{salt: DEPLOY_SALT}(multisig);
+        oracle.initialize(externalContracts.sequencerUpTimeFeed, assetsAddresses, feeds);
         vm.stopBroadcast();
     }
 
@@ -123,7 +124,8 @@ contract BaseDeployment is Script {
 
         vm.startBroadcast();
         MerchantController merchantController =
-            new MerchantController{salt: DEPLOY_SALT}(multisig, oracle, operatorsArray, deployedAssets);
+            new MerchantController{salt: DEPLOY_SALT}(multisig);
+        merchantController.initialize(oracle, operatorsArray, deployedAssets);
         vm.stopBroadcast();
 
         return merchantController;

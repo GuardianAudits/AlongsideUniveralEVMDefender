@@ -12,6 +12,7 @@ import {GnosisTest, GnosisTransaction} from "test/Helpers/GnosisTest.sol";
 
 import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/UpgradeableBeacon.sol";
 
+import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
 /*
 Deployment Process:
 1. Deploy Oracle
@@ -57,10 +58,11 @@ contract UpgradeMainnetScript is Script, BaseDeployment, JsonParser, Assertions 
         });
 
         bytes memory batchExecutionData = gnosis.getBatchExecutionData(batch);
-        gnosis.executeBatchData(batchExecutionData);
-
         console.log("Multisig execution data:");
         console.logBytes(batchExecutionData);
+
+        vm.prank(multisig);
+        UpgradeableBeacon(universalContracts.beacon).upgradeTo(address(implementation));
 
         // Assertions
         _assertContractsOwnership(universalContracts, multisig);
@@ -68,7 +70,11 @@ contract UpgradeMainnetScript is Script, BaseDeployment, JsonParser, Assertions 
         _assertMerchantControllerOperators(address(merchantController), operators);
         _assertMerchantControllerAssets(address(merchantController), assets);
         _assertImplementationMerchantController(address(implementation), address(merchantController));
+        _assertBlacklist(assets, multisig);
         _printPrices(address(oracle), assets);
+
+        _assertTransfer(assets);
+        _assertMintAndBurn(assets, address(merchantController));
 
         console.log("\n--------All assertions passed!--------\n");
         console.log("Oracle: %s", address(oracle));
@@ -94,6 +100,58 @@ contract UpgradeMainnetScript is Script, BaseDeployment, JsonParser, Assertions 
             for (uint256 j; j < actors[i].roles.length; ++j) {
                 console.log("Role %s: %s", j, vm.toString(actors[i].roles[j]));
             }
+        }
+    }
+
+    function _assertTransfer(Asset[] memory assets) internal {
+        address mockUser1 = makeAddr("Mock User 1");
+        address mockUser2 = makeAddr("Mock User 2");
+
+        for(uint256 i; i < assets.length; ++i) {
+            WrappedAssetV2 asset = WrappedAssetV2(assets[i].assetAddr);
+
+            deal(address(asset), mockUser1, 1000 ether);
+
+            assertEq(asset.balanceOf(mockUser1), 1000 ether);
+
+            vm.prank(mockUser1);
+            IERC20(assets[i].assetAddr).transfer(mockUser2, 1000 ether);
+
+            assertEq(asset.balanceOf(mockUser1), 0 ether);
+            assertEq(asset.balanceOf(mockUser2), 1000 ether);
+        }
+    }
+
+    function _assertMintAndBurn(Asset[] memory assets, address merchantController) internal {
+        address mockUser = makeAddr("Mock User");
+
+        for(uint256 i; i < assets.length; ++i) {
+            WrappedAssetV2 asset = WrappedAssetV2(assets[i].assetAddr);
+
+            vm.prank(merchantController);
+            asset.mint(mockUser, 1000 ether);
+
+            assertEq(asset.balanceOf(mockUser), 1000 ether, "Balance after minting");
+
+            vm.prank(merchantController);
+            asset.burn(mockUser, 1000 ether);
+
+            assertEq(asset.balanceOf(mockUser), 0, "Balance after burning");
+        }
+    }
+
+    function _assertBlacklist(Asset[] memory assets, address multisig) internal {
+        address mockUser = makeAddr("Mock Blacklisted User");
+
+        for(uint256 i; i < assets.length; ++i) {
+            WrappedAssetV2 asset = WrappedAssetV2(assets[i].assetAddr);
+
+            vm.startPrank(multisig);
+            asset.grantRole(asset.RESPONDER_ROLE(), multisig);
+            asset.setUserBlacklist(mockUser, true);
+            vm.stopPrank();
+
+            assertTrue(asset.getUserBlacklist(mockUser), "User should be blacklisted");
         }
     }
 }
