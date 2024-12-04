@@ -100,13 +100,13 @@
         "address": "0x5ed25E305E08F58AFD7995EaC72563E6BE65A617",
         "oracle": {
           "arbitrum": "chainlink",
-          "avalanche": "chainlink",
+          "avalanche": "manual",
           "base": "manual",
           "polygon": "manual"
         },
         "feed": {
           "arbitrum": "0xBF5C3fB2633e924598A46B9D07a174a9DBcF57C0",
-          "avalanche": "0x7FDE7f51dc2580dd051e17A333E28CDC8176da0A",
+          "avalanche": 7440000000000000000,
           "base": 7440000000000000000,
           "polygon": 7440000000000000000
         }
@@ -134,15 +134,15 @@
         "address": "0xa3A34A0D9A08CCDDB6Ed422Ac0A28a06731335aA",
         "oracle": {
           "arbitrum": "chainlink",
-          "avalanche": "chainlink",
+          "avalanche": "manual",
           "base": "manual",
-          "polygon": "chainlink"
+          "polygon": "manual"
         },
         "feed": {
           "arbitrum": "0xD9f615A9b820225edbA2d821c4A696a0924051c6",
-          "avalanche": "0x69C2703b8F1A85a2EF6aBDd085699a9F909BE053",
+          "avalanche": 1170000000000000000,
           "base": 1170000000000000000,
-          "polygon": "0x882554df528115a743c4537828DA8D5B58e52544"
+          "polygon": 1170000000000000000
         }
       },
       {
@@ -153,13 +153,13 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "chainlink"
+          "polygon": "manual"
         },
         "feed": {
           "arbitrum": 555640000000000000000,
           "avalanche": 555640000000000000000,
           "base": 555640000000000000000,
-          "polygon": "0x327d9822e9932996f55b39F557AEC838313da8b7"
+          "polygon": 555640000000000000000
         }
       },
       {
@@ -170,13 +170,13 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "chainlink"
+          "polygon": "manual"
         },
         "feed": {
           "arbitrum": 470000000000000000,
           "avalanche": 470000000000000000,
           "base": 470000000000000000,
-          "polygon": "0x03Bc6D9EFed65708D35fDaEfb25E87631a0a3437"
+          "polygon": 470000000000000000
         }
       },
       {
@@ -185,13 +185,13 @@
         "address": "0x1cff25B095cf6595afAbe35Dd7e5348666e57C11",
         "oracle": {
           "arbitrum": "chainlink",
-          "avalanche": "chainlink",
+          "avalanche": "manual",
           "base": "chainlink",
           "polygon": "manual"
         },
         "feed": {
           "arbitrum": "0x639Fe6ab55C921f74e7fac1ee960C0B6293ba612",
-          "avalanche": "0x976B3D034E162d8bD72D6b9C989d545b839003b0",
+          "avalanche": 3800000000000000000000,
           "base": "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70",
           "polygon": 3800000000000000000000
         }
@@ -409,7 +409,7 @@
     },
     "arbitrum": {
       "external_contracts": {
-        "usdc": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "usdc": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
         "socket": "0x3a23F943181408EAC424116Af7b7790c94Cb97a5",
         "sequencer_uptime_feed": "0xFdB631F5EE196F0ed6FAa767959853A9F217697D"
       },
