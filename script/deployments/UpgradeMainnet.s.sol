@@ -25,7 +25,7 @@ contract UpgradeMainnetScript is Script, BaseDeployment, JsonParser, Assertions 
     UniversalChain constant CHAIN = UniversalChain.Base;
 
     function run() public {
-        Asset[] memory assets = _readAssets(ENVIRONMENT);
+        Asset[] memory assets = _readAssets(ENVIRONMENT, CHAIN);
         (Actor[] memory operators, address multisig) = _readActors(ENVIRONMENT, CHAIN);
         ExternalContracts memory externalContracts = _readExternalContracts(ENVIRONMENT, CHAIN);
         UniversalContracts memory universalContracts = _readUniversalContracts(ENVIRONMENT);

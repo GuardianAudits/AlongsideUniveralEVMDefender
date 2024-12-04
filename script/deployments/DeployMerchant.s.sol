@@ -14,11 +14,11 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser {
 
     Environment constant ENVIRONMENT = Environment.Production;
 
-    uint32 constant ROUTE_ETHEREUM = 411;
-    uint32 constant ROUTE_BASE = 429;
+    uint32 constant ROUTE_ETHEREUM = 429;
+    uint32 constant ROUTE_BASE = 411;
 
-    address constant MULTISIG = 0x0000000000000000000000000000000000000000;
-    address constant EXECUTOR = 0x0000000000000000000000000000000000000000;
+    address constant MULTISIG = 0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863;
+    address constant EXECUTOR = 0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863;
 
     function run() public {
         vm.pauseGasMetering();
@@ -33,15 +33,15 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser {
     function _deployMerchants(UniversalChain[] memory chains) internal {
         UniversalContracts memory universalContracts = _readUniversalContracts(ENVIRONMENT);
 
-        for (uint256 i; i < chains.length; ++i) {
-            UniversalChain currentChain = chains[i];
+        // for (uint256 i; i < chains.length; ++i) {
+            UniversalChain currentChain = chains[1];
             UniversalChain[] memory supportedChains = currentChain.remainingChains(chains);
             uint256[] memory supportedChainsIds = currentChain.remainingChainsIds(chains);
             address[] memory usdcs = _readUsdcs(ENVIRONMENT, supportedChains);
             address[] memory destinations = _predictDestinations(supportedChains.length);
 
             _deployMerchant(currentChain, universalContracts, supportedChainsIds, destinations, usdcs);
-        }
+        // }
     }
 
     function _deployMerchant(UniversalChain currentChain, UniversalContracts memory universalContracts, uint256[] memory supportedChains, address[] memory destinations, address[] memory usdcs) internal {
@@ -49,16 +49,37 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser {
         vm.createSelectFork(vm.rpcUrl(currentChain.toString()));
         
         address mockImplementation = address(_deployMockImplementation());
-        console.log("Mock implementation: %s", mockImplementation);
 
         ExternalContracts memory externalContracts = _readExternalContracts(ENVIRONMENT, currentChain);
 
         if (currentChain == UniversalChain.Ethereum) {
             MerchantL1 merchant = _deployMerchantL1(ROUTE_ETHEREUM, mockImplementation, MULTISIG, EXECUTOR, externalContracts, supportedChains, destinations, usdcs);
             console.log("Merchant: %s", address(merchant));
+            console.log("Route: %s", ROUTE_ETHEREUM);
+            console.log("Admin: %s", MULTISIG);
+            console.log("Executor: %s", EXECUTOR);
+            console.log("Socket: %s", externalContracts.socket);
+            console.log("USDC: %s", externalContracts.usdc);
+            console.log("%s supported chains:", supportedChains.length);
+            for (uint256 i; i < supportedChains.length; ++i) {
+                console.log("%s - Chain ID: %s", i + 1, supportedChains[i]);
+                console.log("%s - Destination: %s", i + 1, destinations[i]);
+                console.log("%s - USDC: %s", i + 1, usdcs[i]);
+            }
         } else if (currentChain == UniversalChain.Base) {
             MerchantL2 merchant = _deployMerchantL2(ROUTE_BASE, mockImplementation, universalContracts.merchantController, universalContracts.reactor, MULTISIG, EXECUTOR, externalContracts, supportedChains, destinations, usdcs);
             console.log("Merchant: %s", address(merchant));
+            console.log("Route: %s", ROUTE_BASE);
+            console.log("Admin: %s", MULTISIG);
+            console.log("Executor: %s", EXECUTOR);
+            console.log("Socket: %s", externalContracts.socket);
+            console.log("USDC: %s", externalContracts.usdc);
+            console.log("%s supported chains:", supportedChains.length);
+            for (uint256 i; i < supportedChains.length; ++i) {
+                console.log("%s - Chain ID: %s", i + 1, supportedChains[i]);
+                console.log("%s - Destination: %s", i + 1, destinations[i]);
+                console.log("%s - USDC: %s", i + 1, usdcs[i]);
+            }
         } else {
             revert("Unsupported chain");
         }
@@ -68,9 +89,10 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser {
         address predictedImplementation = vm.computeCreate2Address(DEPLOY_SALT, keccak256(abi.encodePacked(type(MockImplementation).creationCode)));
         address predictedMerchant = vm.computeCreate2Address(DEPLOY_SALT, keccak256(abi.encodePacked(type(ERC1967Proxy).creationCode, abi.encodeWithSignature("constructor(address,bytes)", predictedImplementation, bytes("")))));
 
+        // console.log("Predicted merchant: %s", predictedMerchant);
         destinations = new address[](length);
         for (uint256 i; i < length; ++i) {
-            destinations[i] = predictedMerchant;
+            destinations[i] = address(0x77C846c62DC7A04cc108A5D6285Ad4D1259cDF11);
         }
     }
 }

@@ -13,155 +13,392 @@
         "name": "Bitcoin (Universal)",
         "symbol": "uBTC",
         "address": "0xF1143f3A8D76f1Ca740d29D5671d365F66C44eD1",
-        "oracle": "chainlink",
-        "feed": "0x64c911996D3c6aC71f9b455B1E8E7266BcbD848F"
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "manual",
+          "base": "chainlink",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0x6ce185860a4963106506C203335A2910413708e9",
+          "avalanche": 95000000000000000000000,
+          "base": "0x64c911996D3c6aC71f9b455B1E8E7266BcbD848F",
+          "polygon": 95000000000000000000000
+        }
       },
       {
         "name": "Solana (Universal)",
         "symbol": "uSOL",
         "address": "0x9B8Df6E244526ab5F6e6400d331DB28C8fdDdb55",
-        "oracle": "chainlink",
-        "feed": "0x975043adBb80fc32276CbF9Bbcfd4A601a12462D"
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "manual",
+          "base": "chainlink",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0x24ceA4b8ce57cdA5058b924B9B9987992450590c",
+          "avalanche": 227430000000000000000,
+          "base": "0x975043adBb80fc32276CbF9Bbcfd4A601a12462D",
+          "polygon": 227430000000000000000
+        }
       },
       {
         "name": "XRP (Universal)",
         "symbol": "uXRP",
         "address": "0x2615a94df961278DcbC41Fb0a54fEc5f10a693aE",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0xB4AD57B52aB9141de9926a3e0C8dc6264c2ef205",
+          "avalanche": 2400000000000000000,
+          "base": 2400000000000000000,
+          "polygon": 2400000000000000000
+        }
       },
       {
         "name": "Dogecoin (Universal)",
         "symbol": "uDOGE",
         "address": "0x12E96C2BFEA6E835CF8Dd38a5834fa61Cf723736",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "manual",
+          "base": "chainlink",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0x9A7FB1b3950837a8D9b40517626E11D4127C098C",
+          "avalanche": 400000000000000000,
+          "base": "0x8422f3d3CAFf15Ca682939310d6A5e619AE08e57",
+          "polygon": 400000000000000000
+        }
       },
       {
         "name": "Polkadot (Universal)",
         "symbol": "uDOT",
         "address": "0x0F813f4785b2360009F9aC9BF6121a85f109efc6",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0xa6bC5bAF2000424e90434bA7104ee399dEe80DEc",
+          "avalanche": 10000000000000000000,
+          "base": 10000000000000000000,
+          "polygon": 10000000000000000000
+        }
       },
       {
         "name": "NEAR (Universal)",
         "symbol": "uNEAR",
         "address": "0x5ed25E305E08F58AFD7995EaC72563E6BE65A617",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "chainlink",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0xBF5C3fB2633e924598A46B9D07a174a9DBcF57C0",
+          "avalanche": "0x7FDE7f51dc2580dd051e17A333E28CDC8176da0A",
+          "base": 7440000000000000000,
+          "polygon": 7440000000000000000
+        }
       },
       {
         "name": "Litecoin (Universal)",
         "symbol": "uLTC",
         "address": "0x3EB097375fc2FC361e4a472f5E7067238c547c52",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0x5698690a7B7B84F6aa985ef7690A8A7288FBc9c8",
+          "avalanche": 125460000000000000000,
+          "base": 125460000000000000000,
+          "polygon": 125460000000000000000
+        }
       },
       {
         "name": "Cardano (Universal)",
         "symbol": "uADA",
         "address": "0xa3A34A0D9A08CCDDB6Ed422Ac0A28a06731335aA",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "chainlink",
+          "base": "manual",
+          "polygon": "chainlink"
+        },
+        "feed": {
+          "arbitrum": "0xD9f615A9b820225edbA2d821c4A696a0924051c6",
+          "avalanche": "0x69C2703b8F1A85a2EF6aBDd085699a9F909BE053",
+          "base": 1170000000000000000,
+          "polygon": "0x882554df528115a743c4537828DA8D5B58e52544"
+        }
       },
       {
         "name": "Bitcoin Cash (Universal)",
         "symbol": "uBCH",
         "address": "0x7bE0Cc2cADCD4A8f9901B4a66244DcDd9Bd02e0F",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "chainlink"
+        },
+        "feed": {
+          "arbitrum": 555640000000000000000,
+          "avalanche": 555640000000000000000,
+          "base": 555640000000000000000,
+          "polygon": "0x327d9822e9932996f55b39F557AEC838313da8b7"
+        }
       },
       {
         "name": "Algorand (Universal)",
         "symbol": "uALGO",
         "address": "0x3a51f2a377EA8B55FAf3c671138A00503B031Af3",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "chainlink"
+        },
+        "feed": {
+          "arbitrum": 470000000000000000,
+          "avalanche": 470000000000000000,
+          "base": 470000000000000000,
+          "polygon": "0x03Bc6D9EFed65708D35fDaEfb25E87631a0a3437"
+        }
       },
       {
         "name": "Ethereum (Universal)",
         "symbol": "uETH",
         "address": "0x1cff25B095cf6595afAbe35Dd7e5348666e57C11",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "chainlink",
+          "base": "chainlink",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0x639Fe6ab55C921f74e7fac1ee960C0B6293ba612",
+          "avalanche": "0x976B3D034E162d8bD72D6b9C989d545b839003b0",
+          "base": "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70",
+          "polygon": 3800000000000000000000
+        }
       },
       {
         "name": "Avalanche (Universal)",
         "symbol": "uAVAX",
         "address": "0xd6a34b430C05ac78c24985f8abEE2616BC1788Cb",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "manual",
+          "base": "chainlink",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0x8bf61728eeDCE2F32c456454d87B5d6eD6150208",
+          "avalanche": 54450000000000000000,
+          "base": "0xE70f2D34Fd04046aaEC26a198A35dD8F2dF5cd92",
+          "polygon": 54450000000000000000
+        }
       },
       {
         "name": "Shiba Inu (Universal)",
         "symbol": "uSHIB",
         "address": "0x239b9C1F24F3423062B0d364796e07Ee905E9FcE",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "manual",
+          "base": "chainlink",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0x0E278D14B4bf6429dDB0a1B353e2Ae8A4e128C93",
+          "avalanche": 30030000000000,
+          "base": "0xC8D5D660bb585b68fa0263EeD7B4224a5FC99669",
+          "polygon": 30030000000000
+        }
       },
       {
         "name": "Chainlink (Universal)",
         "symbol": "uLINK",
         "address": "0xd403D1624DAEF243FbcBd4A80d8A6F36afFe32b2",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "manual",
+          "base": "chainlink",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0x86E53CF1B870786351Da77A57575e79CB55812CB",
+          "avalanche": 25190000000000000000,
+          "base": "0x17CAb8FE31E32f08326e5E27412894e49B0f9D65",
+          "polygon": 25190000000000000000
+        }
       },
       {
         "name": "Matic (Universal)",
         "symbol": "uMATIC",
         "address": "0xE868C3d83EC287c01Bcb533A33d197d9BFa79DAD",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "manual",
+          "base": "chainlink",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0x52099D4523531f678Dfc568a7B1e5038aadcE1d6",
+          "avalanche": 727400000000000000,
+          "base": "0x12129aAC52D6B0f0125677D4E1435633E61fD25f",
+          "polygon": 727400000000000000
+        }
       },
       {
         "name": "Uniswap (Universal)",
         "symbol": "uUNI",
         "address": "0xfb3CB973B2a9e2E09746393C59e7FB0d5189d290",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0x9C917083fDb403ab5ADbEC26Ee294f6EcAda2720",
+          "avalanche": 16050000000000000000,
+          "base": 16050000000000000000,
+          "polygon": 16050000000000000000
+        }
       },
       {
         "name": "Aptos (Universal)",
         "symbol": "uAPT",
         "address": "0x9c0e042d65a2e1fF31aC83f404E5Cb79F452c337",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "chainlink",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": 14280000000000000000,
+          "avalanche": 14280000000000000000,
+          "base": "0x88a98431C25329AA422B21D147c1518b34dD36F4",
+          "polygon": 14280000000000000000
+        }
       },
       {
         "name": "Stacks (Universal)",
         "symbol": "uSTX",
         "address": "0x4b92eA5A2602Fba275150db4201A6047056F6913",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0x3a9659C071dD3C37a8b1A2363409A8D41B2Feae3",
+          "avalanche": 2580000000000000000,
+          "base": 2580000000000000000,
+          "polygon": 2580000000000000000
+        }
       },
       {
         "name": "Maker (Universal)",
         "symbol": "uMKR",
         "address": "0x30F16E3273AB6e4584B79B76fD944E577e49a5c8",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0xdE9f0894670c4EFcacF370426F10C3AD2Cdf147e",
+          "avalanche": 2270000000000000000000,
+          "base": 2270000000000000000000,
+          "polygon": 2270000000000000000000
+        }
       },
       {
         "name": "Render (Universal)",
         "symbol": "uRNDR",
         "address": "0xa260BA5fd9FF3FaE55Ac4930165A9C33519dE694",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": 8760000000000000000,
+          "avalanche": 8760000000000000000,
+          "base": 8760000000000000000,
+          "polygon": 8760000000000000000
+        }
       },
       {
         "name": "Sui (Universal)",
         "symbol": "uSUI",
         "address": "0xb0505e5a99abd03d94a1169e638B78EDfEd26ea4",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": 3630000000000000000,
+          "avalanche": 3630000000000000000,
+          "base": 3630000000000000000,
+          "polygon": 3630000000000000000
+        }
       },
       {
         "name": "Sei (Universal)",
         "symbol": "uSEI",
         "address": "0x0000000000000000000000000000000000000000",
-        "oracle": "manual",
-        "feed": 100
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": 690000000000000000,
+          "avalanche": 690000000000000000,
+          "base": 690000000000000000,
+          "polygon": 690000000000000000
+        }
+      },
+      {
+        "name": "PEPE (Universal)",
+        "symbol": "uPEPE",
+        "address": "0xE5c436B0a34DF18F1dae98af344Ca5122E7d57c4",
+        "oracle": {
+          "arbitrum": "chainlink",
+          "avalanche": "manual",
+          "base": "chainlink",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": "0x02DEd5a7EDDA750E3Eb240b54437a54d57b74dBE",
+          "avalanche": 21390000000000,
+          "base": "0xB48ac6409C0c3718b956089b0fFE295A10ACDdad",
+          "polygon": 21390000000000
+        }
       }
     ],
     "ethereum": {
@@ -174,40 +411,30 @@
       "external_contracts": {
         "usdc": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
         "socket": "0x3a23F943181408EAC424116Af7b7790c94Cb97a5",
-        "sequencer_uptime_feed": "0x0000000000000000000000000000000000000001"
+        "sequencer_uptime_feed": "0xFdB631F5EE196F0ed6FAa767959853A9F217697D"
       },
       "actors": [
         {
-          "name": "minter",
+          "name": "Myriad",
           "account": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
-          "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6"],
-          "limit": 1000000000000000000000000
+          "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
+          "limit": 200000000000000000000000
         },
         {
-          "name": "burner",
-          "role": "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848",
-          "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201"
-        },
-        {
-          "name": "minter",
-          "role": "0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6",
+          "name": "QuantumArb",
+          "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
           "address": "0xd57F10d96a1b153768f6f6282c5578d09416D7ac",
-          "limit": 1000000000000000000000000
-        },
-        {
-          "name": "burner",
-          "role": "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848",
-          "address": "0xd57F10d96a1b153768f6f6282c5578d09416D7ac"
+          "limit": 200000000000000000000000
         },
         {
           "name": "witness",
-          "role": "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7",
+          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
           "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
-          "limit": 1000000000000000000000000
+          "limit": 200000000000000000000000
         },
         {
           "name": "multisig",
-          "role": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
           "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
         }
       ]
@@ -216,40 +443,30 @@
       "external_contracts": {
         "usdc": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
         "socket": "0x3a23F943181408EAC424116Af7b7790c94Cb97a5",
-        "sequencer_uptime_feed": "0x0000000000000000000000000000000000000001"
+        "sequencer_uptime_feed": "0xBCF85224fc0756B9Fa45aA7892530B47e10b6433"
       },
       "actors": [
         {
-          "name": "minter",
-          "role": "0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6",
-          "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
+          "name": "Myriad",
+          "account": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
+          "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
           "limit": 1000000000000000000000000
         },
         {
-          "name": "burner",
-          "role": "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848",
-          "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201"
-        },
-        {
-          "name": "minter",
-          "role": "0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6",
+          "name": "QuantumArb",
+          "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
           "address": "0xd57F10d96a1b153768f6f6282c5578d09416D7ac",
           "limit": 1000000000000000000000000
         },
         {
-          "name": "burner",
-          "role": "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848",
-          "address": "0xd57F10d96a1b153768f6f6282c5578d09416D7ac"
-        },
-        {
           "name": "witness",
-          "role": "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7",
+          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
           "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
           "limit": 1000000000000000000000000
         },
         {
           "name": "multisig",
-          "role": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
           "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
         }
       ]
@@ -262,36 +479,26 @@
       },
       "actors": [
         {
-          "name": "minter",
-          "role": "0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6",
-          "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
-          "limit": 1000000000000000000000000
+          "name": "Myriad",
+          "account": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
+          "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
+          "limit": 200000000000000000000000
         },
         {
-          "name": "burner",
-          "role": "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848",
-          "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201"
-        },
-        {
-          "name": "minter",
-          "role": "0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6",
+          "name": "QuantumArb",
+          "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
           "address": "0xd57F10d96a1b153768f6f6282c5578d09416D7ac",
-          "limit": 1000000000000000000000000
-        },
-        {
-          "name": "burner",
-          "role": "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848",
-          "address": "0xd57F10d96a1b153768f6f6282c5578d09416D7ac"
+          "limit": 200000000000000000000000
         },
         {
           "name": "witness",
-          "role": "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7",
+          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
           "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
-          "limit": 1000000000000000000000000
+          "limit": 200000000000000000000000
         },
         {
           "name": "multisig",
-          "role": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
           "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
         }
       ]

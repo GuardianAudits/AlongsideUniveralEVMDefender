@@ -58,7 +58,7 @@ contract JsonParser is Script {
         }
     }
 
-    function _readAssets(Environment environment) internal returns (Asset[] memory assets) {
+    function _readAssets(Environment environment, UniversalChain chain) internal returns (Asset[] memory assets) {
         string memory json = vm.readFile(FILE_PATH);
         string memory baseKey = string(abi.encodePacked(_baseKey(environment), ".assets."));
 
@@ -66,18 +66,18 @@ contract JsonParser is Script {
             string memory key = string(abi.encodePacked(baseKey, "[", vm.toString(i), "]"));
             if (!vm.keyExistsJson(json, key)) break;
 
-            _assets.push(_readAsset(json, key));
+            _assets.push(_readAsset(chain, json, key));
         }
 
         assets = _storageToMemory(_assets);
     }
 
-    function _readAsset(string memory json, string memory key) internal pure returns (Asset memory asset) {
+    function _readAsset(UniversalChain chain, string memory json, string memory key) internal pure returns (Asset memory asset) {
         asset.name = json.readString(string(abi.encodePacked(key, ".name")));
         asset.symbol = json.readString(string(abi.encodePacked(key, ".symbol")));
         asset.assetAddr = json.readAddress(string(abi.encodePacked(key, ".address")));
 
-        string memory oracleKey = string(abi.encodePacked(key, ".oracle"));
+        string memory oracleKey = string(abi.encodePacked(key, ".oracle.", chain.toString()));
         if (keccak256(abi.encodePacked(json.readString(oracleKey))) == keccak256(abi.encodePacked("manual"))) {
             asset.feedType = FeedType.Manual;
             asset.feed = bytes31(uint248(uint256(json.readUint(string(abi.encodePacked(key, ".feed"))))));
@@ -85,7 +85,7 @@ contract JsonParser is Script {
             keccak256(abi.encodePacked(json.readString(oracleKey))) == keccak256(abi.encodePacked("chainlink"))
         ) {
             asset.feedType = FeedType.Chainlink;
-            asset.feed = bytes31(bytes20(json.readAddress(string(abi.encodePacked(key, ".feed")))));
+            asset.feed = bytes31(bytes20(json.readAddress(string(abi.encodePacked(key, ".feed.", chain.toString())))));
         } else {
             revert("Invalid oracle type");
         }

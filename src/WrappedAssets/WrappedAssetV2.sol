@@ -82,7 +82,7 @@ contract WrappedAssetV2 is Initializable, ERC20PermitUpgradeable, AccessControlD
 
         _getWrappedAssetV2Storage().userBlacklist[user] = blacklist;
     }
-
+    
     /*
         - INTERNAL FUNCTIONS -
     */
