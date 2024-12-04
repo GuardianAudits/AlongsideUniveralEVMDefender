@@ -3,14 +3,8 @@ pragma solidity ^0.8.20;
 
 import {Ownable2Step, Ownable} from "openzeppelin-contracts/access/Ownable2Step.sol";
 import {AggregatorV2V3Interface} from "chainlink/shared/interfaces/AggregatorV2V3Interface.sol";
-
-enum FeedType {
-    Unset,
-    Manual,
-    Chainlink
-}
-
-contract UniversalOracle is Ownable2Step {
+import {Initializable} from "openzeppelin-contracts/proxy/utils/Initializable.sol";
+contract UniversalOracle is Ownable2Step, Initializable {
     error ArrayLengthMismatch();
     error GracePeriodNotOver();
     error InvalidFeedData();
@@ -19,6 +13,12 @@ contract UniversalOracle is Ownable2Step {
     error SequencerDown();
     error ZeroAddress();
 
+    enum FeedType {
+        Unset,
+        Manual,
+        Chainlink
+}
+
     struct Feed {
         FeedType feedType;
         bytes31 oracleData;
@@ -26,17 +26,19 @@ contract UniversalOracle is Ownable2Step {
 
     uint256 internal constant GRACE_PERIOD_TIME = 3600;
 
-    AggregatorV2V3Interface internal immutable sequencerUptimeFeed;
+    AggregatorV2V3Interface internal sequencerUptimeFeed;
 
     mapping(address => Feed) public feeds;
 
-    constructor(address _sequencerUptimeFeed, address multisig, address[] memory assets, Feed[] memory _feeds) Ownable(multisig) {
+    constructor(address multisig) Ownable(multisig) {}
+
+    function initialize(address _sequencerUptimeFeed, address[] memory assets, Feed[] memory _feeds) external initializer {
         if (_sequencerUptimeFeed == address(0)) revert ZeroAddress();
 
         sequencerUptimeFeed = AggregatorV2V3Interface(_sequencerUptimeFeed);
 
         if (assets.length != 0) {
-            setFeeds(assets, _feeds);
+            _setFeeds(assets, _feeds);
         }
     }
 
@@ -60,25 +62,33 @@ contract UniversalOracle is Ownable2Step {
         revert FeedNotSet();
     }
 
-    function setFeeds(address[] memory assets, Feed[] memory _feeds) public onlyOwner {
+    function setFeeds(address[] memory assets, Feed[] memory _feeds) external onlyOwner {
+        _setFeeds(assets, _feeds);
+    }
+
+    function setFeed(address asset, FeedType feedType, bytes31 feedData) external onlyOwner {
+        _setFeed(asset, feedType, feedData);
+    }
+
+    function getFeed(address asset) external view returns (uint8 feedType, bytes31 oracleData){
+        Feed memory feed = feeds[asset];
+        return (uint8(feed.feedType), feed.oracleData);
+    }
+
+    function _setFeeds(address[] memory assets, Feed[] memory _feeds) internal {
         uint256 length = assets.length;
         if (length != _feeds.length) revert ArrayLengthMismatch();
 
         for (uint256 i; i < length; i++) {
-            setFeed(assets[i], _feeds[i].feedType, _feeds[i].oracleData);
+            _setFeed(assets[i], _feeds[i].feedType, _feeds[i].oracleData);
         }
     }
 
-    function setFeed(address asset, FeedType feedType, bytes31 feedData) public onlyOwner {
+    function _setFeed(address asset, FeedType feedType, bytes31 feedData) internal {
         if (asset == address(0)) revert ZeroAddress();
         if (feedData == bytes31(0)) revert InvalidFeedData();
 
         feeds[asset] = Feed(feedType, feedData);
-    }
-
-    function getFeed(address asset) external view returns (uint8 feedType, bytes31 oracleData) {
-        Feed memory feed = feeds[asset];
-        return (uint8(feed.feedType), feed.oracleData);
     }
 
     function _checkSequencer() internal view {

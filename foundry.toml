@@ -7,6 +7,7 @@ solc-version = "0.8.25"
 fs_permissions = [{ access = "read", path = "./script/"},{ access = "read", path = "./lib/UniswapX/lib/permit2/out/Permit2.sol/Permit2.json"}]
 
 [rpc_endpoints]
+ethereum = "${RPC_ETHEREUM}"
 arbitrum = "${RPC_ARBITRUM}"
 base = "${RPC_BASE}"
 avalanche = "${RPC_AVALANCHE}"
