@@ -64,6 +64,7 @@ contract UpgradeMainnetScript is Script, BaseDeployment, JsonParser, Assertions 
         _assertContractsOwnership(universalContracts, multisig);
         _assertOracleFeeds(address(oracle), assets);
         _assertMerchantControllerOperators(address(merchantController), operators);
+        _assertMerchantControllerAssets(address(merchantController), assets);
         _assertImplementationMerchantController(address(implementation), address(merchantController));
         _printPrices(address(oracle), assets);
 

@@ -416,8 +416,8 @@
       "actors": [
         {
           "name": "Myriad",
-          "account": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
           "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
+          "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
           "limit": 200000000000000000000000
         },
         {
@@ -448,8 +448,8 @@
       "actors": [
         {
           "name": "Myriad",
-          "account": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
           "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
+          "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
           "limit": 1000000000000000000000000
         },
         {
@@ -480,8 +480,8 @@
       "actors": [
         {
           "name": "Myriad",
-          "account": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
           "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
+          "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
           "limit": 200000000000000000000000
         },
         {
@@ -511,36 +511,26 @@
       },
       "actors": [
         {
-          "name": "minter",
-          "role": "0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6",
+          "name": "Myriad",
+          "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
           "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
-          "limit": 1000000000000000000000000
+          "limit": 200000000000000000000000
         },
         {
-          "name": "burner",
-          "role": "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848",
-          "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201"
-        },
-        {
-          "name": "minter",
-          "role": "0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6",
+          "name": "QuantumArb",
+          "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
           "address": "0xd57F10d96a1b153768f6f6282c5578d09416D7ac",
-          "limit": 1000000000000000000000000
-        },
-        {
-          "name": "burner",
-          "role": "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848",
-          "address": "0xd57F10d96a1b153768f6f6282c5578d09416D7ac"
+          "limit": 200000000000000000000000
         },
         {
           "name": "witness",
-          "role": "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7",
+          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
           "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
-          "limit": 1000000000000000000000000
+          "limit": 200000000000000000000000
         },
         {
           "name": "multisig",
-          "role": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
           "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
         }
       ]

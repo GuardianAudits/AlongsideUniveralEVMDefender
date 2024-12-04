@@ -80,7 +80,7 @@ contract JsonParser is Script {
         string memory oracleKey = string(abi.encodePacked(key, ".oracle.", chain.toString()));
         if (keccak256(abi.encodePacked(json.readString(oracleKey))) == keccak256(abi.encodePacked("manual"))) {
             asset.feedType = FeedType.Manual;
-            asset.feed = bytes31(uint248(uint256(json.readUint(string(abi.encodePacked(key, ".feed"))))));
+            asset.feed = bytes31(uint248(uint256(json.readUint(string(abi.encodePacked(key, ".feed.", chain.toString()))))));
         } else if (
             keccak256(abi.encodePacked(json.readString(oracleKey))) == keccak256(abi.encodePacked("chainlink"))
         ) {
@@ -102,7 +102,7 @@ contract JsonParser is Script {
             Actor memory actor = Actor({
                 name: json.readString(string(abi.encodePacked(key, ".name"))),
                 account: json.readAddress(string(abi.encodePacked(key, ".address"))),
-                roles: json.readBytes32Array(string(abi.encodePacked(key, ".role"))),
+                roles: json.readBytes32Array(string(abi.encodePacked(key, ".roles"))),
                 limit: 0
             });
 

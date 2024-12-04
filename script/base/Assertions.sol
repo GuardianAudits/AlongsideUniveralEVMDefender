@@ -54,6 +54,13 @@ contract Assertions is Test {
         }
     }
 
+    function _assertMerchantControllerAssets(address merchantController, Asset[] memory assets) internal view {
+        for (uint256 i = 0; i < assets.length; i++) {
+            Asset memory asset = assets[i];
+            _assertMerchantControllerAssetWhitelisted(merchantController, asset.assetAddr);
+        }
+    }
+
     function _assertImplementationMerchantController(address implementation, address merchantController) internal view {
         assertEq(WrappedAssetV2(implementation).MERCHANT_CONTROLLER(), merchantController, "MerchantController mismatch");
     }
@@ -93,5 +100,10 @@ contract Assertions is Test {
     function _assertMerchantControllerRole(address merchantController, address account, bytes32 role) private view {
         bool hasRole = MerchantController(merchantController).hasRole(role, account);
         assertTrue(hasRole, "MerchantController role mismatch");
+    }
+
+    function _assertMerchantControllerAssetWhitelisted(address merchantController, address asset) private view {
+        bool isWhitelisted = MerchantController(merchantController).assetsWhitelist(asset);
+        assertTrue(isWhitelisted, "Asset not whitelisted on MerchantController ");
     }
 }
