@@ -369,7 +369,7 @@
       {
         "name": "Sei (Universal)",
         "symbol": "uSEI",
-        "address": "0x0000000000000000000000000000000000000000",
+        "address": "0x71a67215a2025F501f386A49858A9ceD2FC0249d",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
