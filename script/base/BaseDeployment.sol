@@ -108,17 +108,16 @@ contract BaseDeployment is Script {
             }
         }
 
-        console.log("Length: %s", length);
-
-        MerchantController.Operator[] memory operatorsArray = new MerchantController.Operator[](length - 1);
+        MerchantController.Operator[] memory operatorsArray = new MerchantController.Operator[](length);
+        uint256 index;
         for (uint256 i; i < operators.length; ++i) {
             for(uint256 j; j < operators[i].roles.length; ++j) {
-                operatorsArray[i] = MerchantController.Operator({
+                operatorsArray[index] = MerchantController.Operator({
                     role: operators[i].roles[j],
                     operator: operators[i].account,
                     limit: operators[i].limit
                 });
-                console.log("Operator: %s", operatorsArray[i].operator);
+                index++;
             }
         }
 
