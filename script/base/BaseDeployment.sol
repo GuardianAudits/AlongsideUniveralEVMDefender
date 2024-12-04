@@ -9,9 +9,11 @@ import {MockImplementation} from "script/Mock/MockImplementation.sol";
 import {MerchantL1} from "src/merchant/MerchantL1.sol";
 import {MerchantL2} from "src/merchant/MerchantL2.sol";
 import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
-
+import {WrapFactoryV2} from "src/WrappedAssets/WrapFactoryV2.sol";
+import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
 import {ERC1967Proxy} from "openzeppelin-contracts/proxy/ERC1967/ERC1967Proxy.sol";
 import {UUPSUpgradeable} from "openzeppelin-contracts/proxy/utils/UUPSUpgradeable.sol";
+import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/UpgradeableBeacon.sol";
 
 contract BaseDeployment is Script {
     bytes32 internal immutable DEPLOY_SALT;
@@ -125,4 +127,19 @@ contract BaseDeployment is Script {
         return merchantController;
     }
 
+    function _deployFactory(address beacon, address multisig) internal returns (WrapFactoryV2) {
+        vm.startBroadcast();
+        WrapFactoryV2 factory = new WrapFactoryV2{salt: DEPLOY_SALT}(UpgradeableBeacon(beacon), multisig);
+        vm.stopBroadcast();
+
+        return factory;
+    }
+
+    function _deployImplementation(address merchantController) internal returns (WrappedAssetV2) {
+        vm.startBroadcast();
+        WrappedAssetV2 implementation = new WrappedAssetV2{salt: DEPLOY_SALT}(merchantController);
+        vm.stopBroadcast();
+
+        return implementation;
+    }
 }

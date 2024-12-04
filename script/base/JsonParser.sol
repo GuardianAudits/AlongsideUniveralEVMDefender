@@ -29,6 +29,7 @@ contract JsonParser is Script {
             beacon: json.readAddress(string(abi.encodePacked(baseKey, "beacon"))),
             reactor: json.readAddress(string(abi.encodePacked(baseKey, "reactor"))),
             quoter: json.readAddress(string(abi.encodePacked(baseKey, "quoter"))),
+            oracle: json.readAddress(string(abi.encodePacked(baseKey, "oracle"))),
             merchantController: json.readAddress(string(abi.encodePacked(baseKey, "merchant_controller")))
         });
     }
@@ -90,7 +91,7 @@ contract JsonParser is Script {
         }
     }
 
-    function _loadActors(Environment environment, UniversalChain chain) internal returns (Actor[] memory actors, address multisig) {
+    function _readActors(Environment environment, UniversalChain chain) internal returns (Actor[] memory actors, address multisig) {
         string memory json = vm.readFile(FILE_PATH);
 
         for (uint256 i; true; ++i) {

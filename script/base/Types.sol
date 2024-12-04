@@ -20,6 +20,7 @@ struct UniversalContracts {
     address beacon;
     address reactor;
     address quoter;
+    address oracle;
     address merchantController;
 }
 
