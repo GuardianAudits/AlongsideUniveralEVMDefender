@@ -3,7 +3,7 @@ pragma solidity ^0.8.20;
 
 import {Test, console} from "forge-std/Test.sol";
 
-import {UniversalOracle, FeedType} from "src/Oracle/UniversalOracle.sol";
+import {UniversalOracle} from "src/Oracle/UniversalOracle.sol";
 
 abstract contract UniversalOracleTests is Test {
     UniversalOracle public oracle;
@@ -14,12 +14,13 @@ abstract contract UniversalOracleTests is Test {
 
 contract UniversalOracleLocalTests is UniversalOracleTests {
     function setUp() public override {
-        oracle = new UniversalOracle(makeAddr("SEQUENCER UPTIME FEED"), address(this), new address[](0), new UniversalOracle.Feed[](0));
+        oracle = new UniversalOracle(address(this));
+        oracle.initialize(makeAddr("SEQUENCER UPTIME FEED"), new address[](0), new UniversalOracle.Feed[](0));
 
         address[] memory assets = new address[](1);
         UniversalOracle.Feed[] memory feeds = new UniversalOracle.Feed[](1);
         assets[0] = uSol;
-        feeds[0] = UniversalOracle.Feed({feedType: FeedType.Manual, oracleData: bytes31(uint248(150 ether))});
+        feeds[0] = UniversalOracle.Feed({feedType: UniversalOracle.FeedType.Manual, oracleData: bytes31(uint248(150 ether))});
 
         oracle.setFeeds(assets, feeds);
     }
@@ -39,13 +40,14 @@ contract UniversalOracleForkTests is UniversalOracleTests {
 
     function setUp() public override {
         vm.createSelectFork(vm.rpcUrl("arbitrum"));
-        oracle = new UniversalOracle(SEQUENCER_UPTIME_FEED_ARB, address(this), new address[](0), new UniversalOracle.Feed[](0));
+        oracle = new UniversalOracle(address(this));
+        oracle.initialize(SEQUENCER_UPTIME_FEED_ARB, new address[](0), new UniversalOracle.Feed[](0));
 
         address[] memory assets = new address[](1);
         UniversalOracle.Feed[] memory feeds = new UniversalOracle.Feed[](1);
         assets[0] = uSol;
         feeds[0] = UniversalOracle.Feed({
-            feedType: FeedType.Chainlink,
+            feedType: UniversalOracle.FeedType.Chainlink,
             oracleData: bytes31(bytes20(address(SOL_PRICE_FEED_ARB)))
         });
 

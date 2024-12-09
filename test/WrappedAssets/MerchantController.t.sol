@@ -3,14 +3,12 @@ pragma solidity ^0.8.20;
 
 import {Test, console2} from "forge-std/Test.sol";
 
-import {UniversalOracle, FeedType} from "src/Oracle/UniversalOracle.sol";
+import {UniversalOracle} from "src/Oracle/UniversalOracle.sol";
 import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
 import {WrapFactoryV2} from "src/WrappedAssets/WrapFactoryV2.sol";
 import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
 
 import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/UpgradeableBeacon.sol";
-
-import {BaseScript} from "script/BaseScript.sol";
 
 abstract contract MerchantControllerTests is Test {
     uint256 internal constant ORACLE_DECIMALS = 1 ether;
@@ -438,7 +436,8 @@ contract MerchantControllerLocalTests is MerchantControllerTests {
         (EXECUTOR, EXECUTOR_KEY) = makeAddrAndKey("EXECUTOR");
         (RESPONDER, RESPONDER_KEY) = makeAddrAndKey("RESPONDER");
 
-        oracle = new UniversalOracle(makeAddr("SEQUENCER FEED"), MULTISIG, new address[](0), new UniversalOracle.Feed[](0));
+        oracle = new UniversalOracle(MULTISIG);
+        oracle.initialize(makeAddr("SEQUENCER FEED"), new address[](0), new UniversalOracle.Feed[](0));
 
         MerchantController.Operator[] memory operators = new MerchantController.Operator[](6);
         operators[0] = MerchantController.Operator(MINTER_ROLE, MINTER, 100_000 ether);
@@ -453,8 +452,8 @@ contract MerchantControllerLocalTests is MerchantControllerTests {
         chains[1] = 8453;
 
         address[] memory assets;
-
-        merchantController = new MerchantController(MULTISIG, address(oracle), operators, assets);
+        merchantController = new MerchantController(MULTISIG);
+        merchantController.initialize(address(oracle), operators, assets);
 
         WrappedAssetV2 assetImpl = new WrappedAssetV2(address(merchantController));
         UpgradeableBeacon beacon = new UpgradeableBeacon(address(assetImpl), MULTISIG);
@@ -465,7 +464,7 @@ contract MerchantControllerLocalTests is MerchantControllerTests {
         merchantController.setAssetWhitelist(address(asset), true);
         vm.stopPrank();
 
-        oracle.setFeed(address(asset), FeedType.Manual, bytes31(uint248(150 ether)));
+        oracle.setFeed(address(asset), UniversalOracle.FeedType.Manual, bytes31(uint248(150 ether)));
 
         skip(1 days);
     }

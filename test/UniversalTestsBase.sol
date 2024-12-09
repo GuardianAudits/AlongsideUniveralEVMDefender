@@ -2,7 +2,6 @@ pragma solidity ^0.8.20;
 
 import {Test, console} from "forge-std/Test.sol";
 import {ERC20Mock} from "openzeppelin-contracts/mocks/token/ERC20Mock.sol";
-import {USDC_MAINNET, USDC_BASE, USDC_ARBITRUM} from "script/Config.sol";
 
 import {UniversalOracle} from "src/Oracle/UniversalOracle.sol";
 import {WrapFactoryV2} from "src/WrappedAssets/WrapFactoryV2.sol";
@@ -22,6 +21,12 @@ import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/Upgradeable
 
 abstract contract UniversalTestsBase is Test {
     address public constant SOCKET_GATEWAY = 0x3a23F943181408EAC424116Af7b7790c94Cb97a5;
+
+    address constant USDC_MAINNET = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48;
+    address constant USDC_BASE = 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913;
+    address constant USDC_ARBITRUM = 0xaf88d065e77c8cC2239327C5EDb3A432268e5831;
+    address constant WETH_MAINNET = 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2;
+    address constant WETH_BASE = 0x4200000000000000000000000000000000000006;
 
     bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
     bytes32 public constant BURNER_ROLE = keccak256("BURNER_ROLE");
@@ -99,7 +104,8 @@ abstract contract UniversalTestsBase is Test {
     }
 
     function _deployOracle() internal returns (UniversalOracle) {
-        oracle = new UniversalOracle(makeAddr("SEQUENCER UPTIME FEED"), MULTISIG, new address[](0), new UniversalOracle.Feed[](0));
+        oracle = new UniversalOracle(MULTISIG);
+        oracle.initialize(makeAddr("SEQUENCER UPTIME FEED"), new address[](0), new UniversalOracle.Feed[](0));
         return oracle;
     }
 
@@ -115,7 +121,8 @@ abstract contract UniversalTestsBase is Test {
 
         address[] memory whitelistedAssets;
 
-        merchantController = new MerchantController(MULTISIG, address(oracle), operators, whitelistedAssets);
+        merchantController = new MerchantController(MULTISIG);
+        merchantController.initialize(address(oracle), operators, whitelistedAssets);
         return merchantController;
     }
 

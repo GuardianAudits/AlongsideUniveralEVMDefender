@@ -4,7 +4,6 @@ import {console} from "forge-std/console.sol";
 import {UniversalTestsBase} from "test/UniversalTestsBase.sol";
 import {MerchantL2, MerchantBase} from "src/Merchant/MerchantL2.sol";
 import {NoncesUpgradeable} from "src/libs/NoncesUpgradeable.sol";
-import {USDC_BASE, USDC_MAINNET, USDC_ARBITRUM, WETH_MAINNET, WETH_BASE} from "script/Config.sol";
 
 import {MessageHashUtils} from "openzeppelin-contracts/utils/cryptography/MessageHashUtils.sol";
 import {EIP712} from "openzeppelin-contracts/utils/cryptography/EIP712.sol";

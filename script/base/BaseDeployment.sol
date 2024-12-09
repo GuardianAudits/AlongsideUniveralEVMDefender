@@ -4,6 +4,10 @@ pragma solidity ^0.8.20;
 import {Script, console} from "forge-std/Script.sol";
 import {Actor, Asset, UniversalChain, Environment, ExternalContracts, FeedType, UniversalContracts, TypesLibrary} from "./Types.sol";
 
+import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
+import {ExclusiveDutchOrderReactor} from "UniswapX/src/reactors/ExclusiveDutchOrderReactor.sol";
+import {OrderQuoter} from "UniswapX/src/lens/OrderQuoter.sol";
+
 import {UniversalOracle} from "src/oracle/UniversalOracle.sol";
 import {MockImplementation} from "script/Mock/MockImplementation.sol";
 import {MerchantL1} from "src/merchant/MerchantL1.sol";
@@ -16,10 +20,20 @@ import {UUPSUpgradeable} from "openzeppelin-contracts/proxy/utils/UUPSUpgradeabl
 import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/UpgradeableBeacon.sol";
 
 contract BaseDeployment is Script {
+    address constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
     bytes32 internal immutable DEPLOY_SALT;
 
     constructor() {
         vm.envString("DEPLOY_SALT");
+    }
+
+    function _deployAggregator(address multisig) internal returns (address reactorAddr, address quoterAddr) {
+        vm.startBroadcast();
+
+        reactorAddr = address(new ExclusiveDutchOrderReactor{salt: DEPLOY_SALT}(IPermit2(PERMIT2), multisig));
+        quoterAddr = address(new OrderQuoter{salt: DEPLOY_SALT}());
+
+        vm.stopBroadcast();
     }
 
     function _deployOracle(Asset[] memory _assets, ExternalContracts memory externalContracts, address multisig) internal returns (UniversalOracle oracle) {
@@ -145,5 +159,13 @@ contract BaseDeployment is Script {
         vm.stopBroadcast();
 
         return implementation;
+    }
+
+    function _deployBeacon(address implementation, address multisig) internal returns (UpgradeableBeacon) {
+        vm.startBroadcast();
+        UpgradeableBeacon beacon = new UpgradeableBeacon{salt: DEPLOY_SALT}(implementation, multisig);
+        vm.stopBroadcast();
+
+        return beacon;
     }
 }

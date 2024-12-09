@@ -77,6 +77,14 @@ library TypesLibrary {
         revert("Invalid chain");
     }
 
+    function chainIdToChain(uint256 _chainId) internal pure returns (UniversalChain) {
+        if (_chainId == 1) return UniversalChain.Ethereum;
+        if (_chainId == 42161) return UniversalChain.Arbitrum;
+        if (_chainId == 8453) return UniversalChain.Base;
+
+        revert("Invalid chain");
+    }
+
     function remainingChains(UniversalChain self, UniversalChain[] memory chains) internal pure returns (UniversalChain[] memory supportedChains) {
         supportedChains = new UniversalChain[](chains.length - 1);
         uint256 index;
