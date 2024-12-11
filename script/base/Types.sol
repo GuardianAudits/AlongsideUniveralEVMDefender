@@ -79,7 +79,7 @@ library TypesLibrary {
         }
 
         if (environment == Environment.Development) {
-            if (self == UniversalChain.Arbitrum) return 421614;
+            if (self == UniversalChain.Arbitrum) return 4216142;
             if (self == UniversalChain.Base) return 845321;
             if (self == UniversalChain.Avalanche) return 431133;
             if (self == UniversalChain.Polygon) return 800011;
@@ -98,7 +98,7 @@ library TypesLibrary {
         }
 
         if (environment == Environment.Development) {
-            if (_chainId == 421614) return UniversalChain.Arbitrum;
+            if (_chainId == 4216142) return UniversalChain.Arbitrum;
             if (_chainId == 845321) return UniversalChain.Base;
             if (_chainId == 431133) return UniversalChain.Avalanche;
             if (_chainId == 800011) return UniversalChain.Polygon;
