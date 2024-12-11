@@ -24,7 +24,7 @@ contract BaseDeployment is Script {
     bytes32 internal immutable DEPLOY_SALT;
 
     constructor() {
-        vm.envString("DEPLOY_SALT");
+        DEPLOY_SALT = keccak256(abi.encode(vm.envString("DEPLOY_SALT")));
     }
 
     function _deployAggregator(address multisig) internal returns (address reactorAddr, address quoterAddr) {

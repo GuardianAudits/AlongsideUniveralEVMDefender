@@ -10,7 +10,7 @@ contract JsonParser is Script {
     using TypesLibrary for UniversalChain;
     using TypesLibrary for Environment;
 
-    string constant FILE_PATH = "script/UniversalV2.json";
+    string constant FILE_PATH = "script/Universal.json";
 
     Asset[] private _assets;
     Actor[] private _actors;

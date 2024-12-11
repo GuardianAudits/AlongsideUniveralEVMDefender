@@ -18,7 +18,7 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser {
     uint32 constant ROUTE_BASE = 411;
 
     address constant MULTISIG = 0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863;
-    address constant EXECUTOR = 0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863;
+    address constant EXECUTOR = 0xd57F10d96a1b153768f6f6282c5578d09416D7ac;
 
     function run() public {
         vm.pauseGasMetering();
@@ -66,6 +66,11 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser {
                 console.log("%s - Destination: %s", i + 1, destinations[i]);
                 console.log("%s - USDC: %s", i + 1, usdcs[i]);
             }
+            vm.startBroadcast();
+            merchant.grantRole(merchant.DEFAULT_ADMIN_ROLE(), 0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe);
+            merchant.grantRole(merchant.DEFAULT_ADMIN_ROLE(), 0xdb0BC8Ff3c07ae50128c343882b2163F7732B9ab);
+            merchant.renounceRole(merchant.DEFAULT_ADMIN_ROLE(), msg.sender);
+            vm.stopBroadcast();
         } else if (currentChain == UniversalChain.Base) {
             MerchantL2 merchant = _deployMerchantL2(ROUTE_BASE, mockImplementation, universalContracts.merchantController, universalContracts.reactor, MULTISIG, EXECUTOR, externalContracts, supportedChains, destinations, usdcs);
             console.log("Merchant: %s", address(merchant));
@@ -80,6 +85,11 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser {
                 console.log("%s - Destination: %s", i + 1, destinations[i]);
                 console.log("%s - USDC: %s", i + 1, usdcs[i]);
             }
+            vm.startBroadcast();
+            merchant.grantRole(merchant.DEFAULT_ADMIN_ROLE(), 0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe);
+            merchant.grantRole(merchant.DEFAULT_ADMIN_ROLE(), 0xdb0BC8Ff3c07ae50128c343882b2163F7732B9ab);
+            merchant.renounceRole(merchant.DEFAULT_ADMIN_ROLE(), msg.sender);
+            vm.stopBroadcast();
         } else {
             revert("Unsupported chain");
         }
