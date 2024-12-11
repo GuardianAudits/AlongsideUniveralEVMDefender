@@ -69,18 +69,40 @@ library TypesLibrary {
         revert("Invalid chain");
     }
 
-    function chainId(UniversalChain self) internal pure returns (uint256) {
-        if (self == UniversalChain.Ethereum) return 1;
-        if (self == UniversalChain.Arbitrum) return 42161;
-        if (self == UniversalChain.Base) return 8453;
+    function chainId(UniversalChain self, Environment environment) internal pure returns (uint256) {
+        if (environment == Environment.Production) {
+            if (self == UniversalChain.Ethereum) return 1;
+            if (self == UniversalChain.Arbitrum) return 42161;
+            if (self == UniversalChain.Base) return 8453;
+            if (self == UniversalChain.Avalanche) return 43114;
+            if (self == UniversalChain.Polygon) return 137;
+        }
+
+        if (environment == Environment.Development) {
+            if (self == UniversalChain.Arbitrum) return 421614;
+            if (self == UniversalChain.Base) return 845321;
+            if (self == UniversalChain.Avalanche) return 431133;
+            if (self == UniversalChain.Polygon) return 800011;
+        }
 
         revert("Invalid chain");
     }
 
-    function chainIdToChain(uint256 _chainId) internal pure returns (UniversalChain) {
-        if (_chainId == 1) return UniversalChain.Ethereum;
-        if (_chainId == 42161) return UniversalChain.Arbitrum;
-        if (_chainId == 8453) return UniversalChain.Base;
+    function chainIdToChain(uint256 _chainId, Environment environment) internal pure returns (UniversalChain) {
+        if (environment == Environment.Production) {
+            if (_chainId == 1) return UniversalChain.Ethereum;
+            if (_chainId == 42161) return UniversalChain.Arbitrum;
+            if (_chainId == 8453) return UniversalChain.Base;
+            if (_chainId == 43114) return UniversalChain.Avalanche;
+            if (_chainId == 137) return UniversalChain.Polygon;
+        }
+
+        if (environment == Environment.Development) {
+            if (_chainId == 421614) return UniversalChain.Arbitrum;
+            if (_chainId == 845321) return UniversalChain.Base;
+            if (_chainId == 431133) return UniversalChain.Avalanche;
+            if (_chainId == 800011) return UniversalChain.Polygon;
+        }
 
         revert("Invalid chain");
     }
@@ -96,12 +118,12 @@ library TypesLibrary {
         }
     }
 
-    function remainingChainsIds(UniversalChain self, UniversalChain[] memory chains) internal pure returns (uint256[] memory supportedChains) {
+    function remainingChainsIds(UniversalChain self, Environment environment, UniversalChain[] memory chains) internal pure returns (uint256[] memory supportedChains) {
         supportedChains = new uint256[](chains.length - 1);
         uint256 index;
         for (uint256 i; i < chains.length; ++i) {
             if (chains[i] != self) {
-                supportedChains[index] = chainId(chains[i]);
+                supportedChains[index] = chainId(chains[i], environment);
                 ++index;
             }
         }

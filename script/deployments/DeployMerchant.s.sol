@@ -36,7 +36,7 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser {
         // for (uint256 i; i < chains.length; ++i) {
             UniversalChain currentChain = chains[1];
             UniversalChain[] memory supportedChains = currentChain.remainingChains(chains);
-            uint256[] memory supportedChainsIds = currentChain.remainingChainsIds(chains);
+            uint256[] memory supportedChainsIds = currentChain.remainingChainsIds(ENVIRONMENT, chains);
             address[] memory usdcs = _readUsdcs(ENVIRONMENT, supportedChains);
             address[] memory destinations = _predictDestinations(supportedChains.length);
 
