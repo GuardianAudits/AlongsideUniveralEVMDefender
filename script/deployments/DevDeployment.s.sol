@@ -21,7 +21,10 @@ contract DevDeploymentScript is BaseDeployment, JsonParser {
     }
 
     function run(uint256 _chainId) public {
+        console.log("Deploying on chain: ", _chainId);
+
         chain = TypesLibrary.chainIdToChain(_chainId, ENVIRONMENT);
+        _deployChain();
     }
 
     function _deployChain() internal {
