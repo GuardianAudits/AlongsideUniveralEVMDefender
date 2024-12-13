@@ -60,6 +60,14 @@ contract BaseDeployment is Script {
         return new MockImplementation{salt: DEPLOY_SALT}();
     }
 
+    function _deployMerchantL1Implementation(address usdc, address socket, uint32 route) internal returns (MerchantL1) {
+        vm.startBroadcast();
+        MerchantL1 merchantImpl = new MerchantL1{salt: DEPLOY_SALT}(usdc, socket, route);
+        vm.stopBroadcast();
+
+        return merchantImpl;
+    }
+
     function _deployMerchantL1(
         uint32 route,
         address mockImplementation,
@@ -75,13 +83,21 @@ contract BaseDeployment is Script {
         ERC1967Proxy merchantProxy = new ERC1967Proxy{salt: DEPLOY_SALT}(mockImplementation, bytes(""));
 
         // Deploy the real implementation
-        MerchantL1 merchantImpl = new MerchantL1{salt: DEPLOY_SALT}(externalContracts.usdc, externalContracts.socket, route);
+        MerchantL1 merchantImpl = _deployMerchantL1Implementation(externalContracts.usdc, externalContracts.socket, route);
 
         // Upgrade the proxy to the real implementation
         UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(merchantImpl), abi.encodeWithSelector(merchantImpl.initialize.selector, multisig, executor, chainIds, destinations, usdcs));
         vm.stopBroadcast();
 
         return MerchantL1(address(merchantProxy));
+    }
+
+    function _deployMerchantL2Implementation(address usdc, address socket, uint32 route) internal returns (MerchantL2) {
+        vm.startBroadcast();
+        MerchantL2 merchantImpl = new MerchantL2{salt: DEPLOY_SALT}(usdc, socket, route);
+        vm.stopBroadcast();
+
+        return merchantImpl;
     }
 
     function _deployMerchantL2(
@@ -101,7 +117,7 @@ contract BaseDeployment is Script {
         ERC1967Proxy merchantProxy = new ERC1967Proxy{salt: DEPLOY_SALT}(mockImplementation, bytes(""));
 
         // Deploy the real implementation
-        MerchantL2 merchantImpl = new MerchantL2{salt: DEPLOY_SALT}(externalContracts.usdc, externalContracts.socket, route);
+        MerchantL2 merchantImpl = _deployMerchantL2Implementation(externalContracts.usdc, externalContracts.socket, route);
 
         // Upgrade the proxy to the real implementation
         UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(merchantImpl), abi.encodeWithSelector(merchantImpl.initialize.selector, merchantController, reactor, multisig, executor, chainIds, destinations, usdcs));
