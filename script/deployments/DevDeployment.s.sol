@@ -4,7 +4,7 @@ pragma solidity >=0.8.0;
 import {Script, console} from "forge-std/Script.sol";
 
 import {Actor, Asset, Environment, UniversalChain, UniversalContracts,ExternalContracts, TypesLibrary} from "script/base/Types.sol";
-import {BaseDeployment, UniversalOracle, MerchantController, WrappedAssetV2, UpgradeableBeacon, WrapFactoryV2} from "script/base/BaseDeployment.sol";
+import {BaseDeployment, UniversalOracle, MerchantController, WrappedAssetV2, UpgradeableBeacon, WrapFactoryV2, MockImplementation} from "script/base/BaseDeployment.sol";
 import {JsonParser} from "script/base/JsonParser.sol";
 
 import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
@@ -40,6 +40,8 @@ contract DevDeploymentScript is BaseDeployment, JsonParser {
 
         externalContracts.usdc = _deployMockUSDC();
         console.log("Mock USDC: ", address(externalContracts.usdc));
+
+        externalContracts.socket = makeAddr("Socket");
 
         UniversalContracts memory universalContracts;
         // Read Actors
@@ -89,7 +91,14 @@ contract DevDeploymentScript is BaseDeployment, JsonParser {
 
         _setAllowances(assets, address(universalContracts.reactor));
 
+        _deployMerchantL2Mock(universalContracts, externalContracts, multisig);
+    }
+
+    function _deployMerchantL2Mock(UniversalContracts memory universalContracts, ExternalContracts memory externalContracts, address multisig) internal {
+        
         // Deploy Merchant L2
+        MockImplementation mockImplementation = _deployMockImplementation();
+        _deployMerchantL2(411, address(mockImplementation), address(universalContracts.merchantController), universalContracts.reactor, multisig, multisig, externalContracts, new uint256[](0), new address[](0), new address[](0));
     }
 
     function _mintUSDC(address _usdc, address to, uint256 amount) internal {
