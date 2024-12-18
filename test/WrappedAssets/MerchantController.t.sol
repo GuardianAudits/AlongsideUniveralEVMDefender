@@ -13,7 +13,7 @@ import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/Upgradeable
 abstract contract MerchantControllerTests is Test {
     uint256 internal constant ORACLE_DECIMALS = 1 ether;
 
-    bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
+    bytes32 public constant LEGACY_MERCHANT_ROLE = keccak256("LEGACY_MERCHANT_ROLE");
     bytes32 public constant BURNER_ROLE = keccak256("BURNER_ROLE");
     bytes32 public constant WITNESS_ROLE = keccak256("WITNESS_ROLE");
     bytes32 public constant RESPONDER_ROLE = keccak256("RESPONDER_ROLE");
@@ -23,12 +23,10 @@ abstract contract MerchantControllerTests is Test {
 
     address public MULTISIG;
     uint256 public MULTISIG_KEY;
-    address public MINTER;
-    uint256 public MINTER_KEY;
-    address public MINTER2;
-    uint256 public MINTER2_KEY;
-    address public BURNER;
-    uint256 public BURNER_KEY;
+    address public MERCHANT;
+    uint256 public MERCHANT_KEY;
+    address public MERCHANT2;
+    uint256 public MERCHANT2_KEY;
     address public USER;
     uint256 public USER_KEY;
     address public USER2;
@@ -54,12 +52,12 @@ abstract contract MerchantControllerTests is Test {
         uint256 timestamp = block.timestamp;
         uint256 nonce = 0;
         uint256 value = _mint(300 ether, nonce);
-        assertEq(asset.balanceOf(MINTER), 300 ether, "Balance mimsmatch");
-        _assertLastEpoch(MINTER, timestamp, value);
+        assertEq(asset.balanceOf(MERCHANT), 300 ether, "Balance mimsmatch");
+        _assertLastEpoch(MERCHANT, timestamp, value);
 
         value += _mint(150 ether, ++nonce);
-        assertEq(asset.balanceOf(MINTER), 450 ether, "Balance mimsmatch");
-        _assertLastEpoch(MINTER, timestamp, value);
+        assertEq(asset.balanceOf(MERCHANT), 450 ether, "Balance mimsmatch");
+        _assertLastEpoch(MERCHANT, timestamp, value);
     }
 
     /*
@@ -67,7 +65,7 @@ abstract contract MerchantControllerTests is Test {
     */
     function test_mint_directly_noMinter() public {
         vm.startPrank(MULTISIG);
-        merchantController.revokeRole(merchantController.MINTER_ROLE(), MINTER);
+        merchantController.revokeRole(merchantController.LEGACY_MERCHANT_ROLE(), MERCHANT);
         vm.stopPrank();
 
         uint256 amount = 500 ether;
@@ -77,7 +75,7 @@ abstract contract MerchantControllerTests is Test {
         MerchantController.Operation memory op = MerchantController.Operation({
             opType: MerchantController.OperationType.Mint,
             asset: address(asset),
-            account: MINTER,
+            account: MERCHANT,
             amount: amount,
             expiration: expiration,
             nonce: nonce
@@ -86,10 +84,10 @@ abstract contract MerchantControllerTests is Test {
         bytes32 digest = merchantController.hash(op);
         bytes memory witnessSig = _sign(WITNESS_KEY, digest);
 
-        vm.startPrank(MINTER);
+        vm.startPrank(MERCHANT);
         vm.expectRevert(
             abi.encodeWithSignature(
-                "AccessControlUnauthorizedAccount(address,bytes32)", MINTER, merchantController.MINTER_ROLE()
+                "AccessControlUnauthorizedAccount(address,bytes32)", MERCHANT, merchantController.LEGACY_MERCHANT_ROLE()
             )
         );
         merchantController.mint(address(asset), nonce, amount, expiration, witnessSig);
@@ -111,7 +109,7 @@ abstract contract MerchantControllerTests is Test {
         MerchantController.Operation memory op = MerchantController.Operation({
             opType: MerchantController.OperationType.Mint,
             asset: address(asset),
-            account: MINTER,
+            account: MERCHANT,
             amount: amount,
             expiration: expiration,
             nonce: nonce
@@ -120,7 +118,7 @@ abstract contract MerchantControllerTests is Test {
         bytes32 digest = merchantController.hash(op);
         bytes memory witnessSig = _sign(WITNESS_KEY, digest);
 
-        vm.startPrank(MINTER);
+        vm.startPrank(MERCHANT);
         vm.expectRevert(MerchantController.AssetNotSupported.selector);
         merchantController.mint(address(asset), nonce, amount, expiration, witnessSig);
         vm.stopPrank();
@@ -131,7 +129,7 @@ abstract contract MerchantControllerTests is Test {
     */
     function test_mint_overLimit_minter() public {
         vm.startPrank(MULTISIG);
-        merchantController.setMintLimit(MINTER, 30_000 ether); // Value of 30k USD
+        merchantController.setMintLimit(MERCHANT, 30_000 ether); // Value of 30k USD
         merchantController.setMintLimit(WITNESS, 60_000 ether); // Value of 60k USD
         vm.stopPrank();
 
@@ -140,7 +138,7 @@ abstract contract MerchantControllerTests is Test {
         uint256 nonce = 0;
 
         // Calculate leftover and ensure the amount surpasses mint limit
-        uint256 leftover = merchantController.usdToAmount(address(asset), merchantController.mintLimit(MINTER));
+        uint256 leftover = merchantController.usdToAmount(address(asset), merchantController.mintLimit(MERCHANT));
         uint256 leftoverValue = merchantController.amountToUsd(address(asset), leftover);
 
         // Mint the amount
@@ -150,7 +148,7 @@ abstract contract MerchantControllerTests is Test {
         MerchantController.Operation memory op = MerchantController.Operation({
             opType: MerchantController.OperationType.Mint,
             asset: address(asset),
-            account: MINTER,
+            account: MERCHANT,
             amount: amount,
             expiration: expiration,
             nonce: nonce
@@ -159,7 +157,7 @@ abstract contract MerchantControllerTests is Test {
         bytes32 digest = merchantController.hash(op);
         bytes memory witnessSig = _sign(WITNESS_KEY, digest);
 
-        vm.startPrank(MINTER);
+        vm.startPrank(MERCHANT);
         vm.expectRevert(MerchantController.MintLimitReached.selector);
         merchantController.mint(address(asset), nonce, amount, expiration, witnessSig);
         vm.stopPrank();
@@ -170,7 +168,7 @@ abstract contract MerchantControllerTests is Test {
     */
     function test_mint_overLimit_witness() public {
         vm.startPrank(MULTISIG);
-        merchantController.setMintLimit(MINTER, 60_000 ether); // Value of 30k USD
+        merchantController.setMintLimit(MERCHANT, 60_000 ether); // Value of 30k USD
         merchantController.setMintLimit(WITNESS, 30_000 ether); // Value of 60k USD
         vm.stopPrank();
 
@@ -189,7 +187,7 @@ abstract contract MerchantControllerTests is Test {
         MerchantController.Operation memory op = MerchantController.Operation({
             opType: MerchantController.OperationType.Mint,
             asset: address(asset),
-            account: MINTER,
+            account: MERCHANT,
             amount: amount,
             expiration: expiration,
             nonce: nonce
@@ -198,7 +196,7 @@ abstract contract MerchantControllerTests is Test {
         bytes32 digest = merchantController.hash(op);
         bytes memory witnessSig = _sign(WITNESS_KEY, digest);
 
-        vm.startPrank(MINTER);
+        vm.startPrank(MERCHANT);
         vm.expectRevert(MerchantController.MintLimitReached.selector);
         merchantController.mint(address(asset), nonce, amount, expiration, witnessSig);
         vm.stopPrank();
@@ -219,9 +217,9 @@ abstract contract MerchantControllerTests is Test {
         uint256 timestamp = block.timestamp;
         _mint(amount2, ++nonce);
 
-        assertEq(asset.balanceOf(MINTER), 1100 ether, "Balance mimsmatch");
+        assertEq(asset.balanceOf(MERCHANT), 1100 ether, "Balance mimsmatch");
         _assertLastEpoch(WITNESS, timestamp, value2);
-        _assertLastEpoch(MINTER, timestamp, value2);
+        _assertLastEpoch(MERCHANT, timestamp, value2);
     }
 
     /*
@@ -237,10 +235,10 @@ abstract contract MerchantControllerTests is Test {
         _mint(amount1, nonce);
 
         vm.prank(EXECUTOR);
-        merchantController.resetEpoch(MINTER);
+        merchantController.resetEpoch(MERCHANT);
         uint256 timestamp1 = block.timestamp;
         _assertLastEpoch(WITNESS, timestamp, value1);
-        _assertLastEpoch(MINTER, timestamp, 0);
+        _assertLastEpoch(MERCHANT, timestamp, 0);
 
         vm.prank(EXECUTOR);
         merchantController.resetEpoch(WITNESS);
@@ -249,8 +247,8 @@ abstract contract MerchantControllerTests is Test {
 
         _mint(amount2, ++nonce);
 
-        assertEq(asset.balanceOf(MINTER), amount1 + amount2, "Balance mimsmatch");
-        _assertLastEpoch(MINTER, timestamp1, value2);
+        assertEq(asset.balanceOf(MERCHANT), amount1 + amount2, "Balance mimsmatch");
+        _assertLastEpoch(MERCHANT, timestamp1, value2);
         _assertLastEpoch(WITNESS, timestamp2, value2);
     }
 
@@ -312,7 +310,7 @@ abstract contract MerchantControllerTests is Test {
     */
     function test_pauseMinter_mint_direct() public {
         vm.prank(RESPONDER);
-        merchantController.pauseAccount(MINTER);
+        merchantController.pauseAccount(MERCHANT);
 
         uint256 amount = 100 ether;
         uint256 expiration = block.timestamp + 1 days;
@@ -321,7 +319,7 @@ abstract contract MerchantControllerTests is Test {
         MerchantController.Operation memory op = MerchantController.Operation({
             opType: MerchantController.OperationType.Mint,
             asset: address(asset),
-            account: MINTER,
+            account: MERCHANT,
             amount: amount,
             expiration: expiration,
             nonce: nonce
@@ -331,7 +329,7 @@ abstract contract MerchantControllerTests is Test {
         bytes memory witnessSig = _sign(WITNESS_KEY, digest);
 
         vm.expectRevert(MerchantController.AccountPaused.selector);
-        vm.prank(MINTER);
+        vm.prank(MERCHANT);
         merchantController.mint(address(asset), nonce, amount, expiration, witnessSig);
     }
 
@@ -349,7 +347,7 @@ abstract contract MerchantControllerTests is Test {
         MerchantController.Operation memory op = MerchantController.Operation({
             opType: MerchantController.OperationType.Mint,
             asset: address(asset),
-            account: MINTER,
+            account: MERCHANT,
             amount: amount,
             expiration: expiration,
             nonce: nonce
@@ -359,7 +357,7 @@ abstract contract MerchantControllerTests is Test {
         bytes memory witnessSig = _sign(WITNESS_KEY, digest);
 
         vm.expectRevert(MerchantController.AccountPaused.selector);
-        vm.prank(MINTER);
+        vm.prank(MERCHANT);
         merchantController.mint(address(asset), nonce, amount, expiration, witnessSig);
     }
 
@@ -368,13 +366,13 @@ abstract contract MerchantControllerTests is Test {
     */
     function test_pauseBurner_burn_direct() public {
         uint256 amount = 100 ether;
-        deal(address(asset), BURNER, amount);
+        deal(address(asset), MERCHANT, amount);
 
         vm.prank(RESPONDER);
-        merchantController.pauseAccount(BURNER);
+        merchantController.pauseAccount(MERCHANT);
 
         vm.expectRevert(MerchantController.AccountPaused.selector);
-        vm.prank(BURNER);
+        vm.prank(MERCHANT);
         merchantController.burn(address(asset), 100 ether);
     }
 
@@ -389,7 +387,7 @@ abstract contract MerchantControllerTests is Test {
         MerchantController.Operation memory op = MerchantController.Operation({
             opType: MerchantController.OperationType.Mint,
             asset: address(asset),
-            account: MINTER,
+            account: MERCHANT,
             amount: amount,
             expiration: expiration,
             nonce: nonce
@@ -398,7 +396,7 @@ abstract contract MerchantControllerTests is Test {
         bytes32 digest = merchantController.hash(op);
         bytes memory witnessSig = _sign(WITNESS_KEY, digest);
 
-        vm.prank(MINTER);
+        vm.prank(MERCHANT);
         merchantController.mint(address(asset), nonce, amount, expiration, witnessSig);
     }
 
@@ -426,9 +424,8 @@ abstract contract MerchantControllerTests is Test {
 contract MerchantControllerLocalTests is MerchantControllerTests {
     function setUp() public {
         (MULTISIG, MULTISIG_KEY) = makeAddrAndKey("MULTISIG");
-        (MINTER, MINTER_KEY) = makeAddrAndKey("MINTER");
-        (MINTER2, MINTER2_KEY) = makeAddrAndKey("MINTER 2");
-        (BURNER, BURNER_KEY) = makeAddrAndKey("BURNER");
+        (MERCHANT, MERCHANT_KEY) = makeAddrAndKey("MERCHANT 1");
+        (MERCHANT2, MERCHANT2_KEY) = makeAddrAndKey("MERCHANT 2");
         (USER, USER_KEY) = makeAddrAndKey("USER");
         (USER2, USER2_KEY) = makeAddrAndKey("USER 2");
         (BLACKLISTED_USER, BLACKLISTED_USER_KEY) = makeAddrAndKey("BLACKLISTED USER");
@@ -439,13 +436,12 @@ contract MerchantControllerLocalTests is MerchantControllerTests {
         oracle = new UniversalOracle(MULTISIG);
         oracle.initialize(makeAddr("SEQUENCER FEED"), new address[](0), new UniversalOracle.Feed[](0));
 
-        MerchantController.Operator[] memory operators = new MerchantController.Operator[](6);
-        operators[0] = MerchantController.Operator(MINTER_ROLE, MINTER, 100_000 ether);
-        operators[1] = MerchantController.Operator(MINTER_ROLE, MINTER2, 120_000 ether);
-        operators[2] = MerchantController.Operator(BURNER_ROLE, BURNER, 0);
-        operators[3] = MerchantController.Operator(WITNESS_ROLE, WITNESS, 220_000 ether);
-        operators[4] = MerchantController.Operator(EXECUTOR_ROLE, EXECUTOR, 0);
-        operators[5] = MerchantController.Operator(RESPONDER_ROLE, RESPONDER, 0);
+        MerchantController.Operator[] memory operators = new MerchantController.Operator[](5);
+        operators[0] = MerchantController.Operator(LEGACY_MERCHANT_ROLE, MERCHANT, 100_000 ether);
+        operators[1] = MerchantController.Operator(LEGACY_MERCHANT_ROLE, MERCHANT2, 120_000 ether);
+        operators[2] = MerchantController.Operator(WITNESS_ROLE, WITNESS, 220_000 ether);
+        operators[3] = MerchantController.Operator(EXECUTOR_ROLE, EXECUTOR, 0);
+        operators[4] = MerchantController.Operator(RESPONDER_ROLE, RESPONDER, 0);
 
         uint256[] memory chains = new uint256[](2);
         chains[0] = 42161;

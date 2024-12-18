@@ -33,27 +33,7 @@ contract GrantRole is Script {
 
         batch[0] = GnosisTransaction({
             to: address(merchantController),
-            data: abi.encodeWithSelector(AccessControl.grantRole.selector, merchantController.MINTER_ROLE(), address(0x77C846c62DC7A04cc108A5D6285Ad4D1259cDF11))
-        });
-        batch[1] = GnosisTransaction({
-            to: address(merchantController),
-            data: abi.encodeWithSelector(AccessControl.grantRole.selector, merchantController.BURNER_ROLE(), address(0x77C846c62DC7A04cc108A5D6285Ad4D1259cDF11))
-        });
-        batch[2] = GnosisTransaction({
-            to: address(merchantController),
-            data: abi.encodeWithSelector(MerchantController.setMintLimit.selector, address(0x77C846c62DC7A04cc108A5D6285Ad4D1259cDF11), 1_000_000 ether)
-        });
-        batch[3] = GnosisTransaction({
-            to: address(merchantController),
-            data: abi.encodeWithSelector(AccessControl.grantRole.selector, merchantController.MINTER_ROLE(), address(0xAcfeBfB39C6811449C01b9f82C56b448A9d879Da))
-        });
-        batch[4] = GnosisTransaction({
-            to: address(merchantController),
-            data: abi.encodeWithSelector(AccessControl.grantRole.selector, merchantController.BURNER_ROLE(), address(0xAcfeBfB39C6811449C01b9f82C56b448A9d879Da))
-        });
-        batch[5] = GnosisTransaction({
-            to: address(merchantController),
-            data: abi.encodeWithSelector(MerchantController.setMintLimit.selector, address(0xAcfeBfB39C6811449C01b9f82C56b448A9d879Da), 1_000_000 ether)
+            data: abi.encodeWithSelector(AccessControl.grantRole.selector, merchantController.LEGACY_MERCHANT_ROLE(), address(0x77C846c62DC7A04cc108A5D6285Ad4D1259cDF11))
         });
 
         GnosisTest gnosis = new GnosisTest(MULTISIG);

@@ -88,6 +88,8 @@ contract DevDeploymentScript is BaseDeployment, JsonParser {
         }
 
         _setAllowances(assets, address(universalContracts.reactor));
+
+        // Deploy Merchant L2
     }
 
     function _mintUSDC(address _usdc, address to, uint256 amount) internal {

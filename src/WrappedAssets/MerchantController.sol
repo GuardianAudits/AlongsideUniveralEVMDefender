@@ -10,10 +10,20 @@ import {SafeCast} from "openzeppelin-contracts/utils/math/SafeCast.sol";
 import {Math} from "openzeppelin-contracts/utils/math/Math.sol";
 import {Initializable} from "openzeppelin-contracts/proxy/utils/Initializable.sol";
 
+import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
+
 import {NoncesUpgradeable} from "src/libs/NoncesUpgradeable.sol";
 
 import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
 import {UniversalOracle} from "src/Oracle/UniversalOracle.sol";
+import {MerchantL2} from "src/Merchant/MerchantL2.sol";
+
+import {
+    ExclusiveDutchOrderLib,
+    ExclusiveDutchOrder,
+    DutchInput,
+    DutchOutput
+} from "UniswapX/src/lib/ExclusiveDutchOrderLib.sol";
 
 contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpgradeable, Initializable {
     using MessageHashUtils for bytes32;
@@ -29,6 +39,9 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     error ChainNotSupported();
     error InvalidFee();
     error InvalidRole();
+    error InvalidOrderOutput();
+    error InvalidOrderInputToken();
+    error InvalidOrderOutputToken();
     error MintLimitReached();
     error SameChain();
     error SignatureExpired();
@@ -68,9 +81,9 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         uint256 limit;
     }
 
-    bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
-    bytes32 public constant BURNER_ROLE = keccak256("BURNER_ROLE");
     bytes32 public constant WITNESS_ROLE = keccak256("WITNESS_ROLE");
+    bytes32 public constant LEGACY_MERCHANT_ROLE = keccak256("LEGACY_MERCHANT_ROLE");
+    bytes32 public constant RELAYER_ROLE = keccak256("RELAYER_ROLE");
     bytes32 public constant RESPONDER_ROLE = keccak256("RESPONDER_ROLE");
     bytes32 public constant EXECUTOR_ROLE = keccak256("EXECUTOR_ROLE");
 
@@ -89,7 +102,6 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         "uint256 expiration,",
         "uint256 nonce)"
     );
-
     bytes32 internal constant OPERATION_TYPE_HASH = keccak256(OPERATION_TYPE);
 
     UniversalOracle public oracle;
@@ -97,6 +109,9 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     mapping(address => uint256) public mintLimit;
     mapping(address => bool) public paused;
     mapping(address => bool) public assetsWhitelist;
+    mapping(address => MerchantL2) public merchantWallets;
+
+    IERC20 public usdc;
 
     mapping(address => mapping(uint256 => uint256)) private nonceBitmap;
 
@@ -124,7 +139,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
             if (operator.operator == address(0)) revert ZeroAddress();
 
             _grantRole(operator.role, operator.operator);
-            if (operator.role == MINTER_ROLE || operator.role == WITNESS_ROLE) {
+            if (operator.role == LEGACY_MERCHANT_ROLE || operator.role == WITNESS_ROLE) {
                 _setMintLimit(operator.operator, operator.limit);
             }
         }
@@ -135,6 +150,11 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         }
     }
 
+    function addMerchant(address signer, address merchantWallet) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        if (signer == address(0) || merchantWallet == address(0)) revert ZeroAddress();
+        merchantWallets[signer] = MerchantL2(merchantWallet);
+    }
+
     /// @notice Mint wrapped asset tokens by a minter
     /// @dev This function can only be called by a non-paused account with Minter role and requires a valid attestation signature
     /// @param asset The address of the asset to mint
@@ -143,9 +163,9 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     /// @param expiration The expiration of the sinagture
     /// @param attestationSig The signature provided by the attestation service
     function mint(address asset, uint256 nonce, uint256 amount, uint256 expiration, bytes memory attestationSig)
-        external
+        public
         whitelistedAsset(asset)
-        onlyRole(MINTER_ROLE)
+        onlyRole(LEGACY_MERCHANT_ROLE)
         notPaused(msg.sender)
     {
         Operation memory op = Operation(OperationType.Mint, asset, msg.sender, amount, expiration, nonce);
@@ -156,7 +176,34 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
 
         _useUnorderedNonce(msg.sender, op.nonce);
 
-        _mint(WrappedAssetV2(asset), msg.sender, witness, msg.sender, amount);
+        _mint(asset, msg.sender, witness, msg.sender, amount);
+    }
+
+    function mintAndSell(
+        bytes memory order,
+        bytes memory witnessSig,
+        bytes memory merchantSig,
+        bytes memory userSig
+    ) external onlyRole(RELAYER_ROLE) notPaused(msg.sender) {
+        ExclusiveDutchOrder memory exclusiveDutchOrder = abi.decode(order, (ExclusiveDutchOrder));
+
+        // Validate the order and get the merchant
+        (address witness, address merchantSigner) = _validateOrderAndAttestation(exclusiveDutchOrder, witnessSig, merchantSig);
+        MerchantL2 merchant = merchantWallets[merchantSigner];
+
+        // Validate the input token
+        DutchInput memory input = exclusiveDutchOrder.input;
+        if (address(input.token) != address(usdc)) revert InvalidOrderInputToken();
+
+        // Validate the output token
+        DutchOutput memory output = exclusiveDutchOrder.outputs[0];
+        _checkWhitelistedAsset(address(output.token));
+
+        // Mint the tokens
+        _mint(output.token, msg.sender, witness, msg.sender, output.startAmount);
+
+        // Call the merchant to execute the order
+        merchant.executeOrder(exclusiveDutchOrder, merchantSig, userSig);
     }
 
     /// @notice Burn wrapped asset tokens
@@ -165,13 +212,44 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     /// @param amount The amount of tokens to burn
     function burn(address asset, uint256 amount)
         external
-        onlyRole(BURNER_ROLE)
+        onlyRole(LEGACY_MERCHANT_ROLE)
         whitelistedAsset(asset)
         notPaused(msg.sender)
     {
-        WrappedAssetV2(asset).burn(msg.sender, amount);
+        _burn(asset, msg.sender, amount);
+    }
 
-        emit TokensBurnt(asset, msg.sender, amount);
+    /// @notice Buy wrapped asset tokens and burn them
+    /// @dev This function can only be called by a non-paused relayer account
+    /// @param order The order to execute
+    /// @param witnessSig The signature of the witness
+    /// @param merchantSig The signature of the merchant
+    /// @param userSig The signature of the user
+    function buyAndBurn(
+        bytes memory order,
+        bytes memory witnessSig,
+        bytes memory merchantSig,
+        bytes memory userSig
+    ) external onlyRole(RELAYER_ROLE) notPaused(msg.sender) {
+        ExclusiveDutchOrder memory exclusiveDutchOrder = abi.decode(order, (ExclusiveDutchOrder));
+
+        // Validate the order and get the merchant
+        (, address merchantSigner) = _validateOrderAndAttestation(exclusiveDutchOrder, witnessSig, merchantSig);
+        MerchantL2 merchant = merchantWallets[merchantSigner];
+
+        // Validate the input token
+        DutchInput memory input = exclusiveDutchOrder.input;
+        _checkWhitelistedAsset(address(input.token));
+
+        // Validate the output token
+        DutchOutput memory output = exclusiveDutchOrder.outputs[0];
+        if (output.token != address(usdc)) revert InvalidOrderOutputToken();
+
+        // Call the merchant to execute the order
+        merchant.executeOrder(exclusiveDutchOrder, merchantSig, userSig);
+
+        // Burn the tokens
+        _burn(address(input.token), address(merchant), input.startAmount);
     }
 
     /// @notice Pause an account from minting, burning or bridging in the case of a security incident with the given account
@@ -192,7 +270,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     /// @dev This function can only be called by a multisig with Executor role on a non-paused account
     /// @param account The account to override the epoch for
     function resetEpoch(address account) external onlyRole(EXECUTOR_ROLE) notPaused(account) {
-        if (!hasRole(MINTER_ROLE, account) && !hasRole(WITNESS_ROLE, account) && !hasRole(BURNER_ROLE, account)) {
+        if (!hasRole(LEGACY_MERCHANT_ROLE, account) && !hasRole(WITNESS_ROLE, account)) {
             revert InvalidRole();
         }
 
@@ -258,7 +336,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     }
 
     function _setMintLimit(address minter, uint256 limit) internal {
-        if (!hasRole(MINTER_ROLE, minter) && !hasRole(WITNESS_ROLE, minter)) revert InvalidRole();
+        if (!hasRole(LEGACY_MERCHANT_ROLE, minter) && !hasRole(WITNESS_ROLE, minter) && address(merchantWallets[minter]) == address(0)) revert InvalidRole();
         mintLimit[minter] = limit;
     }
 
@@ -290,6 +368,39 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         if (op.amount == 0) revert ZeroAmount();
 
         return hash(op);
+    }
+
+
+    function _mint(address asset, address minter, address witness, address destination, uint256 amount)
+        internal
+    {
+        // Calculate the value of the tokens to mint
+        uint256 value = _calculateMintValue(address(asset), minter, witness, amount);
+
+        // Update the epochs with the amounts
+        lastEpoch[minter].minted += value.toUint208();
+        lastEpoch[witness].minted += value.toUint208();
+
+        WrappedAssetV2(asset).mint(destination, amount);
+    }
+
+
+    function _calculateMintValue(address asset, address minter, address witness, uint256 amount)
+        internal
+        returns (uint256)
+    {
+        uint256 usdValue = amountToUsd(address(asset), amount);
+
+        uint256 minterVal = _calculateMintLimit(minter, usdValue);
+        uint256 witnessVal = _calculateMintLimit(witness, usdValue);
+
+        // Mint the lowest amount of both.
+        uint256 mintVal = Math.min(minterVal, witnessVal);
+        if (mintVal == usdValue) {
+            return mintVal;
+        } else {
+            revert MintLimitReached();
+        }
     }
 
     function _calculateMintLimit(address account, uint256 value) internal returns (uint256) {
@@ -324,34 +435,36 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         }
     }
 
-    function _calculateMintValue(address asset, address minter, address witness, uint256 amount)
-        internal
-        returns (uint256)
-    {
-        uint256 usdValue = amountToUsd(address(asset), amount);
+    function _burn(address asset, address account, uint256 amount) internal {
+        WrappedAssetV2(asset).burn(account, amount);
 
-        uint256 minterVal = _calculateMintLimit(minter, usdValue);
-        uint256 witnessVal = _calculateMintLimit(witness, usdValue);
-
-        // Mint the lowest amount of both.
-        uint256 mintVal = Math.min(minterVal, witnessVal);
-        if (mintVal == usdValue) {
-            return mintVal;
-        } else {
-            revert MintLimitReached();
-        }
+        emit TokensBurnt(asset, account, amount);
     }
 
-    function _mint(WrappedAssetV2 asset, address minter, address witness, address destination, uint256 amount)
-        internal
-    {
-        // Calculate the value of the tokens to mint
-        uint256 value = _calculateMintValue(address(asset), minter, witness, amount);
+    function _validateOrderAndAttestation(ExclusiveDutchOrder memory order, bytes memory witnessSig, bytes memory merchantSig) internal returns (address, address) {
+        if (order.outputs.length != 1) revert InvalidOrderOutput();
 
-        // Update the epochs with the amounts
-        lastEpoch[minter].minted += value.toUint208();
-        lastEpoch[witness].minted += value.toUint208();
+        bytes32 digest = ExclusiveDutchOrderLib.hash(order);
+        address witness = ECDSA.recover(digest, witnessSig);
+        address merchant = ECDSA.recover(digest, merchantSig);
 
-        asset.mint(destination, amount);
+        _checkRoleAndPaused(witness, WITNESS_ROLE);
+        _checkPaused(merchant);
+        _useUnorderedNonce(witness, order.info.nonce);
+
+        return (witness, merchant);
+    }
+
+    function _checkRoleAndPaused(address account, bytes32 role) internal view {
+        _checkRole(role, account);
+        _checkNotPaused(account);
+    }
+
+    function _checkPaused(address account) internal view {
+        if (paused[account]) revert AccountPaused();
+    }
+
+    function _checkWhitelistedAsset(address asset) internal view {
+        if (!assetsWhitelist[asset]) revert AssetNotSupported();
     }
 }

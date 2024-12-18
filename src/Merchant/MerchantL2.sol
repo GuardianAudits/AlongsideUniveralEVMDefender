@@ -23,6 +23,9 @@ contract MerchantL2 is MerchantBase {
     error InvalidOrderInputToken();
     error InvalidOrderOutput();
     error InvalidOrderOutputToken();
+    error NotMerchantController();
+
+    bytes32 public constant SIGNER_ROLE = keccak256("SIGNER_ROLE");
 
     MerchantController public controller;
     ExclusiveDutchOrderReactor public reactor;
@@ -30,6 +33,11 @@ contract MerchantL2 is MerchantBase {
     constructor(address _localUsdc, address _socketGateway, uint32 bungeeAcrossRoute)
         MerchantBase(_localUsdc, _socketGateway, bungeeAcrossRoute)
     {}
+
+    modifier onlyMerchantController() {
+        if (msg.sender != address(controller)) revert NotMerchantController();
+        _;
+    }
 
     function initialize(
         address _controller,
@@ -50,11 +58,23 @@ contract MerchantL2 is MerchantBase {
         reactor = ExclusiveDutchOrderReactor(payable(_reactor));
     }
 
+    function executeOrder(
+        ExclusiveDutchOrder memory order,
+        bytes memory merchantSig,
+        bytes memory userSig
+    ) external onlyMerchantController {
+        // Approve the reactor to spend the tokens
+        IERC20(order.outputs[0].token).approve(address(reactor), order.outputs[0].startAmount);
+
+        address signer = _validateOrderAttestation(order, merchantSig, SIGNER_ROLE);
+        _useUnorderedNonce(signer, order.info.nonce);
+
+        // Execute the order
+        SignedOrder memory signedOrder = SignedOrder(abi.encode(order), userSig);
+        reactor.execute(signedOrder);
+    }
+
     function mintAndSell(
-        address asset,
-        uint256 mintNonce,
-        uint256 amount,
-        uint256 expiration,
         bytes memory order,
         bytes calldata mintAttestation,
         bytes memory orderAttestation,
@@ -71,13 +91,12 @@ contract MerchantL2 is MerchantBase {
 
         // Validate the output token
         DutchOutput memory output = exclusiveDutchOrder.outputs[0];
-        if (output.token != address(asset)) revert InvalidOrderOutputToken();
 
         // Mint the tokens
-        controller.mint(asset, mintNonce, amount, expiration, mintAttestation);
+        controller.mint(output.token, exclusiveDutchOrder.info.nonce, output.startAmount, exclusiveDutchOrder.info.deadline, mintAttestation);
 
         // Approve the reactor to spend the tokens
-        IERC20(asset).approve(address(reactor), amount);
+        IERC20(output.token).approve(address(reactor), output.startAmount);
 
         // Execute the order
         SignedOrder memory signedOrder = SignedOrder(abi.encode(exclusiveDutchOrder), userSig);
@@ -85,8 +104,6 @@ contract MerchantL2 is MerchantBase {
     }
 
     function buyAndBurn(
-        address asset,
-        uint256 amount,
         bytes memory order,
         bytes memory orderAttestation,
         bytes memory userSig
@@ -98,7 +115,6 @@ contract MerchantL2 is MerchantBase {
 
         // Validate the input token
         DutchInput memory input = exclusiveDutchOrder.input;
-        if (address(input.token) != address(asset)) revert InvalidOrderInputToken();
 
         // Validate the output token
         DutchOutput memory output = exclusiveDutchOrder.outputs[0];
@@ -112,7 +128,7 @@ contract MerchantL2 is MerchantBase {
         reactor.execute(signedOrder);
 
         // Burn the tokens
-        controller.burn(asset, amount);
+        controller.burn(output.token, input.startAmount);
     }
 
     function setController(address _controller) external onlyRole(DEFAULT_ADMIN_ROLE) {
@@ -130,13 +146,15 @@ contract MerchantL2 is MerchantBase {
     function _validateOrder(ExclusiveDutchOrder memory order, bytes memory orderAttestation) internal view {
         if (order.outputs.length != 1) revert InvalidOrderOutput();
 
-        _validateOrderAttestation(order, orderAttestation);
+        _validateOrderAttestation(order, orderAttestation, WITNESS_ROLE);
     }
 
-    function _validateOrderAttestation(ExclusiveDutchOrder memory order, bytes memory signature) internal view {
+    function _validateOrderAttestation(ExclusiveDutchOrder memory order, bytes memory signature, bytes32 role) internal view returns (address) {
         bytes32 digest = ExclusiveDutchOrderLib.hash(order);
         address signer = ECDSA.recover(digest, signature);
 
-        _checkRole(WITNESS_ROLE, signer);
+        _checkRole(role, signer);
+
+        return signer;
     }
 }
