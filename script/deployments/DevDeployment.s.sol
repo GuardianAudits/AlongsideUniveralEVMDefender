@@ -4,7 +4,7 @@ pragma solidity >=0.8.0;
 import {Script, console} from "forge-std/Script.sol";
 
 import {Actor, Asset, Environment, UniversalChain, UniversalContracts,ExternalContracts, TypesLibrary} from "script/base/Types.sol";
-import {BaseDeployment, UniversalOracle, MerchantController, WrappedAssetV2, UpgradeableBeacon, WrapFactoryV2, MockImplementation} from "script/base/BaseDeployment.sol";
+import {BaseDeployment, UniversalOracle, MerchantController, WrappedAssetV2, UpgradeableBeacon, WrapFactoryV2, MockImplementation, MerchantL2} from "script/base/BaseDeployment.sol";
 import {JsonParser} from "script/base/JsonParser.sol";
 
 import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
@@ -98,7 +98,8 @@ contract DevDeploymentScript is BaseDeployment, JsonParser {
         
         // Deploy Merchant L2
         MockImplementation mockImplementation = _deployMockImplementation();
-        _deployMerchantL2(411, address(mockImplementation), address(universalContracts.merchantController), universalContracts.reactor, multisig, multisig, externalContracts, new uint256[](0), new address[](0), new address[](0));
+        MerchantL2 merchantL2 = _deployMerchantL2(411, address(mockImplementation), address(universalContracts.merchantController), universalContracts.reactor, multisig, multisig, externalContracts, new uint256[](0), new address[](0), new address[](0));
+        console.log("Merchant L2: ", address(merchantL2));
     }
 
     function _mintUSDC(address _usdc, address to, uint256 amount) internal {
