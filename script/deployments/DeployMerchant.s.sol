@@ -15,7 +15,10 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser {
     Environment constant ENVIRONMENT = Environment.Production;
 
     uint32 constant ROUTE_ETHEREUM = 429;
+    uint32 constant ROUTE_ARBITRUM = 411;
     uint32 constant ROUTE_BASE = 411;
+    uint32 constant ROUTE_AVALANCHE = 411;
+    uint32 constant ROUTE_POLYGON = 411;
 
     address constant MULTISIG = 0xF3B29c86F584FCdBbb008CFD0F9D57D24e57E863;
     address constant EXECUTOR = 0xd57F10d96a1b153768f6f6282c5578d09416D7ac;
@@ -27,72 +30,89 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser {
         chains[0] = UniversalChain.Ethereum;
         chains[1] = UniversalChain.Base;
 
-        _deployMerchants(chains);
+        _deployMerchants(chains, ENVIRONMENT);
     }
 
-    function _deployMerchants(UniversalChain[] memory chains) internal {
-        UniversalContracts memory universalContracts = _readUniversalContracts(ENVIRONMENT);
+    function run(uint256 chainId) public {
+        Environment environment = TypesLibrary.toEnvironment(vm.envString("ENVIRONMENT"));
 
-        // for (uint256 i; i < chains.length; ++i) {
-            UniversalChain currentChain = chains[1];
+        UniversalChain[] memory chains = new UniversalChain[](1);
+        chains[0] = TypesLibrary.chainIdToChain(chainId, environment);
+
+        _deployMerchants(chains, environment);
+    }
+
+    function _deployMerchants(UniversalChain[] memory chains, Environment environment) internal {
+        UniversalContracts memory universalContracts = _readUniversalContracts(environment);
+
+        for (uint256 i; i < chains.length; ++i) {
+            UniversalChain currentChain = chains[i];
             UniversalChain[] memory supportedChains = currentChain.remainingChains(chains);
-            uint256[] memory supportedChainsIds = currentChain.remainingChainsIds(ENVIRONMENT, chains);
-            address[] memory usdcs = _readUsdcs(ENVIRONMENT, supportedChains);
+            uint256[] memory supportedChainsIds = currentChain.remainingChainsIds(environment, chains);
+            address[] memory usdcs = _readUsdcs(environment, supportedChains);
             address[] memory destinations = _predictDestinations(supportedChains.length);
 
-            _deployMerchant(currentChain, universalContracts, supportedChainsIds, destinations, usdcs);
-        // }
+            _deployMerchant(currentChain, environment, universalContracts, supportedChainsIds, destinations, usdcs);
+        }
     }
 
-    function _deployMerchant(UniversalChain currentChain, UniversalContracts memory universalContracts, uint256[] memory supportedChains, address[] memory destinations, address[] memory usdcs) internal {
+    function _deployMerchant(UniversalChain currentChain, Environment environment, UniversalContracts memory universalContracts, uint256[] memory supportedChains, address[] memory destinations, address[] memory usdcs) internal {
         console.log("\n-- Deploying merchant on %s --", currentChain.toString());
         vm.createSelectFork(vm.rpcUrl(currentChain.toString()));
         
         address mockImplementation = address(_deployMockImplementation());
 
-        ExternalContracts memory externalContracts = _readExternalContracts(ENVIRONMENT, currentChain);
+        ExternalContracts memory externalContracts = _readExternalContracts(environment, currentChain);
 
         if (currentChain == UniversalChain.Ethereum) {
-            MerchantL1 merchant = _deployMerchantL1(ROUTE_ETHEREUM, mockImplementation, MULTISIG, EXECUTOR, externalContracts, supportedChains, destinations, usdcs);
-            console.log("Merchant: %s", address(merchant));
-            console.log("Route: %s", ROUTE_ETHEREUM);
-            console.log("Admin: %s", MULTISIG);
-            console.log("Executor: %s", EXECUTOR);
-            console.log("Socket: %s", externalContracts.socket);
-            console.log("USDC: %s", externalContracts.usdc);
-            console.log("%s supported chains:", supportedChains.length);
-            for (uint256 i; i < supportedChains.length; ++i) {
-                console.log("%s - Chain ID: %s", i + 1, supportedChains[i]);
-                console.log("%s - Destination: %s", i + 1, destinations[i]);
-                console.log("%s - USDC: %s", i + 1, usdcs[i]);
-            }
-            vm.startBroadcast();
-            merchant.grantRole(merchant.DEFAULT_ADMIN_ROLE(), 0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe);
-            merchant.grantRole(merchant.DEFAULT_ADMIN_ROLE(), 0xdb0BC8Ff3c07ae50128c343882b2163F7732B9ab);
-            merchant.renounceRole(merchant.DEFAULT_ADMIN_ROLE(), msg.sender);
-            vm.stopBroadcast();
+            _deployL1(mockImplementation, externalContracts, supportedChains, destinations, usdcs);
         } else if (currentChain == UniversalChain.Base) {
-            MerchantL2 merchant = _deployMerchantL2(ROUTE_BASE, mockImplementation, universalContracts.merchantController, universalContracts.reactor, MULTISIG, EXECUTOR, externalContracts, supportedChains, destinations, usdcs);
-            console.log("Merchant: %s", address(merchant));
-            console.log("Route: %s", ROUTE_BASE);
-            console.log("Admin: %s", MULTISIG);
-            console.log("Executor: %s", EXECUTOR);
-            console.log("Socket: %s", externalContracts.socket);
-            console.log("USDC: %s", externalContracts.usdc);
-            console.log("%s supported chains:", supportedChains.length);
-            for (uint256 i; i < supportedChains.length; ++i) {
-                console.log("%s - Chain ID: %s", i + 1, supportedChains[i]);
-                console.log("%s - Destination: %s", i + 1, destinations[i]);
-                console.log("%s - USDC: %s", i + 1, usdcs[i]);
-            }
-            vm.startBroadcast();
-            merchant.grantRole(merchant.DEFAULT_ADMIN_ROLE(), 0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe);
-            merchant.grantRole(merchant.DEFAULT_ADMIN_ROLE(), 0xdb0BC8Ff3c07ae50128c343882b2163F7732B9ab);
-            merchant.renounceRole(merchant.DEFAULT_ADMIN_ROLE(), msg.sender);
-            vm.stopBroadcast();
+            _deployL2(ROUTE_BASE, mockImplementation, universalContracts, externalContracts, supportedChains, destinations, usdcs);
         } else {
             revert("Unsupported chain");
         }
+    }
+
+    function _deployL1(address mockImplementation, ExternalContracts memory externalContracts, uint256[] memory supportedChains, address[] memory destinations, address[] memory usdcs) internal {
+        MerchantL1 merchant = _deployMerchantL1(ROUTE_ETHEREUM, mockImplementation, MULTISIG, EXECUTOR, externalContracts, supportedChains, destinations, usdcs);
+        console.log("Merchant: %s", address(merchant));
+        console.log("Route: %s", ROUTE_ETHEREUM);
+        console.log("Admin: %s", MULTISIG);
+        console.log("Executor: %s", EXECUTOR);
+        console.log("Socket: %s", externalContracts.socket);
+        console.log("USDC: %s", externalContracts.usdc);
+        console.log("%s supported chains:", supportedChains.length);
+        for (uint256 i; i < supportedChains.length; ++i) {
+            console.log("%s - Chain ID: %s", i + 1, supportedChains[i]);
+            console.log("%s - Destination: %s", i + 1, destinations[i]);
+            console.log("%s - USDC: %s", i + 1, usdcs[i]);
+        }
+        vm.startBroadcast();
+        merchant.grantRole(merchant.DEFAULT_ADMIN_ROLE(), 0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe);
+        merchant.grantRole(merchant.DEFAULT_ADMIN_ROLE(), 0xdb0BC8Ff3c07ae50128c343882b2163F7732B9ab);
+        merchant.renounceRole(merchant.DEFAULT_ADMIN_ROLE(), msg.sender);
+        vm.stopBroadcast();
+    }
+
+    function _deployL2(uint32 route, address mockImplementation, UniversalContracts memory universalContracts, ExternalContracts memory externalContracts, uint256[] memory supportedChains, address[] memory destinations, address[] memory usdcs) internal {
+        MerchantL2 merchant = _deployMerchantL2(route, mockImplementation, universalContracts.merchantController, universalContracts.reactor, MULTISIG, EXECUTOR, externalContracts, supportedChains, destinations, usdcs);
+        console.log("Merchant: %s", address(merchant));
+        console.log("Route: %s", ROUTE_BASE);
+        console.log("Admin: %s", MULTISIG);
+        console.log("Executor: %s", EXECUTOR);
+        console.log("Socket: %s", externalContracts.socket);
+        console.log("USDC: %s", externalContracts.usdc);
+        console.log("%s supported chains:", supportedChains.length);
+        for (uint256 i; i < supportedChains.length; ++i) {
+            console.log("%s - Chain ID: %s", i + 1, supportedChains[i]);
+            console.log("%s - Destination: %s", i + 1, destinations[i]);
+            console.log("%s - USDC: %s", i + 1, usdcs[i]);
+        }
+        vm.startBroadcast();
+        merchant.grantRole(merchant.DEFAULT_ADMIN_ROLE(), 0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe);
+        merchant.grantRole(merchant.DEFAULT_ADMIN_ROLE(), 0xdb0BC8Ff3c07ae50128c343882b2163F7732B9ab);
+        merchant.renounceRole(merchant.DEFAULT_ADMIN_ROLE(), msg.sender);
+        vm.stopBroadcast();
     }
 
     function _predictDestinations(uint256 length) internal view returns (address[] memory destinations) {
