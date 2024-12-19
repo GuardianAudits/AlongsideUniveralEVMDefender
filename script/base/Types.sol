@@ -69,6 +69,14 @@ library TypesLibrary {
         revert("Invalid chain");
     }
 
+    function toEnvironment(string memory environment) internal pure returns (Environment) {
+        if (keccak256(abi.encodePacked(environment)) == keccak256(abi.encodePacked("production"))) return Environment.Production;
+        if (keccak256(abi.encodePacked(environment)) == keccak256(abi.encodePacked("staging"))) return Environment.Staging;
+        if (keccak256(abi.encodePacked(environment)) == keccak256(abi.encodePacked("development"))) return Environment.Development;
+
+        revert("Invalid environment");
+    }
+
     function chainId(UniversalChain self, Environment environment) internal pure returns (uint256) {
         if (environment == Environment.Production) {
             if (self == UniversalChain.Ethereum) return 1;
