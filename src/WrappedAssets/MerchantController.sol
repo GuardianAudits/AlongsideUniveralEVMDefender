@@ -82,10 +82,10 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     }
 
     bytes32 public constant WITNESS_ROLE = keccak256("WITNESS_ROLE");
-    bytes32 public constant LEGACY_MERCHANT_ROLE = keccak256("LEGACY_MERCHANT_ROLE");
     bytes32 public constant RELAYER_ROLE = keccak256("RELAYER_ROLE");
-    bytes32 public constant RESPONDER_ROLE = keccak256("RESPONDER_ROLE");
+    bytes32 public constant MERCHANT_ROLE = keccak256("MERCHANT_ROLE");
     bytes32 public constant EXECUTOR_ROLE = keccak256("EXECUTOR_ROLE");
+    bytes32 public constant RESPONDER_ROLE = keccak256("RESPONDER_ROLE");
 
     uint256 public constant EPOCH_DURATION = 8 hours;
     uint48 internal constant ADMIN_TRANSFER_DELAY = 1 days;
@@ -109,7 +109,6 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     mapping(address => uint256) public mintLimit;
     mapping(address => bool) public paused;
     mapping(address => bool) public assetsWhitelist;
-    mapping(address => MerchantL2) public merchantWallets;
 
     IERC20 public usdc;
 
@@ -150,35 +149,6 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         }
     }
 
-    function addMerchant(address signer, address merchantWallet) external onlyRole(DEFAULT_ADMIN_ROLE) {
-        if (signer == address(0) || merchantWallet == address(0)) revert ZeroAddress();
-        merchantWallets[signer] = MerchantL2(merchantWallet);
-    }
-
-    /// @notice Mint wrapped asset tokens by a minter
-    /// @dev This function can only be called by a non-paused account with Minter role and requires a valid attestation signature
-    /// @param asset The address of the asset to mint
-    /// @param nonce The nonce to use for the operation
-    /// @param amount The amount of tokens to mint
-    /// @param expiration The expiration of the sinagture
-    /// @param attestationSig The signature provided by the attestation service
-    function mint(address asset, uint256 nonce, uint256 amount, uint256 expiration, bytes memory attestationSig)
-        public
-        whitelistedAsset(asset)
-        onlyRole(LEGACY_MERCHANT_ROLE)
-        notPaused(msg.sender)
-    {
-        Operation memory op = Operation(OperationType.Mint, asset, msg.sender, amount, expiration, nonce);
-        bytes32 digest = _validateAndHashOperation(op);
-
-        address witness = _validateSignatureAndRole(digest, WITNESS_ROLE, attestationSig);
-        _checkNotPaused(witness);
-
-        _useUnorderedNonce(msg.sender, op.nonce);
-
-        _mint(asset, msg.sender, witness, msg.sender, amount);
-    }
-
     function mintAndSell(
         bytes memory order,
         bytes memory witnessSig,
@@ -189,7 +159,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
 
         // Validate the order and get the merchant
         (address witness, address merchantSigner) = _validateOrderAndAttestation(exclusiveDutchOrder, witnessSig, merchantSig);
-        MerchantL2 merchant = merchantWallets[merchantSigner];
+        MerchantL2 merchant = MerchantL2(exclusiveDutchOrder.exclusiveFiller);
 
         // Validate the input token
         DutchInput memory input = exclusiveDutchOrder.input;
@@ -200,23 +170,10 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         _checkWhitelistedAsset(address(output.token));
 
         // Mint the tokens
-        _mint(output.token, msg.sender, witness, msg.sender, output.startAmount);
+        _mint(output.token, address(merchant), witness, address(merchant), output.startAmount);
 
         // Call the merchant to execute the order
         merchant.executeOrder(exclusiveDutchOrder, merchantSig, userSig);
-    }
-
-    /// @notice Burn wrapped asset tokens
-    /// @dev This function can only be called by a non-paused account with Burner role
-    /// @param asset The address of the asset to burn
-    /// @param amount The amount of tokens to burn
-    function burn(address asset, uint256 amount)
-        external
-        onlyRole(LEGACY_MERCHANT_ROLE)
-        whitelistedAsset(asset)
-        notPaused(msg.sender)
-    {
-        _burn(asset, msg.sender, amount);
     }
 
     /// @notice Buy wrapped asset tokens and burn them
@@ -290,6 +247,11 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         for (uint256 i; i < length; ++i) {
             _setAssetWhitelist(assets[i], whitelist);
         }
+    }
+
+    function addMerchant(address signer, address merchantWallet) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        if (signer == address(0) || merchantWallet == address(0)) revert ZeroAddress();
+        merchantWallets[signer] = MerchantL2(merchantWallet);
     }
 
     function setMintLimit(address account, uint256 limit) external onlyRole(DEFAULT_ADMIN_ROLE) {
