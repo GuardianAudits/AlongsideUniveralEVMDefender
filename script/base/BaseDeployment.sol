@@ -110,7 +110,7 @@ contract BaseDeployment is Script {
         return MerchantL2(address(merchantProxy));
     }
 
-    function _deployMerchantController(Asset[] memory assets, Actor[] memory operators, address oracle, address multisig) internal returns (MerchantController) {
+    function _deployMerchantController(Asset[] memory assets, Actor[] memory operators, address oracle, address usdc, address multisig) internal returns (MerchantController) {
         address[] memory deployedAssets = new address[](assets.length);
         for (uint256 i; i < assets.length; ++i) {
             deployedAssets[i] = assets[i].assetAddr;
@@ -139,7 +139,7 @@ contract BaseDeployment is Script {
         vm.startBroadcast();
         MerchantController merchantController =
             new MerchantController{salt: DEPLOY_SALT}(multisig);
-        merchantController.initialize(oracle, operatorsArray, deployedAssets);
+        merchantController.initialize(oracle, usdc, operatorsArray, deployedAssets);
         vm.stopBroadcast();
 
         return merchantController;

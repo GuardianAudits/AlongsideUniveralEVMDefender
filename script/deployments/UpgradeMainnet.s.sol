@@ -38,7 +38,7 @@ contract UpgradeMainnetScript is Script, BaseDeployment, JsonParser, Assertions 
         universalContracts.oracle = address(oracle);
 
         // Deploy Merchant Controller
-        MerchantController merchantController = _deployMerchantController(assets, operators, address(oracle), multisig);
+        MerchantController merchantController = _deployMerchantController(assets, operators, address(oracle), externalContracts.usdc, multisig);
         universalContracts.merchantController = address(merchantController);
 
         // Deploy new Factory

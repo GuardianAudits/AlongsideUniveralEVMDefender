@@ -33,7 +33,7 @@ contract GrantRole is Script {
 
         batch[0] = GnosisTransaction({
             to: address(merchantController),
-            data: abi.encodeWithSelector(AccessControl.grantRole.selector, merchantController.LEGACY_MERCHANT_ROLE(), address(0x77C846c62DC7A04cc108A5D6285Ad4D1259cDF11))
+            data: abi.encodeWithSelector(AccessControl.grantRole.selector, merchantController.MERCHANT_ROLE(), address(0x77C846c62DC7A04cc108A5D6285Ad4D1259cDF11))
         });
 
         GnosisTest gnosis = new GnosisTest(MULTISIG);
