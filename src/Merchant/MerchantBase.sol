@@ -85,7 +85,8 @@ abstract contract MerchantBase is
 
     function __MerchantBase_init(
         address admin,
-        address executor,
+        address[] memory actors,
+        bytes32[] memory roles,
         uint256[] memory chainIds,
         address[] memory destinations,
         address[] memory usdc
@@ -96,7 +97,11 @@ abstract contract MerchantBase is
         __AccessControl_init();
 
         _grantRole(DEFAULT_ADMIN_ROLE, admin);
-        _grantRole(EXECUTOR_ROLE, executor);
+
+        uint256 actorsLength = actors.length;
+        for (uint256 i = 0; i < actorsLength; i++) {
+            _grantRole(roles[i], actors[i]);
+        }
 
         for (uint256 i = 0; i < length; i++) {
             if (destinations[i] == address(0) || usdc[i] == address(0)) revert ZeroAddress();

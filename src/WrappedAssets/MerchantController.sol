@@ -42,7 +42,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     error InvalidOrderOutput();
     error InvalidOrderInputToken();
     error InvalidOrderOutputToken();
-    error MintLimitReached();
+    error MintLimitReached(uint256 limitValue, uint256 mintValue);
     error SameChain();
     error SignatureExpired();
     error SignerIsNotWitness();
@@ -81,9 +81,9 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         uint256 limit;
     }
 
+    bytes32 public constant MERCHANT_ROLE = keccak256("MERCHANT_ROLE");
     bytes32 public constant WITNESS_ROLE = keccak256("WITNESS_ROLE");
     bytes32 public constant RELAYER_ROLE = keccak256("RELAYER_ROLE");
-    bytes32 public constant MERCHANT_ROLE = keccak256("MERCHANT_ROLE");
     bytes32 public constant EXECUTOR_ROLE = keccak256("EXECUTOR_ROLE");
     bytes32 public constant RESPONDER_ROLE = keccak256("RESPONDER_ROLE");
 
@@ -129,7 +129,10 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         EIP712("Universal Assets Merchant Controller", "1")
     {}
 
-    function initialize(address _oracle, Operator[] memory operators, address[] memory assets) external initializer {
+    function initialize(address _oracle, address _usdc, Operator[] memory operators, address[] memory assets) external initializer {
+        if (_usdc == address(0)) revert ZeroAddress();
+        usdc = IERC20(_usdc);
+
         _setOracle(_oracle);
 
         uint256 length = operators.length;
@@ -138,7 +141,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
             if (operator.operator == address(0)) revert ZeroAddress();
 
             _grantRole(operator.role, operator.operator);
-            if (operator.role == LEGACY_MERCHANT_ROLE || operator.role == WITNESS_ROLE) {
+            if (operator.role == MERCHANT_ROLE || operator.role == WITNESS_ROLE) {
                 _setMintLimit(operator.operator, operator.limit);
             }
         }
@@ -158,8 +161,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         ExclusiveDutchOrder memory exclusiveDutchOrder = abi.decode(order, (ExclusiveDutchOrder));
 
         // Validate the order and get the merchant
-        (address witness, address merchantSigner) = _validateOrderAndAttestation(exclusiveDutchOrder, witnessSig, merchantSig);
-        MerchantL2 merchant = MerchantL2(exclusiveDutchOrder.exclusiveFiller);
+        (address witness, MerchantL2 merchant) = _validateOrderAndAttestation(exclusiveDutchOrder, witnessSig);
 
         // Validate the input token
         DutchInput memory input = exclusiveDutchOrder.input;
@@ -191,8 +193,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         ExclusiveDutchOrder memory exclusiveDutchOrder = abi.decode(order, (ExclusiveDutchOrder));
 
         // Validate the order and get the merchant
-        (, address merchantSigner) = _validateOrderAndAttestation(exclusiveDutchOrder, witnessSig, merchantSig);
-        MerchantL2 merchant = merchantWallets[merchantSigner];
+        (, MerchantL2 merchant) = _validateOrderAndAttestation(exclusiveDutchOrder, witnessSig);
 
         // Validate the input token
         DutchInput memory input = exclusiveDutchOrder.input;
@@ -227,7 +228,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     /// @dev This function can only be called by a multisig with Executor role on a non-paused account
     /// @param account The account to override the epoch for
     function resetEpoch(address account) external onlyRole(EXECUTOR_ROLE) notPaused(account) {
-        if (!hasRole(LEGACY_MERCHANT_ROLE, account) && !hasRole(WITNESS_ROLE, account)) {
+        if (!hasRole(MERCHANT_ROLE, account) && !hasRole(WITNESS_ROLE, account)) {
             revert InvalidRole();
         }
 
@@ -247,11 +248,6 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         for (uint256 i; i < length; ++i) {
             _setAssetWhitelist(assets[i], whitelist);
         }
-    }
-
-    function addMerchant(address signer, address merchantWallet) external onlyRole(DEFAULT_ADMIN_ROLE) {
-        if (signer == address(0) || merchantWallet == address(0)) revert ZeroAddress();
-        merchantWallets[signer] = MerchantL2(merchantWallet);
     }
 
     function setMintLimit(address account, uint256 limit) external onlyRole(DEFAULT_ADMIN_ROLE) {
@@ -298,7 +294,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     }
 
     function _setMintLimit(address minter, uint256 limit) internal {
-        if (!hasRole(LEGACY_MERCHANT_ROLE, minter) && !hasRole(WITNESS_ROLE, minter) && address(merchantWallets[minter]) == address(0)) revert InvalidRole();
+        if (!hasRole(MERCHANT_ROLE, minter) && !hasRole(WITNESS_ROLE, minter)) revert InvalidRole();
         mintLimit[minter] = limit;
     }
 
@@ -361,7 +357,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         if (mintVal == usdValue) {
             return mintVal;
         } else {
-            revert MintLimitReached();
+            revert MintLimitReached(mintVal, usdValue);
         }
     }
 
@@ -403,18 +399,17 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         emit TokensBurnt(asset, account, amount);
     }
 
-    function _validateOrderAndAttestation(ExclusiveDutchOrder memory order, bytes memory witnessSig, bytes memory merchantSig) internal returns (address, address) {
+    function _validateOrderAndAttestation(ExclusiveDutchOrder memory order, bytes memory witnessSig) internal returns (address, MerchantL2) {
         if (order.outputs.length != 1) revert InvalidOrderOutput();
 
         bytes32 digest = ExclusiveDutchOrderLib.hash(order);
         address witness = ECDSA.recover(digest, witnessSig);
-        address merchant = ECDSA.recover(digest, merchantSig);
 
         _checkRoleAndPaused(witness, WITNESS_ROLE);
-        _checkPaused(merchant);
+        _checkRoleAndPaused(order.exclusiveFiller, MERCHANT_ROLE);
         _useUnorderedNonce(witness, order.info.nonce);
 
-        return (witness, merchant);
+        return (witness, MerchantL2(order.exclusiveFiller));
     }
 
     function _checkRoleAndPaused(address account, bytes32 role) internal view {
