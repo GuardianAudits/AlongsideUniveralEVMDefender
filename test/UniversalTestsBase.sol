@@ -9,17 +9,30 @@ import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
 import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
 
 import {ExclusiveDutchOrderReactor} from "UniswapX/src/reactors/ExclusiveDutchOrderReactor.sol";
+import {ExclusiveDutchOrderLib, ExclusiveDutchOrder} from "UniswapX/src/lib/ExclusiveDutchOrderLib.sol";
+import {DutchOutput, DutchInput, DutchOrderLib} from "UniswapX/src/lib/DutchOrderLib.sol";
+import {OrderInfoLib} from "UniswapX/src/lib/OrderInfoLib.sol";
+import {OrderInfo, SignedOrder} from "UniswapX/src/base/ReactorStructs.sol";
 import {OrderQuoter} from "UniswapX/src/lens/OrderQuoter.sol";
-import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
+import {PermitSignature} from "UniswapX/test/util/PermitSignature.sol";
 
 import {MerchantL1} from "src/Merchant/MerchantL1.sol";
 import {MerchantL2} from "src/Merchant/MerchantL2.sol";
 
-import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
+
+import {ERC20} from "solmate/src/tokens/ERC20.sol";
 import {ERC1967Proxy} from "openzeppelin-contracts/proxy/ERC1967/ERC1967Proxy.sol";
 import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/UpgradeableBeacon.sol";
 
-abstract contract UniversalTestsBase is Test {
+
+import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
+import {IReactor} from "UniswapX/src/interfaces/IReactor.sol";
+import {IValidationCallback} from "UniswapX/src/interfaces/IValidationCallback.sol";
+import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
+
+abstract contract UniversalTestsBase is Test, PermitSignature {
+    bool public VERBOSE = false;
+
     address public constant SOCKET_GATEWAY = 0x3a23F943181408EAC424116Af7b7790c94Cb97a5;
 
     address constant USDC_MAINNET = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48;
@@ -33,18 +46,19 @@ abstract contract UniversalTestsBase is Test {
     bytes32 public constant WITNESS_ROLE = keccak256("WITNESS_ROLE");
     bytes32 public constant RESPONDER_ROLE = keccak256("RESPONDER_ROLE");
     bytes32 public constant EXECUTOR_ROLE = keccak256("EXECUTOR_ROLE");
+    bytes32 public constant MERCHANT_ROLE = keccak256("MERCHANT_ROLE");
+    bytes32 public constant SIGNER_ROLE = keccak256("SIGNER_ROLE");
+    bytes32 public constant RELAYER_ROLE = keccak256("RELAYER_ROLE");
 
     ERC20Mock public constant usdcBase = ERC20Mock(USDC_BASE);
     ERC20Mock public constant usdcMainnet = ERC20Mock(USDC_MAINNET);
 
     address public immutable MULTISIG;
     uint256 public immutable MULTISIG_KEY;
-    address public immutable MINTER;
-    uint256 public immutable MINTER_KEY;
-    address public immutable MINTER2;
-    uint256 public immutable MINTER2_KEY;
-    address public immutable BURNER;
-    uint256 public immutable BURNER_KEY;
+    address public immutable MERCHANT_SIGNER;
+    uint256 public immutable MERCHANT_SIGNER_KEY;
+    address public immutable MERCHANT2_SIGNER;
+    uint256 public immutable MERCHANT2_SIGNER_KEY;
     address public immutable USER;
     uint256 public immutable USER_KEY;
     address public immutable USER2;
@@ -57,6 +71,8 @@ abstract contract UniversalTestsBase is Test {
     uint256 public immutable EXECUTOR_KEY;
     address public immutable RESPONDER;
     uint256 public immutable RESPONDER_KEY;
+    address public immutable RELAYER;
+    uint256 public immutable RELAYER_KEY;
 
     address public immutable WHITELISTED_DESTINATION;
 
@@ -74,15 +90,15 @@ abstract contract UniversalTestsBase is Test {
 
     constructor() {
         (MULTISIG, MULTISIG_KEY) = makeAddrAndKey("MULTISIG");
-        (MINTER, MINTER_KEY) = makeAddrAndKey("MINTER");
-        (MINTER2, MINTER2_KEY) = makeAddrAndKey("MINTER 2");
-        (BURNER, BURNER_KEY) = makeAddrAndKey("BURNER");
+        (MERCHANT_SIGNER, MERCHANT_SIGNER_KEY) = makeAddrAndKey("MERCHANT SIGNER");
+        (MERCHANT2_SIGNER, MERCHANT2_SIGNER_KEY) = makeAddrAndKey("MERCHANT 2 SIGNER");
         (USER, USER_KEY) = makeAddrAndKey("USER");
         (USER2, USER2_KEY) = makeAddrAndKey("USER 2");
         (BLACKLISTED_USER, BLACKLISTED_USER_KEY) = makeAddrAndKey("BLACKLISTED USER");
         (WITNESS, WITNESS_KEY) = makeAddrAndKey("WITNESS");
         (EXECUTOR, EXECUTOR_KEY) = makeAddrAndKey("EXECUTOR");
         (RESPONDER, RESPONDER_KEY) = makeAddrAndKey("RESPONDER");
+        (RELAYER, RELAYER_KEY) = makeAddrAndKey("RELAYER");
         WHITELISTED_DESTINATION = makeAddr("WHITELISTED DESTINATION");
     }
 
@@ -97,10 +113,30 @@ abstract contract UniversalTestsBase is Test {
         deployCodeTo("ERC20Mock.sol", USDC_BASE);
         vm.label(address(usdcBase), "Base USDC");
 
+        _deployPermit2();
         _deployReactor();
         _deployQuoter();
-        _deployMerchantBase();
-        _deployMerchantMainnet();
+        _deployMerchantL1();
+        _deployMerchantL2();
+
+        // User gives USDC approval to permit 2 contract.
+        vm.prank(USER);
+        usdcBase.approve(address(permit2), type(uint256).max);
+
+        vm.startPrank(MULTISIG);
+        merchantController.grantRole(merchantController.MERCHANT_ROLE(), address(merchantBase));
+        merchantController.setMintLimit(address(merchantBase), 220_000 ether);
+        merchantBase.grantRole(merchantBase.SIGNER_ROLE(), MERCHANT_SIGNER);
+        vm.stopPrank();
+
+        for (uint256 i; i < assets.length; ++i) {
+            address asset = address(assets[i]);
+            vm.prank(MULTISIG);
+            oracle.setFeed(asset, UniversalOracle.FeedType.Manual, bytes31(uint248(1 ether)));
+
+            vm.prank(USER);
+            IERC20(asset).approve(address(permit2), type(uint256).max);
+        }
     }
 
     function _deployOracle() internal returns (UniversalOracle) {
@@ -111,18 +147,17 @@ abstract contract UniversalTestsBase is Test {
 
     function _deployMerchantController() internal returns (MerchantController) {
         require(address(oracle) != address(0), "Oracle not deployed");
+        require(address(usdcBase) != address(0), "Base USDC is not deployed");
 
-        MerchantController.Operator[] memory operators = new MerchantController.Operator[](1);
+        MerchantController.Operator[] memory operators = new MerchantController.Operator[](3);
         operators[0] = MerchantController.Operator(WITNESS_ROLE, WITNESS, 220_000 ether);
-
-        uint256[] memory whitelistedChains = new uint256[](2);
-        whitelistedChains[0] = 42161;
-        whitelistedChains[1] = 8453;
+        operators[1] = MerchantController.Operator(RESPONDER_ROLE, RESPONDER, 0);
+        operators[2] = MerchantController.Operator(RELAYER_ROLE, RELAYER, 0);
 
         address[] memory whitelistedAssets;
 
         merchantController = new MerchantController(MULTISIG);
-        merchantController.initialize(address(oracle), operators, whitelistedAssets);
+        merchantController.initialize(address(oracle), address(usdcBase), operators, whitelistedAssets);
         return merchantController;
     }
 
@@ -162,7 +197,7 @@ abstract contract UniversalTestsBase is Test {
         return quoter;
     }
 
-    function _deployMerchantBase() internal returns (MerchantL2) {
+    function _deployMerchantL2() internal returns (MerchantL2) {
         require(address(usdcMainnet) != address(0), "Mainnet USDC is not deployed");
         require(address(usdcBase) != address(0), "Base USDC is not deployed");
         require(address(merchantController) != address(0), "Merchant controller not deployed");
@@ -170,6 +205,17 @@ abstract contract UniversalTestsBase is Test {
 
         address mockGateway = makeAddr("MOCK SOCKET GATEWAY");
         uint32 bungeeAcrossRoute = 411;
+
+        address[] memory actors = new address[](4);
+        bytes32[] memory roles = new bytes32[](4);
+        actors[0] = MERCHANT_SIGNER;
+        roles[0] = SIGNER_ROLE;
+        actors[1] = MERCHANT2_SIGNER;
+        roles[1] = SIGNER_ROLE;
+        actors[2] = WITNESS;
+        roles[2] = WITNESS_ROLE;
+        actors[3] = EXECUTOR;
+        roles[3] = EXECUTOR_ROLE;
 
         uint256[] memory whitelistedChains = new uint256[](1);
         whitelistedChains[0] = 1;
@@ -186,10 +232,11 @@ abstract contract UniversalTestsBase is Test {
             address(merchantImpl),
             abi.encodeWithSelector(
                 merchantImpl.initialize.selector,
+                address(merchantController),
                 address(reactor),
-                address(mockGateway),
                 MULTISIG,
-                EXECUTOR,
+                actors,
+                roles,
                 whitelistedChains,
                 destinations,
                 usdc
@@ -205,11 +252,18 @@ abstract contract UniversalTestsBase is Test {
         return merchantBase;
     }
 
-    function _deployMerchantMainnet() internal returns (MerchantL1) {
+    function _deployMerchantL1() internal returns (MerchantL1) {
         require(address(usdcMainnet) != address(0), "Mainnet USDC is not deployed");
         require(address(usdcBase) != address(0), "Base USDC is not deployed");
 
         uint32 bungeeAcrossRoute = 429;
+
+        address[] memory actors = new address[](2);
+        bytes32[] memory roles = new bytes32[](2);
+        actors[0] = WITNESS;
+        roles[0] = WITNESS_ROLE;
+        actors[1] = EXECUTOR;
+        roles[1] = EXECUTOR_ROLE;
 
         uint256[] memory whitelistedChains = new uint256[](1);
         whitelistedChains[0] = 8453;
@@ -225,7 +279,7 @@ abstract contract UniversalTestsBase is Test {
         ERC1967Proxy proxy = new ERC1967Proxy(
             address(merchantImpl),
             abi.encodeWithSelector(
-                merchantImpl.initialize.selector, MULTISIG, EXECUTOR, whitelistedChains, destinations, usdc
+                merchantImpl.initialize.selector, MULTISIG, actors, roles, whitelistedChains, destinations, usdc
             )
         );
 
@@ -248,5 +302,149 @@ abstract contract UniversalTestsBase is Test {
 
         vm.etch(0x000000000022D473030F116dDEE9F6B43aC78BA3, bytecode);
         permit2 = IPermit2(0x000000000022D473030F116dDEE9F6B43aC78BA3);
+    }
+
+    function _mintAndSell(address asset, uint256 assetAmount, uint256 usdcAmount, uint256 nonce) internal {
+        // Create Order Info
+        OrderInfo memory info = OrderInfo({
+            reactor: IReactor(address(reactor)),
+            swapper: USER,
+            nonce: nonce,
+            deadline: block.timestamp + 5 minutes,
+            additionalValidationContract: IValidationCallback(address(0)),
+            additionalValidationData: abi.encodePacked()
+        });
+
+        // Create Order Token Input
+        DutchInput memory input = DutchInput({
+            token: ERC20(address(usdcBase)),
+            startAmount: usdcAmount,
+            endAmount: usdcAmount // Input amount will stay constant during the auction
+        });
+
+        // Create Order Token Output
+        DutchOutput memory output = DutchOutput({
+            token: asset,
+            startAmount: assetAmount,
+            endAmount: assetAmount,
+            recipient: USER
+        });
+        DutchOutput[] memory outputs = new DutchOutput[](1);
+        outputs[0] = output;
+
+        // Build Dutch Order
+        ExclusiveDutchOrder memory order = ExclusiveDutchOrder({
+            info: info,
+            decayStartTime: 2 minutes,
+            decayEndTime: 5 minutes,
+            exclusiveFiller: address(merchantBase),
+            exclusivityOverrideBps: 0,
+            input: input,
+            outputs: outputs
+        });
+
+        // Sign order from merchant, witness, and user
+        bytes32 digest = ExclusiveDutchOrderLib.hash(order);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+        bytes memory merchantSig = _sign(MERCHANT_SIGNER_KEY, digest);
+        bytes memory userSig = signOrder(USER_KEY, address(permit2), order);
+
+        // Call mintAndSell from relayer
+        vm.prank(RELAYER);
+        merchantController.mintAndSell(abi.encode(order), witnessSig, merchantSig, userSig);
+    }
+
+    function _buyAndBurn(address asset, uint256 assetAmount, uint256 usdcAmount, uint256 nonce) internal {
+        // Create Order Info
+        OrderInfo memory info = OrderInfo({
+            reactor: IReactor(address(reactor)),
+            swapper: USER,
+            nonce: nonce,
+            deadline: block.timestamp + 5 minutes,
+            additionalValidationContract: IValidationCallback(address(0)),
+            additionalValidationData: abi.encodePacked()
+        });
+
+        // Create Order Token Input
+        DutchInput memory input = DutchInput({
+            token: ERC20(asset),
+            startAmount: assetAmount,
+            endAmount: assetAmount // Input amount will stay constant during the auction
+        });
+
+        // Create Order Token Output
+        DutchOutput memory output = DutchOutput({
+            token: address(usdcBase),
+            startAmount: usdcAmount,
+            endAmount: usdcAmount,
+            recipient: USER
+        });
+        DutchOutput[] memory outputs = new DutchOutput[](1);
+        outputs[0] = output;
+
+        // Build Dutch Order
+        ExclusiveDutchOrder memory order = ExclusiveDutchOrder({
+            info: info,
+            decayStartTime: 2 minutes,
+            decayEndTime: 5 minutes,
+            exclusiveFiller: address(merchantBase),
+            exclusivityOverrideBps: 0,
+            input: input,
+            outputs: outputs
+        });
+
+        // Sign order from merchant, witness, and user
+        bytes32 digest = ExclusiveDutchOrderLib.hash(order);
+        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
+        bytes memory merchantSig = _sign(MERCHANT_SIGNER_KEY, digest);
+        bytes memory userSig = signOrder(USER_KEY, address(permit2), order);
+
+        // Call mintAndSell from relayer
+        vm.prank(RELAYER);
+        merchantController.buyAndBurn(abi.encode(order), witnessSig, merchantSig, userSig);
+    }
+
+    function _hashOrder(ExclusiveDutchOrder memory order) internal pure returns (bytes32) {
+        bytes32 outputHash = keccak256(
+            abi.encode(
+                DutchOrderLib.DUTCH_OUTPUT_TYPE_HASH,
+                order.outputs[0].token,
+                order.outputs[0].startAmount,
+                order.outputs[0].endAmount,
+                order.outputs[0].recipient
+            )
+        );
+
+        bytes32 infoHash = keccak256(
+            abi.encode(
+                OrderInfoLib.ORDER_INFO_TYPE_HASH,
+                order.info.reactor,
+                order.info.swapper,
+                order.info.nonce,
+                order.info.deadline,
+                order.info.additionalValidationContract,
+                keccak256(order.info.additionalValidationData)
+            )
+        );
+
+        return keccak256(
+            abi.encode(
+                ExclusiveDutchOrderLib.ORDER_TYPE_HASH,
+                infoHash,
+                order.decayStartTime,
+                order.decayEndTime,
+                order.exclusiveFiller,
+                order.exclusivityOverrideBps,
+                order.input.token,
+                order.input.startAmount,
+                order.input.endAmount,
+                outputHash
+            )
+        );
+    }
+
+    function _sign(uint256 key, bytes32 digest) internal pure returns (bytes memory) {
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(key, digest);
+        return abi.encodePacked(r, s, v);
     }
 }
