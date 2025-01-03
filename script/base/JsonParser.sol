@@ -3,7 +3,7 @@ pragma solidity ^0.8.0;
 
 import {Script, stdJson, console} from "forge-std/Script.sol";
 
-import {Actor, Merchant, Asset, UniversalChain, Environment, ExternalContracts, FeedType, UniversalContracts, TypesLibrary} from "./Types.sol";
+import "./Types.sol";
 
 contract JsonParser is Script {
     using stdJson for string;
@@ -12,9 +12,17 @@ contract JsonParser is Script {
 
     string constant FILE_PATH = "script/Universal.json";
 
+    struct MerchantContract {
+        string name;
+        MerchantType merchantType;
+        address merchantAddr;
+    }
+
     Asset[] private _assets;
     Actor[] private _actors;
-    Merchant[] private _merchants;
+    MerchantContract[] private _merchants;
+    mapping(address => Actor[]) private _merchantActors;
+    
 
     function _baseKey(Environment environment) internal pure returns (string memory) {
         return string(abi.encodePacked(".", environment.toString()));
@@ -91,12 +99,11 @@ contract JsonParser is Script {
         }
     }
 
-    function _readActors(Environment environment, UniversalChain chain) internal returns (Actor[] memory actors, address multisig) {
+    function _readMerchantControllerActors(Environment environment, UniversalChain chain) internal returns (Actor[] memory actors) {
         string memory json = vm.readFile(FILE_PATH);
 
         for (uint256 i; true; ++i) {
-            string memory key =
-                string(abi.encodePacked(_baseKey(environment), ".", chain.toString(), ".actors[", vm.toString(i), "]"));
+            string memory key = string(abi.encodePacked(_baseKey(environment), ".", chain.toString(), ".actors[", vm.toString(i), "]"));
             if (!vm.keyExistsJson(json, key)) break;
 
             Actor memory actor = Actor({
@@ -111,19 +118,44 @@ contract JsonParser is Script {
                 actor.limit = json.readUint(limitKey);
             }
 
-            uint256 length = actor.roles.length;
-            for (uint256 j; j < length; ++j) {
-                if (actor.roles[j] == 0x0000000000000000000000000000000000000000000000000000000000000000) {
-                    multisig = actor.account;
-                    continue;
-                }
-            }
-            if(actor.account != multisig) {
-                _actors.push(actor);
-            }
+            _actors.push(actor);
         }
 
         actors = _storageToMemory(_actors);
+    }
+
+    function _readMerchants(Environment environment, UniversalChain chain) internal returns (Merchant[] memory merchants) {
+        string memory json = vm.readFile(FILE_PATH);
+        string memory baseKey = string(abi.encodePacked(_baseKey(environment), ".", chain.toString(), ".merchants."));
+
+        for (uint256 i; true; ++i) {
+            string memory key = string(abi.encodePacked(baseKey, "[", vm.toString(i), "]"));
+            if (!vm.keyExistsJson(json, key)) break;
+
+            MerchantContract memory merchantContract = MerchantContract({
+                name: json.readString(string(abi.encodePacked(key, ".name"))),
+                merchantType: chain == UniversalChain.Ethereum ? MerchantType.L1 : MerchantType.L2,
+                merchantAddr: json.readAddress(string(abi.encodePacked(key, ".address")))
+            });
+
+            _merchants.push(merchantContract);
+
+            for (uint256 j; true; ++j) {
+                string memory actorKey = string(abi.encodePacked(key, ".actors[", vm.toString(j), "]"));
+                if (!vm.keyExistsJson(json, actorKey)) break;
+
+                Actor memory actor = Actor({
+                    name: json.readString(string(abi.encodePacked(actorKey, ".name"))),
+                    account: json.readAddress(string(abi.encodePacked(actorKey, ".address"))),
+                    roles: json.readBytes32Array(string(abi.encodePacked(actorKey, ".roles"))),
+                    limit: 0
+                });
+
+                _merchantActors[merchantContract.merchantAddr].push(actor);
+            }
+        }
+
+        merchants = _storageToMemory(_merchants, _merchantActors);
     }
 
     function _storageToMemory(Asset[] storage storageAssets) internal view returns (Asset[] memory assets) {
@@ -139,6 +171,19 @@ contract JsonParser is Script {
 
         for (uint256 i; i < storageActors.length; ++i) {
             actors[i] = _actors[i];
+        }
+    }
+
+    function _storageToMemory(MerchantContract[] storage storageMerchants, mapping(address => Actor[]) storage storageMerchantActors) internal view returns (Merchant[] memory merchants) {
+        merchants = new Merchant[](storageMerchants.length);
+
+        for (uint256 i; i < storageMerchants.length; ++i) {
+            merchants[i] = Merchant({
+                name: storageMerchants[i].name,
+                merchantType: storageMerchants[i].merchantType,
+                merchantAddr: storageMerchants[i].merchantAddr,
+                actors: storageMerchantActors[storageMerchants[i].merchantAddr]
+            });
         }
     }
 

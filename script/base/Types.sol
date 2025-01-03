@@ -56,10 +56,20 @@ struct Actor {
 }
 
 struct Merchant {
+    string name;
     MerchantType merchantType;
     address merchantAddr;
     Actor[] actors;
 }
+
+bytes32 constant DEFAULT_ADMIN_ROLE = bytes32(0);
+bytes32 constant MERCHANT_ROLE = keccak256("MERCHANT_ROLE");
+bytes32 constant WITNESS_ROLE = keccak256("WITNESS_ROLE");
+bytes32 constant RELAYER_ROLE = keccak256("RELAYER_ROLE");
+bytes32 constant EXECUTOR_ROLE = keccak256("EXECUTOR_ROLE");
+bytes32 constant RESPONDER_ROLE = keccak256("RESPONDER_ROLE");
+bytes32 constant SIGNER_ROLE = keccak256("SIGNER_ROLE");
+
 
 library TypesLibrary {
     function toString(Environment self) internal pure returns (string memory) {
@@ -124,6 +134,17 @@ library TypesLibrary {
         }
 
         revert("Invalid chain");
+    }
+
+    function roleToString(bytes32 role) internal pure returns (string memory) {
+        if (role == keccak256("DEFAULT_ADMIN_ROLE")) return "DEFAULT ADMIN_ROLE";
+        if (role == keccak256("RESPONDER_ROLE")) return "RESPONDER_ROLE";
+        if (role == keccak256("WITNESS_ROLE")) return "WITNESS_ROLE";
+        if (role == keccak256("EXECUTOR_ROLE")) return "EXECUTOR_ROLE";
+        if (role == keccak256("MERCHANT_ROLE")) return "MERCHANT_ROLE";
+        if (role == keccak256("RELAYER_ROLE")) return "RELAYER_ROLE";
+        if (role == keccak256("SIGNER_ROLE")) return "SIGNER_ROLE";
+        else return "UNKNOWN ROLE!";
     }
 
     function remainingChains(UniversalChain self, UniversalChain[] memory chains) internal pure returns (UniversalChain[] memory supportedChains) {
