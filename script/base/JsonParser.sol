@@ -3,7 +3,7 @@ pragma solidity ^0.8.0;
 
 import {Script, stdJson, console} from "forge-std/Script.sol";
 
-import {Actor, Asset, UniversalChain, Environment, ExternalContracts, FeedType, UniversalContracts, TypesLibrary} from "./Types.sol";
+import {Actor, Merchant, Asset, UniversalChain, Environment, ExternalContracts, FeedType, UniversalContracts, TypesLibrary} from "./Types.sol";
 
 contract JsonParser is Script {
     using stdJson for string;
@@ -14,7 +14,7 @@ contract JsonParser is Script {
 
     Asset[] private _assets;
     Actor[] private _actors;
-
+    Merchant[] private _merchants;
 
     function _baseKey(Environment environment) internal pure returns (string memory) {
         return string(abi.encodePacked(".", environment.toString()));

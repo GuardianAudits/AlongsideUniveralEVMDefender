@@ -53,7 +53,7 @@ contract MerchantL2 is MerchantBase {
             revert ZeroAddress();
         }
 
-        __MerchantBase_init(admin, actors, roles, chainIds, destinations, usdc);
+        __MerchantBase_init(actors, roles, chainIds, destinations, usdc);
 
         controller = MerchantController(_controller);
         reactor = ExclusiveDutchOrderReactor(payable(_reactor));

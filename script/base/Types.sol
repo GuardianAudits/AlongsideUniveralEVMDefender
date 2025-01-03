@@ -35,6 +35,11 @@ enum FeedType {
     Chainlink
 }
 
+enum MerchantType {
+    L1,
+    L2
+}
+
 struct Asset {
     string name;
     string symbol;
@@ -48,6 +53,12 @@ struct Actor {
     address account;
     bytes32[] roles;
     uint256 limit;
+}
+
+struct Merchant {
+    MerchantType merchantType;
+    address merchantAddr;
+    Actor[] actors;
 }
 
 library TypesLibrary {

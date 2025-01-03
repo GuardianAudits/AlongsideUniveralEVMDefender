@@ -10,14 +10,13 @@ contract MerchantL1 is MerchantBase {
     {}
 
     function initialize(
-        address admin,
         address[] memory actors,
         bytes32[] memory roles,
         uint256[] memory chainIds,
         address[] memory destinations,
         address[] memory usdc
     ) external initializer {
-        __MerchantBase_init(admin, actors, roles, chainIds, destinations, usdc);
+        __MerchantBase_init(actors, roles, chainIds, destinations, usdc);
     }
 
     function depositUsdc(uint256 amount) external onlyRole(EXECUTOR_ROLE) {
