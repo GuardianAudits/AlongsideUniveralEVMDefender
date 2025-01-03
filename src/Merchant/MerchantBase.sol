@@ -111,6 +111,13 @@ abstract contract MerchantBase is
         IERC20(token).transfer(msg.sender, amount);
     }
 
+    function setChainData(uint256 chainId, bool whitelisted, address destination, address usdc)
+        external
+        onlyRole(DEFAULT_ADMIN_ROLE)
+    {
+        chainsData[chainId] = ChainsData({whitelisted: whitelisted, destination: destination, usdc: usdc});
+    }
+
     /*
     Gateway call byte layout:
     [0:4] - Route id

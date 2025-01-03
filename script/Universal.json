@@ -5,8 +5,8 @@
       "beacon": "0xa0b59B5A943551D703f611C1c1AC7c924975D2AA",
       "reactor": "0xC5DC4B297F4e90A84d3b229523fd9d0247CF470f",
       "quoter": "0x43EE7d64e8235c573264Dd1bb561918110116d69",
-      "oracle": "0x0000000000000000000000000000000000000001",
-      "merchant_controller": "0x0000000000000000000000000000000000000002"
+      "oracle": "0x565e486720ab3844f0caC42d9FC7AdFfbC73D7F0",
+      "merchant_controller": "0x09485A0a7Cf3A0087cB87Cfa45e600702Dcff3dd"
     },
     "assets": [
       {
