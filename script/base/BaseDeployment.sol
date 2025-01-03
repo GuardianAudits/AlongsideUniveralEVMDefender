@@ -2,7 +2,7 @@
 pragma solidity ^0.8.20;
 
 import {Script, console} from "forge-std/Script.sol";
-import {Actor, Asset, UniversalChain, Environment, ExternalContracts, FeedType, UniversalContracts, TypesLibrary} from "./Types.sol";
+import "./Types.sol";
 
 import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
 import {ExclusiveDutchOrderReactor} from "UniswapX/src/reactors/ExclusiveDutchOrderReactor.sol";
@@ -60,9 +60,9 @@ contract BaseDeployment is Script {
         return new MockImplementation{salt: DEPLOY_SALT}();
     }
 
-    function _deployMerchantL1Implementation(address usdc, address socket, uint32 route) internal returns (MerchantL1) {
+    function _deployMerchantL1Implementation(ExternalContracts memory externalContracts, uint32 route) internal returns (MerchantL1) {
         vm.startBroadcast();
-        MerchantL1 merchantImpl = new MerchantL1{salt: DEPLOY_SALT}(usdc, socket, route);
+        MerchantL1 merchantImpl = new MerchantL1{salt: DEPLOY_SALT}(externalContracts.usdc, externalContracts.socket, route);
         vm.stopBroadcast();
 
         return merchantImpl;
@@ -71,30 +71,32 @@ contract BaseDeployment is Script {
     function _deployMerchantL1(
         uint32 route,
         address mockImplementation,
-        address multisig,
-        address executor,
         ExternalContracts memory externalContracts,
+        Actor[] memory actors,
         uint256[] memory chainIds,
         address[] memory destinations,
-        address[] memory usdcs
+        address[] memory usdc
     ) internal returns (MerchantL1) {
         vm.startBroadcast();
         // Deploy the proxy with a mock implementation to get the same address across chains
         ERC1967Proxy merchantProxy = new ERC1967Proxy{salt: DEPLOY_SALT}(mockImplementation, bytes(""));
 
         // Deploy the real implementation
-        MerchantL1 merchantImpl = _deployMerchantL1Implementation(externalContracts.usdc, externalContracts.socket, route);
+        MerchantL1 merchantImpl = _deployMerchantL1Implementation(externalContracts, route);
+
+        // Convert actors to accounts and roles
+        (address[] memory accounts, bytes32[] memory roles) = _actorsToAccountsAndRoles(actors);
 
         // Upgrade the proxy to the real implementation
-        UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(merchantImpl), abi.encodeWithSelector(merchantImpl.initialize.selector, multisig, executor, chainIds, destinations, usdcs));
+        UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(merchantImpl), abi.encodeWithSelector(merchantImpl.initialize.selector, accounts, roles, chainIds, destinations, usdc));
         vm.stopBroadcast();
 
         return MerchantL1(address(merchantProxy));
     }
 
-    function _deployMerchantL2Implementation(address usdc, address socket, uint32 route) internal returns (MerchantL2) {
+    function _deployMerchantL2Implementation(ExternalContracts memory externalContracts, uint32 route) internal returns (MerchantL2) {
         vm.startBroadcast();
-        MerchantL2 merchantImpl = new MerchantL2{salt: DEPLOY_SALT}(usdc, socket, route);
+        MerchantL2 merchantImpl = new MerchantL2{salt: DEPLOY_SALT}(externalContracts.usdc, externalContracts.socket, route);
         vm.stopBroadcast();
 
         return merchantImpl;
@@ -103,24 +105,26 @@ contract BaseDeployment is Script {
     function _deployMerchantL2(
         uint32 route,
         address mockImplementation,
-        address merchantController,
-        address reactor,
-        address multisig,
-        address executor,
+        UniversalContracts memory universalContracts,
         ExternalContracts memory externalContracts,
+        Actor[] memory actors,
         uint256[] memory chainIds,
         address[] memory destinations,
         address[] memory usdcs
+        
     ) internal returns (MerchantL2) {
         vm.startBroadcast();
         // Deploy the proxy with a mock implementation to get the same address across chains
         ERC1967Proxy merchantProxy = new ERC1967Proxy{salt: DEPLOY_SALT}(mockImplementation, bytes(""));
 
         // Deploy the real implementation
-        MerchantL2 merchantImpl = _deployMerchantL2Implementation(externalContracts.usdc, externalContracts.socket, route);
+        MerchantL2 merchantImpl = _deployMerchantL2Implementation(externalContracts, route);
+
+        // Convert actors to accounts and roles
+        (address[] memory accounts, bytes32[] memory roles) = _actorsToAccountsAndRoles(actors);
 
         // Upgrade the proxy to the real implementation
-        UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(merchantImpl), abi.encodeWithSelector(merchantImpl.initialize.selector, merchantController, reactor, multisig, executor, chainIds, destinations, usdcs));
+        UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(merchantImpl), abi.encodeWithSelector(merchantImpl.initialize.selector, universalContracts.merchantController, universalContracts.reactor, accounts, roles, chainIds, destinations, usdcs));
         vm.stopBroadcast();
 
         return MerchantL2(address(merchantProxy));
@@ -183,5 +187,27 @@ contract BaseDeployment is Script {
         vm.stopBroadcast();
 
         return beacon;
+    }
+
+    function _actorsToAccountsAndRoles(Actor[] memory actors) internal pure returns (address[] memory accounts, bytes32[] memory roles) {
+        uint256 length;
+        for (uint256 i; i < actors.length; ++i) {
+            for (uint256 j; j < actors[i].roles.length; ++j) {
+                length++;
+            }
+        }
+
+        address[] memory accounts = new address[](length);
+        bytes32[] memory roles = new bytes32[](length);
+        uint256 index;
+        for (uint256 i; i < actors.length; ++i) {
+            for(uint256 j; j < actors[i].roles.length; ++j) {
+                accounts[index] = actors[i].account;
+                roles[index] = actors[i].roles[j];
+                index++;
+            }
+        }
+
+        return (accounts, roles);
     }
 }

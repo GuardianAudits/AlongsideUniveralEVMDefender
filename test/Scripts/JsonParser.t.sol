@@ -349,6 +349,8 @@ contract JsonParserTest is Test, JsonParser {
             console.log("- %s", merchants[i].name);
             console.log("  - Merchant Type: %s", merchants[i].merchantType == MerchantType.L1 ? "L1" : "L2");
             console.log("  - Merchant Address: %s", merchants[i].merchantAddr);
+            console.log("  - CB Address: %s", merchants[i].cbAddr);
+            console.log("  - Limit: %s", merchants[i].limit);
             console.log("  - Actors:");
             _printActors(merchants[i].actors, "    ");
         }

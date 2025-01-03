@@ -59,6 +59,8 @@ struct Merchant {
     string name;
     MerchantType merchantType;
     address merchantAddr;
+    address cbAddr;
+    uint256 limit;
     Actor[] actors;
 }
 

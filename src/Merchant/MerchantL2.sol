@@ -42,7 +42,6 @@ contract MerchantL2 is MerchantBase {
     function initialize(
         address _controller,
         address _reactor,
-        address admin,
         address[] memory actors,
         bytes32[] memory roles,
         uint256[] memory chainIds,

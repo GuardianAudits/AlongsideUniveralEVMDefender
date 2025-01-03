@@ -16,6 +16,8 @@ contract JsonParser is Script {
         string name;
         MerchantType merchantType;
         address merchantAddr;
+        address cbAddr;
+        uint256 limit;
     }
 
     Asset[] private _assets;
@@ -135,7 +137,9 @@ contract JsonParser is Script {
             MerchantContract memory merchantContract = MerchantContract({
                 name: json.readString(string(abi.encodePacked(key, ".name"))),
                 merchantType: chain == UniversalChain.Ethereum ? MerchantType.L1 : MerchantType.L2,
-                merchantAddr: json.readAddress(string(abi.encodePacked(key, ".address")))
+                merchantAddr: json.readAddress(string(abi.encodePacked(key, ".address"))),
+                limit: json.readUint(string(abi.encodePacked(key, ".limit"))),
+                cbAddr: json.readAddress(string(abi.encodePacked(key, ".cb_address")))
             });
 
             _merchants.push(merchantContract);
@@ -182,6 +186,8 @@ contract JsonParser is Script {
                 name: storageMerchants[i].name,
                 merchantType: storageMerchants[i].merchantType,
                 merchantAddr: storageMerchants[i].merchantAddr,
+                cbAddr: storageMerchants[i].cbAddr,
+                limit: storageMerchants[i].limit,
                 actors: storageMerchantActors[storageMerchants[i].merchantAddr]
             });
         }
