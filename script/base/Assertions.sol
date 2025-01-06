@@ -2,14 +2,211 @@
 pragma solidity ^0.8.19;
 
 import {Test, console} from "forge-std/Test.sol";
-import {UniversalContracts, Actor, Asset, FeedType} from "script/base/Types.sol";
+import "script/base/Types.sol";
 
 import {WrapFactoryV2} from "src/WrappedAssets/WrapFactoryV2.sol";
 import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
 import {UniversalOracle} from "src/Oracle/UniversalOracle.sol";
 import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
+import {MerchantL2} from "src/Merchant/MerchantL2.sol";
 
 import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/UpgradeableBeacon.sol";
+
+contract ManualData {
+    // Universal Assets
+    address public constant UBTC_PROD = 0xF1143f3A8D76f1Ca740d29D5671d365F66C44eD1;
+
+    function getUniversalContracts(Environment environment) public pure returns (UniversalContracts memory universalContracts) {
+        if (environment == Environment.Production) return _productionUniversalContracts();
+        else if (environment == Environment.Staging) return _stagingUniversalContracts();
+        else if (environment == Environment.Development) return _developmentUniversalContracts();
+        else revert("Invalid environment");
+    }
+
+    function _productionUniversalContracts() internal pure returns (UniversalContracts memory universalContracts) {
+        return UniversalContracts({
+            factory: address(0),
+            beacon: address(0),
+            reactor: address(0),
+            quoter: address(0),
+            oracle: address(0),
+            merchantController: address(0)
+        });
+    }
+
+    function _stagingUniversalContracts() internal pure returns (UniversalContracts memory) {
+        return UniversalContracts({
+            factory: address(0),
+            beacon: address(0),
+            reactor: address(0),
+            quoter: address(0),
+            oracle: address(0),
+            merchantController: address(0)
+        });
+    }
+
+    function _developmentUniversalContracts() internal pure returns (UniversalContracts memory) {
+        return UniversalContracts({
+            factory: address(0),
+            beacon: address(0),
+            reactor: address(0),
+            quoter: address(0),
+            oracle: address(0),
+            merchantController: address(0)
+        });
+    }
+
+    function getExternalContracts(Environment environment, UniversalChain chain) public pure returns (ExternalContracts memory externalContracts) {
+        if (environment == Environment.Production) return _productionExternalContracts(chain);
+        else if (environment == Environment.Staging) return _stagingExternalContracts(chain);
+        else if (environment == Environment.Development) return _developmentExternalContracts(chain);
+        else revert("Invalid environment");
+    }
+
+    function _productionExternalContracts(UniversalChain chain) internal pure returns (ExternalContracts memory externalContracts) {
+        if (chain == UniversalChain.Ethereum) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
+        else if (chain == UniversalChain.Arbitrum) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
+        else if (chain == UniversalChain.Base) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
+        else if (chain == UniversalChain.Avalanche) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
+        else if (chain == UniversalChain.Polygon) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
+        else revert("Invalid chain");
+    }
+
+    function _stagingExternalContracts(UniversalChain chain) internal pure returns (ExternalContracts memory externalContracts) {
+        if (chain == UniversalChain.Arbitrum) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
+        else if (chain == UniversalChain.Base) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
+        else if (chain == UniversalChain.Avalanche) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
+        else if (chain == UniversalChain.Polygon) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
+        else revert("Invalid chain");
+    }
+
+    function _developmentExternalContracts(UniversalChain chain) internal pure returns (ExternalContracts memory externalContracts) {
+        if (chain == UniversalChain.Arbitrum) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
+        else if (chain == UniversalChain.Base) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
+        else if (chain == UniversalChain.Avalanche) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
+        else if (chain == UniversalChain.Polygon) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
+        else revert("Invalid chain");
+    }
+
+    function getAssets(Environment environment) public pure returns (Asset[] memory assets) {
+        if (environment == Environment.Production) return _productionAssets();
+        else if (environment == Environment.Staging) return _stagingAssets();
+        else if (environment == Environment.Development) return _developmentAssets();
+        else revert("Invalid environment");
+    }
+
+    function _productionAssets() internal pure returns (Asset[] memory assets) {
+        assets = new Asset[](0);
+        return assets;
+    }
+
+    function _stagingAssets() internal pure returns (Asset[] memory assets) {
+        assets = new Asset[](0);
+        return assets;
+    }
+
+    function _developmentAssets() internal pure returns (Asset[] memory assets) {
+        assets = new Asset[](0);
+        return assets;
+    }
+
+    function getMerchantControllerActors(Environment environment, UniversalChain chain) public pure returns (Actor[] memory actors) {
+        if (environment == Environment.Production) return _productionMCActors(chain);
+        else if (environment == Environment.Staging) return _stagingMCActors(chain);
+        else if (environment == Environment.Development) return _developmentMCActors(chain);
+        else revert("Invalid environment");
+    }
+
+    function _productionMCActors(UniversalChain chain) internal pure returns (Actor[] memory actors) {
+        actors = new Actor[](0);
+        return actors;
+    }
+
+    function _stagingMCActors(UniversalChain chain) internal pure returns (Actor[] memory actors) {
+        actors = new Actor[](0);
+        return actors;
+    }
+
+    function _developmentMCActors(UniversalChain chain) internal pure returns (Actor[] memory actors) {
+        actors = new Actor[](0);
+
+        return actors;
+    }
+
+    function getMerchants(Environment environment, UniversalChain chain) public pure returns (Merchant[] memory merchants) {
+        if (environment == Environment.Production) return _productionMerchants(chain);
+        else if (environment == Environment.Staging) return _stagingMerchants(chain);
+        else if (environment == Environment.Development) return _developmentMerchants(chain);
+        else revert("Invalid environment");
+    }
+
+    function _productionMerchants(UniversalChain chain) internal pure returns (Merchant[] memory merchants) {
+        merchants = new Merchant[](0);
+        return merchants;
+    }
+
+    function _stagingMerchants(UniversalChain chain) internal pure returns (Merchant[] memory merchants) {
+        merchants = new Merchant[](0);
+        return merchants;
+    }
+
+    function _developmentMerchants(UniversalChain chain) internal pure returns (Merchant[] memory merchants) {
+        merchants = new Merchant[](0);
+        return merchants;
+    }
+}
 
 contract Assertions is Test {
     function _assertContractsOwnership(UniversalContracts memory universalContracts, address expectedOwner) internal view {
@@ -63,6 +260,25 @@ contract Assertions is Test {
 
     function _assertImplementationMerchantController(address implementation, address merchantController) internal view {
         assertEq(WrappedAssetV2(implementation).MERCHANT_CONTROLLER(), merchantController, "MerchantController mismatch");
+    }
+
+    function _assertUniversalContracts(UniversalContracts memory expected, UniversalContracts memory actual) internal view {
+        assertEq(expected.factory, actual.factory, "Factory mismatch");
+        assertEq(expected.beacon, actual.beacon, "Beacon mismatch");
+        assertEq(expected.oracle, actual.oracle, "Oracle mismatch");
+        assertEq(expected.merchantController, actual.merchantController, "MerchantController mismatch");
+    }
+
+    function _assertExternalContracts(ExternalContracts memory expected, ExternalContracts memory actual) internal view {
+        assertEq(expected.usdc, actual.usdc, "USDC mismatch");
+        assertEq(expected.socket, actual.socket, "Socket mismatch");
+        assertEq(expected.sequencerUpTimeFeed, actual.sequencerUpTimeFeed, "Sequencer Up Time Feed mismatch");
+    }
+
+    function _assertMerchants(Merchant[] memory expected, MerchantL2[] memory actual) internal view {
+        for (uint256 i = 0; i < expected.length; i++) {
+            assertEq(expected[i].merchantAddr, address(actual[i]), "Merchant address mismatch");
+        }
     }
 
     function _assertFactoryOwnership(address factory, address expectedOwner) private view {
