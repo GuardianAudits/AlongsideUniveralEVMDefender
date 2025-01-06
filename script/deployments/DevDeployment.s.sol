@@ -14,6 +14,10 @@ import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
 
 contract DevDeploymentScript is BaseDeployment, JsonParser, Assertions, Logger {
     using TypesLibrary for UniversalChain;
+
+    address constant WITNESS = 0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2;
+    address constant USER = 0x62430F7A32c981534EB9cd1AaB510732C776e26C;
+    address constant SIGNER = 0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577;
     
     Environment constant ENVIRONMENT = Environment.Development;
     UniversalChain chain = UniversalChain.Arbitrum;
@@ -57,8 +61,12 @@ contract DevDeploymentScript is BaseDeployment, JsonParser, Assertions, Logger {
             _mockPermit2();
         }
 
-        // Deploy Mock USDC
+        // Deploy Mock USDC and fund user account and merchants
         deployedExternalContracts.usdc = _deployMockUSDC();
+        _mintUSDC(deployedExternalContracts.usdc, USER, 200_000 * 1e6);
+        for(uint256 i; i < merchants.length; ++i) {
+            _mintUSDC(deployedExternalContracts.usdc, merchants[i].merchantAddr, 1_000_000 * 1e6);
+        }
 
         // Deploy Settlement Layer
         (deployedUniversalContracts.reactor, deployedUniversalContracts.quoter) = _deployAggregator(multisig);
@@ -86,6 +94,9 @@ contract DevDeploymentScript is BaseDeployment, JsonParser, Assertions, Logger {
             vm.broadcast();
             deployedAssets[i].assetAddr = WrapFactoryV2(deployedUniversalContracts.factory).deployBeaconProxy(assets[i].name, assets[i].symbol, multisig);
         }
+
+        // Set allowances
+        _setAllowances(assets, deployedUniversalContracts.reactor);
         
         // Print all
         _printAll(universalContracts, externalContracts, operators, assets, merchants);
@@ -127,13 +138,8 @@ contract DevDeploymentScript is BaseDeployment, JsonParser, Assertions, Logger {
 
     function _setAllowances(Asset[] memory assets, address _reactor) internal {
         for (uint256 i; i < assets.length; ++i) {
-            vm.startBroadcast(vm.envUint("MERCHANT_KEY"));
-            IERC20(assets[i].assetAddr).approve(_reactor, type(uint256).max);
+            vm.broadcast(vm.envUint("USER_KEY"));
             IERC20(assets[i].assetAddr).approve(PERMIT2, type(uint256).max);
-            vm.stopBroadcast();
-            vm.startBroadcast(vm.envUint("USER_KEY"));
-            IERC20(assets[i].assetAddr).approve(PERMIT2, type(uint256).max);
-            vm.stopBroadcast();
         }
     }
 

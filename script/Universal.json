@@ -1485,12 +1485,22 @@
         {
           "name": "Mock Merchant",
           "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
-          "cb_address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
+          "cb_address": "0x0000000000000000000000000000000000000000",
           "limit": 200000000000000000000000,
           "actors": [
             {
-              "name": "Multisig and Signer",
-              "roles": ["0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
+              "name": "Multisig",
+              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
+            },
+            {
+              "name": "Witness",
+              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2"
+            },
+            {
+              "name": "Signer",
+              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
               "address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577"
             }
           ]
@@ -1498,15 +1508,15 @@
       ],
       "actors": [
         {
+          "name": "multisig",
+          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
+        },
+        {
           "name": "witness",
           "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
           "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2",
           "limit": 200000000000000000000000
-        },
-        {
-          "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
-          "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
         }
       ]
     },
@@ -1520,12 +1530,22 @@
         {
           "name": "Mock Merchant",
           "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
-          "cb_address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
+          "cb_address": "0x0000000000000000000000000000000000000000",
           "limit": 200000000000000000000000,
           "actors": [
             {
-              "name": "Multisig and Signer",
-              "roles": ["0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
+              "name": "Multisig",
+              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
+            },
+            {
+              "name": "Witness",
+              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2"
+            },
+            {
+              "name": "Signer",
+              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
               "address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577"
             }
           ]
@@ -1533,15 +1553,15 @@
       ],
       "actors": [
         {
+          "name": "multisig",
+          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
+        },
+        {
           "name": "witness",
           "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
           "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2",
           "limit": 200000000000000000000000
-        },
-        {
-          "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
-          "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
         }
       ]
     },
@@ -1555,12 +1575,22 @@
         {
           "name": "Mock Merchant",
           "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
-          "cb_address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
+          "cb_address": "0x0000000000000000000000000000000000000000",
           "limit": 200000000000000000000000,
           "actors": [
             {
-              "name": "Multisig and Signer",
-              "roles": ["0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
+              "name": "Multisig",
+              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
+            },
+            {
+              "name": "Witness",
+              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2"
+            },
+            {
+              "name": "Signer",
+              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
               "address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577"
             }
           ]
@@ -1568,15 +1598,15 @@
       ],
       "actors": [
         {
+          "name": "multisig",
+          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
+        },
+        {
           "name": "witness",
           "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
           "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2",
           "limit": 200000000000000000000000
-        },
-        {
-          "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
-          "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
         }
       ]
     },
@@ -1590,12 +1620,22 @@
         {
           "name": "Mock Merchant",
           "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
-          "cb_address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
+          "cb_address": "0x0000000000000000000000000000000000000000",
           "limit": 200000000000000000000000,
           "actors": [
             {
-              "name": "Multisig and Signer",
-              "roles": ["0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
+              "name": "Multisig",
+              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
+            },
+            {
+              "name": "Witness",
+              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2"
+            },
+            {
+              "name": "Signer",
+              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
               "address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577"
             }
           ]
@@ -1603,15 +1643,15 @@
       ],
       "actors": [
         {
+          "name": "multisig",
+          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
+        },
+        {
           "name": "witness",
           "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
           "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2",
           "limit": 200000000000000000000000
-        },
-        {
-          "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
-          "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
         }
       ]
     }
