@@ -1086,7 +1086,7 @@
       {
         "name": "Bitcoin (Universal)",
         "symbol": "uBTC",
-        "address": "0x1BCf09c5fA06fd7c8241A056854f03F1FE198a43",
+        "address": "0xfB876A41B2B662E517Ac57EEF66ef9A23790b32d",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1103,7 +1103,7 @@
       {
         "name": "Solana (Universal)",
         "symbol": "uSOL",
-        "address": "0x3C214A7901c471516C2b2a93C5D24aF3731bab55",
+        "address": "0xC88F9031CBD6ce75edA856B766aaA04062b82821",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1120,7 +1120,7 @@
       {
         "name": "XRP (Universal)",
         "symbol": "uXRP",
-        "address": "0x5d9a861C9fA602Bc293b35302bB661b43d9a17d4",
+        "address": "0x3dF1C4f33aAf66B3F84e92a6d13bD0ec9EdeDF1a",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1137,7 +1137,7 @@
       {
         "name": "Dogecoin (Universal)",
         "symbol": "uDOGE",
-        "address": "0x81CC64Ff5397a321f976ec350BB025daE73a087e",
+        "address": "0x1C859249978b953E2B624D526CF67b98B2FBca97",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1154,7 +1154,7 @@
       {
         "name": "Polkadot (Universal)",
         "symbol": "uDOT",
-        "address": "0x99282afF9A655Ba952FCb8408431Ca4406881bad",
+        "address": "0xEa6695dE1C2c8701fC967646b6b939611c56AD4e",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1171,7 +1171,7 @@
       {
         "name": "NEAR (Universal)",
         "symbol": "uNEAR",
-        "address": "0x3bE5dFa9C2Af7838C815434129cb872D9e759133",
+        "address": "0x77Cfb6a24F0a1516BCCa0623f6f17C79d96A3A7c",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1188,7 +1188,7 @@
       {
         "name": "Litecoin (Universal)",
         "symbol": "uLTC",
-        "address": "0x3aE182788aBD331FFB346bd032A4E06e7606D911",
+        "address": "0xce8A4C292Be283Af8914Cf37dD463f2b24521fcC",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1205,7 +1205,7 @@
       {
         "name": "Cardano (Universal)",
         "symbol": "uADA",
-        "address": "0xb482e9bfFFA163cA23aeF7e5DDB62EfC5FAE4b93",
+        "address": "0x3b5Fc136BDE9E3EF1C125Ed068b6987a9846E2E7",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1222,7 +1222,7 @@
       {
         "name": "Bitcoin Cash (Universal)",
         "symbol": "uBCH",
-        "address": "0x915983C43fe23B7963D771a805E5086F0AFAE07e",
+        "address": "0x6a7Ed1EA699f9A27057EB06E6f8d4EdC9d851195",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1239,7 +1239,7 @@
       {
         "name": "Algorand (Universal)",
         "symbol": "uALGO",
-        "address": "0x3e7887253B2bEb0a790908cdde1e58F61a062aF1",
+        "address": "0x7555f76BD63576138cb9565dF32cBdc8cC2F1440",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1256,7 +1256,7 @@
       {
         "name": "Ethereum (Universal)", 
         "symbol": "uETH",
-        "address": "0x5Ad7e7EAAB447b864Cfe9F1689f535a61C3406e3",
+        "address": "0xe11F5b891e925A52282AA87F4859e18d21cdB7ea",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1273,7 +1273,7 @@
       {
         "name": "Avalanche (Universal)",
         "symbol": "uAVAX",
-        "address": "0xa21877a0CF656a28B938fFC5dD001a74F410d5fE",
+        "address": "0xd7cD0481F78ae2f450cB8CE277859D72Fd3c57c5",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1290,7 +1290,7 @@
       {
         "name": "Shiba Inu (Universal)",
         "symbol": "uSHIB",
-        "address": "0x9D5f58FfDC9E98135e736E567bE5E764eF70b475",
+        "address": "0x0B03c263A5157a4Bbf10E97a7e868996c08A47E7",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1307,7 +1307,7 @@
       {
         "name": "Chainlink (Universal)",
         "symbol": "uLINK",
-        "address": "0xd25224D5918641EC6A862BD9bc89FC760EFC3fC6",
+        "address": "0x37Ad102e4D265cb99F0068b67D081E7DDC7D2dAd",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1324,7 +1324,7 @@
       {
         "name": "Matic (Universal)",
         "symbol": "uMATIC",
-        "address": "0xb16B376246fb9898C3F44c4B27Dc8900667673A8",
+        "address": "0xe524d321eE882820abeFcBC5225621810d7813F4",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1341,7 +1341,7 @@
       {
         "name": "Uniswap (Universal)",
         "symbol": "uUNI",
-        "address": "0xAd83e6aa27b590b78752721e577752f042fb2519",
+        "address": "0xa500e4767E881665d009f489672Aeca81d1136bD",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1358,7 +1358,7 @@
       {
         "name": "Aptos (Universal)",
         "symbol": "uAPT",
-        "address": "0xf5d17dB7B451Ef67Bc135CD01Ad8B955fface63A",
+        "address": "0x5eee02F27D426F8e568893548936b10e5E27f227",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1375,7 +1375,7 @@
       {
         "name": "Stacks (Universal)",
         "symbol": "uSTX",
-        "address": "0x017C8d205E15727B180c904Ee97e8679Ef418D27",
+        "address": "0x247018752e1Cd49E3267e33173D350e6dBe4f834",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1392,7 +1392,7 @@
       {
         "name": "Maker (Universal)",
         "symbol": "uMKR",
-        "address": "0x95df3B55899cbe119e0C25490D9A9C1Db3CeC354",
+        "address": "0x9F78104056Ee096b80d4ca518C113b105696a2a1",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1409,7 +1409,7 @@
       {
         "name": "Render (Universal)",
         "symbol": "uRNDR",
-        "address": "0xB94a801e3462518B8ca4ceaa0460b5bf3b2C4a9b",
+        "address": "0x45CE2cF2d97868d67CEA7aaa7348e4E159cB8202",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1426,7 +1426,7 @@
       {
         "name": "Sui (Universal)",
         "symbol": "uSUI",
-        "address": "0xa521a8479321182A44D66773E4dc0495F644cE0C",
+        "address": "0x23483C24842AC727beA321Fb6eB746e60668B921",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1443,7 +1443,7 @@
       {
         "name": "Sei (Universal)",
         "symbol": "uSEI",
-        "address": "0x1543D5cEE2d89cEF93A0A0C90c48A554A7b1D056",
+        "address": "0x5400dE476E4998CBC449E66968A0C9BE8ee11e4d",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1460,7 +1460,7 @@
       {
         "name": "PEPE (Universal)",
         "symbol": "uPEPE",
-        "address": "0xc7db96Ac4A18bf98722Ab7e5c728044e2267e61C",
+        "address": "0xEb5f44176d1Bf7fe5d765e5ec6C5A79A3Dd5D664",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1484,7 +1484,6 @@
       "merchants": [
         {
           "name": "Mock Merchant",
-          "route": 0,
           "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
           "cb_address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
           "limit": 200000000000000000000000,
@@ -1520,7 +1519,6 @@
       "merchants": [
         {
           "name": "Mock Merchant",
-          "route": 0,
           "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
           "cb_address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
           "limit": 200000000000000000000000,
@@ -1556,7 +1554,6 @@
       "merchants": [
         {
           "name": "Mock Merchant",
-          "route": 0,
           "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
           "cb_address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
           "limit": 200000000000000000000000,
@@ -1592,7 +1589,6 @@
       "merchants": [
         {
           "name": "Mock Merchant",
-          "route": 0,
           "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
           "cb_address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
           "limit": 200000000000000000000000,
