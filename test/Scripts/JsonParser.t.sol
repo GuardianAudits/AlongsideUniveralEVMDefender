@@ -1,8 +1,9 @@
 import {Test, console} from "forge-std/Test.sol";
 import {JsonParser} from "script/base/JsonParser.sol";
+import {Logger} from "script/base/Logger.sol";
 import "script/base/Types.sol";
 
-contract JsonParserTest is Test, JsonParser {
+contract JsonParserTest is Test, JsonParser, Logger {
     using TypesLibrary for UniversalChain;
 
     // =================== Read Universal Contracts ===================
@@ -173,64 +174,76 @@ contract JsonParserTest is Test, JsonParser {
     // ========== Read Merchant Controller Actors ============
     // =================== Production ========================
     function test_readMerchantControllerActors_production_arbitrum() public {
-        Actor[] memory actors = _readMerchantControllerActors(Environment.Production, UniversalChain.Arbitrum);
+        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Production, UniversalChain.Arbitrum);
+        console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_production_base() public {
-        Actor[] memory actors = _readMerchantControllerActors(Environment.Production, UniversalChain.Base);
+        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Production, UniversalChain.Base);
+        console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_production_avalanche() public {
-        Actor[] memory actors = _readMerchantControllerActors(Environment.Production, UniversalChain.Avalanche);
+        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Production, UniversalChain.Avalanche);
+        console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_production_polygon() public {
-        Actor[] memory actors = _readMerchantControllerActors(Environment.Production, UniversalChain.Polygon);
+        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Production, UniversalChain.Polygon);
+        console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     // =================== Staging ========================
     function test_readMerchantControllerActors_staging_arbitrum() public {
-        Actor[] memory actors = _readMerchantControllerActors(Environment.Staging, UniversalChain.Arbitrum);
+        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Staging, UniversalChain.Arbitrum);
+        console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_staging_base() public {
-        Actor[] memory actors = _readMerchantControllerActors(Environment.Staging, UniversalChain.Base);
+        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Staging, UniversalChain.Base);
+        console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_staging_avalanche() public {
-        Actor[] memory actors = _readMerchantControllerActors(Environment.Staging, UniversalChain.Avalanche);
+        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Staging, UniversalChain.Avalanche);
+        console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_staging_polygon() public {
-        Actor[] memory actors = _readMerchantControllerActors(Environment.Staging, UniversalChain.Polygon);
+        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Staging, UniversalChain.Polygon);
+        console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     // =================== Development ========================
     function test_readMerchantControllerActors_development_arbitrum() public {
-        Actor[] memory actors = _readMerchantControllerActors(Environment.Development, UniversalChain.Arbitrum);
+        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Development, UniversalChain.Arbitrum);
+        console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_development_base() public {
-        Actor[] memory actors = _readMerchantControllerActors(Environment.Development, UniversalChain.Base);
+        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Development, UniversalChain.Base);
+        console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_development_avalanche() public {
-        Actor[] memory actors = _readMerchantControllerActors(Environment.Development, UniversalChain.Avalanche);
+        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Development, UniversalChain.Avalanche);
+        console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_development_polygon() public {
-        Actor[] memory actors = _readMerchantControllerActors(Environment.Development, UniversalChain.Polygon);
+        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Development, UniversalChain.Polygon);
+        console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
@@ -296,63 +309,5 @@ contract JsonParserTest is Test, JsonParser {
     function test_readMerchants_development_polygon() public {
         Merchant[] memory merchants = _readMerchants(Environment.Development, UniversalChain.Polygon);
         _printMerchants(merchants);
-    }
-
-    // ======================== UTILS ==========================
-    function _printUniversalContracts(UniversalContracts memory contracts) public view {
-        console.log("Factory: ", contracts.factory);
-        console.log("Beacon: ", contracts.beacon);
-        console.log("Reactor: ", contracts.reactor);
-        console.log("Quoter: ", contracts.quoter);
-        console.log("Oracle: ", contracts.oracle);
-        console.log("Merchant Controller: ", contracts.merchantController);
-    }
-
-    function _printExternalContracts(ExternalContracts memory contracts) public view {
-        console.log("USDC: ", contracts.usdc);
-        console.log("Socket: ", contracts.socket);
-        console.log("Sequencer Up Time Feed: ", contracts.sequencerUpTimeFeed);
-    }
-
-    function _printUsdcs(UniversalChain[] memory chains, address[] memory usdcs) public view {
-        assertEq(chains.length, usdcs.length, "Chains and USDcs length mismatch");
-
-        for (uint256 i = 0; i < usdcs.length; i++) {
-            console.log("%s USDC: %s", chains[i].toString(), usdcs[i]);
-        }
-    }
-
-    function _printAssets(Asset[] memory assets) public view {
-        for (uint256 i = 0; i < assets.length; i++) {
-            console.log("- %s", assets[i].name);
-            console.log("  - Symbol: %s", assets[i].symbol);
-            console.log("  - Address: %s", assets[i].assetAddr);
-            console.log("  - Feed Type: %s", assets[i].feedType == FeedType.Chainlink ? "Chainlink" : "Manual");
-            console.log("  - Feed Data: %s", vm.toString(assets[i].feed));
-        }
-    }
-
-    function _printActors(Actor[] memory actors, string memory padding) public view {
-        for (uint256 i = 0; i < actors.length; i++) {
-            console.log("%s- %s", padding, actors[i].name);
-            console.log("%s  - Account: %s", padding, actors[i].account);
-            console.log("%s  - Roles:", padding);
-            for (uint256 j = 0; j < actors[i].roles.length; j++) {
-                console.log("%s    - %s (%s)", padding, vm.toString(actors[i].roles[j]), TypesLibrary.roleToString(actors[i].roles[j]));
-            }
-            console.log("%s  - Limit: %s", padding, actors[i].limit);
-        }
-    }
-
-    function _printMerchants(Merchant[] memory merchants) public view {
-        for (uint256 i = 0; i < merchants.length; i++) {
-            console.log("- %s", merchants[i].name);
-            console.log("  - Merchant Type: %s", merchants[i].merchantType == MerchantType.L1 ? "L1" : "L2");
-            console.log("  - Merchant Address: %s", merchants[i].merchantAddr);
-            console.log("  - CB Address: %s", merchants[i].cbAddr);
-            console.log("  - Limit: %s", merchants[i].limit);
-            console.log("  - Actors:");
-            _printActors(merchants[i].actors, "    ");
-        }
     }
 }
