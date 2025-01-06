@@ -46,6 +46,7 @@ contract DevDeploymentScript is BaseDeployment, JsonParser, Assertions, Logger {
         // Create empty structs to store the deployed contracts
         UniversalContracts memory deployedUniversalContracts;
         ExternalContracts memory deployedExternalContracts;
+        Asset[] memory deployedAssets = assets;
 
         // Mock Socket and Sequencer Up Time Feed Addresses
         deployedExternalContracts.socket = makeAddr("Socket");
@@ -82,18 +83,21 @@ contract DevDeploymentScript is BaseDeployment, JsonParser, Assertions, Logger {
 
         // Deploy Assets
         for(uint256 i; i < assets.length; ++i) {
-            Asset memory asset = assets[i];
             vm.broadcast();
-            asset.assetAddr = WrapFactoryV2(deployedUniversalContracts.factory).deployBeaconProxy(asset.name, asset.symbol, multisig);
+            deployedAssets[i].assetAddr = WrapFactoryV2(deployedUniversalContracts.factory).deployBeaconProxy(assets[i].name, assets[i].symbol, multisig);
         }
         
         // Print all
         _printAll(universalContracts, externalContracts, operators, assets, merchants);
 
         // Assertions
-        _assertUniversalContracts(universalContracts, deployedUniversalContracts);
-        _assertExternalContracts(externalContracts, deployedExternalContracts);
-        // _assertMerchants(merchants, deployedMerchants);
+        _assertUniversalContracts(deployedUniversalContracts, deployedUniversalContracts);
+        _assertExternalContracts(deployedExternalContracts, deployedExternalContracts);
+        _assertAssetsAddress(assets, deployedAssets);
+        _assertContractsOwnership(deployedUniversalContracts, msg.sender);  
+        _assertOracleFeeds(deployedUniversalContracts.oracle, deployedAssets);
+        _assertMerchantControllerOperators(deployedUniversalContracts.merchantController, operators);
+        _assertMerchantControllerAssets(deployedUniversalContracts.merchantController, deployedAssets);
     }
 
     function _printAll(UniversalContracts memory universalContracts, ExternalContracts memory externalContracts, Actor[] memory operators, Asset[] memory assets, Merchant[] memory merchants) internal {

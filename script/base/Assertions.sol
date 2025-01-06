@@ -231,16 +231,6 @@ contract Assertions is Test {
         }
     }
 
-    function _printPrices(address oracle, Asset[] memory assets) internal view {
-        console.log("-- Printing oracle prices for testing purposes --\n");
-
-        for (uint256 i = 0; i < assets.length; i++) {
-            Asset memory asset = assets[i];
-            uint256 price = UniversalOracle(oracle).getLatestPrice(asset.assetAddr);
-            console.log("Price for %s: %s", asset.symbol, price);
-        }
-    }
-
     function _assertMerchantControllerOperators(address merchantController, Actor[] memory actors) internal view {
         for (uint256 i = 0; i < actors.length; i++) {
             Actor memory actor = actors[i];
@@ -278,6 +268,12 @@ contract Assertions is Test {
     function _assertMerchants(Merchant[] memory expected, MerchantL2[] memory actual) internal view {
         for (uint256 i = 0; i < expected.length; i++) {
             assertEq(expected[i].merchantAddr, address(actual[i]), "Merchant address mismatch");
+        }
+    }
+
+    function _assertAssetsAddress(Asset[] memory expected, Asset[] memory actual) internal view {
+        for (uint256 i = 0; i < expected.length; i++) {
+            assertEq(expected[i].assetAddr, actual[i].assetAddr, "Asset address mismatch");
         }
     }
 
