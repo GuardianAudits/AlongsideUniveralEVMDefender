@@ -56,8 +56,60 @@ contract BaseDeployment is Script {
     }
 
     function _deployMockImplementation() internal returns (MockImplementation) {
-        vm.broadcast();
-        return new MockImplementation{salt: DEPLOY_SALT}();
+        vm.startBroadcast();
+        MockImplementation mockImplementation = new MockImplementation{salt: DEPLOY_SALT}();
+        vm.stopBroadcast();
+
+        return mockImplementation;
+    }
+
+    function _deployMerchantsL1(ExternalContracts memory externalContracts, uint32 route, Merchant[] memory merchants, uint256[] memory chainIds, address[] memory usdcs) internal returns (MerchantL1[] memory deployedMerchants) {
+        require(chainIds.length == usdcs.length, "Destination Chains and USDCs must be the same length");
+        
+        MockImplementation mockImplementation = _deployMockImplementation();
+        MerchantL1 merchantL1Implementation;
+
+        deployedMerchants = new MerchantL1[](merchants.length);
+
+        for (uint256 i; i < merchants.length; ++i) {
+            require(merchants[i].merchantType == MerchantType.L1, "Merchant is not L1");
+            // If there is no implementation deployed, deploy one
+            if (address(merchantL1Implementation) == address(0)) {
+                merchantL1Implementation = _deployMerchantL1Implementation(externalContracts, route);
+            }
+
+            address[] memory destinations = new address[](chainIds.length);
+            for (uint256 j; j < chainIds.length; ++j) {
+                destinations[j] = merchants[i].merchantAddr;
+            }
+
+            deployedMerchants[i] = _deployMerchantL1(address(mockImplementation), address(merchantL1Implementation), externalContracts, merchants[i].actors, chainIds, destinations, usdcs);
+        }
+    }
+
+    function _deployMerchantsL2(ExternalContracts memory externalContracts, UniversalContracts memory universalContracts, uint32 route, Merchant[] memory merchants, uint256[] memory chainIds, address[] memory usdcs) internal returns (MerchantL2[] memory deployedMerchants) {
+        require(chainIds.length == usdcs.length, "Destination Chains and USDCs must be the same length");
+        
+        MockImplementation mockImplementation = _deployMockImplementation();
+        MerchantL2 merchantL2Implementation;
+
+        deployedMerchants = new MerchantL2[](merchants.length);
+
+        for (uint256 i; i < merchants.length; ++i) {
+            require(merchants[i].merchantType == MerchantType.L2, "Merchant is not L2");
+
+            // If there is no implementation deployed, deploy one
+            if (address(merchantL2Implementation) == address(0)) {
+                merchantL2Implementation = _deployMerchantL2Implementation(externalContracts, route);
+            }
+
+            address[] memory destinations = new address[](chainIds.length);
+            for (uint256 j; j < chainIds.length; ++j) {
+                destinations[j] = merchants[i].merchantAddr;
+            }
+
+            deployedMerchants[i] = _deployMerchantL2(address(mockImplementation), address(merchantL2Implementation), universalContracts, externalContracts, merchants[i].actors, chainIds, destinations, usdcs);
+        }
     }
 
     function _deployMerchantL1Implementation(ExternalContracts memory externalContracts, uint32 route) internal returns (MerchantL1) {
@@ -69,8 +121,8 @@ contract BaseDeployment is Script {
     }
 
     function _deployMerchantL1(
-        uint32 route,
         address mockImplementation,
+        address realImplementation,
         ExternalContracts memory externalContracts,
         Actor[] memory actors,
         uint256[] memory chainIds,
@@ -81,14 +133,11 @@ contract BaseDeployment is Script {
         // Deploy the proxy with a mock implementation to get the same address across chains
         ERC1967Proxy merchantProxy = new ERC1967Proxy{salt: DEPLOY_SALT}(mockImplementation, bytes(""));
 
-        // Deploy the real implementation
-        MerchantL1 merchantImpl = _deployMerchantL1Implementation(externalContracts, route);
-
         // Convert actors to accounts and roles
-        (address[] memory accounts, bytes32[] memory roles) = _actorsToAccountsAndRoles(actors);
+        (address[] memory accounts, bytes32[] memory roles) = TypesLibrary.actorsToAccountsAndRoles(actors);
 
         // Upgrade the proxy to the real implementation
-        UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(merchantImpl), abi.encodeWithSelector(merchantImpl.initialize.selector, accounts, roles, chainIds, destinations, usdc));
+        UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(realImplementation), abi.encodeWithSelector(MerchantL1.initialize.selector, accounts, roles, chainIds, destinations, usdc));
         vm.stopBroadcast();
 
         return MerchantL1(address(merchantProxy));
@@ -103,28 +152,24 @@ contract BaseDeployment is Script {
     }
 
     function _deployMerchantL2(
-        uint32 route,
         address mockImplementation,
+        address realImplementation,
         UniversalContracts memory universalContracts,
         ExternalContracts memory externalContracts,
         Actor[] memory actors,
         uint256[] memory chainIds,
         address[] memory destinations,
         address[] memory usdcs
-        
     ) internal returns (MerchantL2) {
         vm.startBroadcast();
         // Deploy the proxy with a mock implementation to get the same address across chains
         ERC1967Proxy merchantProxy = new ERC1967Proxy{salt: DEPLOY_SALT}(mockImplementation, bytes(""));
 
-        // Deploy the real implementation
-        MerchantL2 merchantImpl = _deployMerchantL2Implementation(externalContracts, route);
-
         // Convert actors to accounts and roles
-        (address[] memory accounts, bytes32[] memory roles) = _actorsToAccountsAndRoles(actors);
+        (address[] memory accounts, bytes32[] memory roles) = TypesLibrary.actorsToAccountsAndRoles(actors);
 
         // Upgrade the proxy to the real implementation
-        UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(merchantImpl), abi.encodeWithSelector(merchantImpl.initialize.selector, universalContracts.merchantController, universalContracts.reactor, accounts, roles, chainIds, destinations, usdcs));
+        UUPSUpgradeable(address(merchantProxy)).upgradeToAndCall(address(realImplementation), abi.encodeWithSelector(MerchantL2.initialize.selector, universalContracts.merchantController, universalContracts.reactor, accounts, roles, chainIds, destinations, usdcs));
         vm.stopBroadcast();
 
         return MerchantL2(address(merchantProxy));
@@ -189,25 +234,27 @@ contract BaseDeployment is Script {
         return beacon;
     }
 
-    function _actorsToAccountsAndRoles(Actor[] memory actors) internal pure returns (address[] memory accounts, bytes32[] memory roles) {
-        uint256 length;
-        for (uint256 i; i < actors.length; ++i) {
-            for (uint256 j; j < actors[i].roles.length; ++j) {
-                length++;
+    function _joinOperatorsAndMerchants(Actor[] memory operators, Merchant[] memory merchants) internal view returns (Actor[] memory actors) {
+        uint256 length = operators.length + merchants.length;
+        actors = new Actor[](length);
+
+        for (uint256 i; i < length; ++i) {
+            if (i < operators.length) {
+                actors[i] = operators[i];
+            } else {
+                bytes32[] memory roles = new bytes32[](1);
+                roles[0] = MERCHANT_ROLE;
+
+                uint256 index = i - operators.length;
+                actors[i] = Actor({
+                    name: merchants[index].name,
+                    account: merchants[index].merchantAddr,
+                    roles: roles,
+                    limit: merchants[index].limit
+                });
             }
         }
 
-        address[] memory accounts = new address[](length);
-        bytes32[] memory roles = new bytes32[](length);
-        uint256 index;
-        for (uint256 i; i < actors.length; ++i) {
-            for(uint256 j; j < actors[i].roles.length; ++j) {
-                accounts[index] = actors[i].account;
-                roles[index] = actors[i].roles[j];
-                index++;
-            }
-        }
-
-        return (accounts, roles);
+        return actors;
     }
 }
