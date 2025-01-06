@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.0;
 
+
 enum Environment {
     Development,
     Staging,
@@ -56,8 +57,8 @@ struct Actor {
 }
 
 struct Merchant {
-    string name;
     MerchantType merchantType;
+    string name;
     address merchantAddr;
     address cbAddr;
     uint256 limit;
@@ -169,5 +170,27 @@ library TypesLibrary {
                 ++index;
             }
         }
+    }
+
+    function actorsToAccountsAndRoles(Actor[] memory actors) internal pure returns (address[] memory accounts, bytes32[] memory roles) {
+        uint256 length;
+        for (uint256 i; i < actors.length; ++i) {
+            for (uint256 j; j < actors[i].roles.length; ++j) {
+                length++;
+            }
+        }
+
+        accounts = new address[](length);
+        roles = new bytes32[](length);
+        uint256 index;
+        for (uint256 i; i < actors.length; ++i) {
+            for(uint256 j; j < actors[i].roles.length; ++j) {
+                accounts[index] = actors[i].account;
+                roles[index] = actors[i].roles[j];
+                index++;
+            }
+        }
+
+        return (accounts, roles);
     }
 }
