@@ -1075,12 +1075,12 @@
   },
   "development": {
     "universal_contracts": {
-      "factory": "0x875a9D11263B90EBb072034579Eb806FFC9AF144",
-      "beacon": "0x77402955517e8dd14a1f72685CF1F5bd8A21f119",
-      "reactor": "0x151DD59d1740cefa0D9b31C645314A1d970FE5bc",
+      "factory": "0xDF9aAb187B57d2aeC4B3732Ac9C351D952094cde",
+      "beacon": "0xd1601D8769d449a5b93adF9a102f900b0B553Bb4",
+      "reactor": "0xd9C10e481D3D18dd59605Af77163E028fF547D79",
       "quoter": "0x9821f2a734836DB53A2b8b139b724330b5D5A348",
-      "oracle": "0x7A2f3c01e7BEeFAeA761beC9F84386c3F21dCE5f",
-      "merchant_controller": "0x1735e1D3D1fBF06589F9aC263FFd36f9B7022Fd4"
+      "oracle": "0x641F01dA8330B0f92aF59C963125e9c5B2f906f4",
+      "merchant_controller": "0x30ae383842eBD558Aa1D2A346492aA04332895e8"
     },
     "assets": [
       {
@@ -1476,10 +1476,16 @@
       }
     ],
     "arbitrum": {
+      "external_contracts": {
+        "usdc": "0x64F23aa1658bc4cD2d3A8DB8B71bB6C8eD1966dD",
+        "socket": "0x29BeC246a5aB8BabFf45c56184c20136e0E39004",
+        "sequencer_uptime_feed": "0x68C848d0C7d96Fb42eC05fFDddA9404A37648373"
+      },
       "merchants": [
         {
           "name": "Mock Merchant",
-          "address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
+          "route": 0,
+          "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
           "cb_address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
           "limit": 200000000000000000000000,
           "actors": [
@@ -1506,10 +1512,17 @@
       ]
     },
     "base": {
+      "external_contracts": {
+        "usdc": "0x64F23aa1658bc4cD2d3A8DB8B71bB6C8eD1966dD",
+        "socket": "0x29BeC246a5aB8BabFf45c56184c20136e0E39004",
+        "sequencer_uptime_feed": "0x68C848d0C7d96Fb42eC05fFDddA9404A37648373"
+      },
       "merchants": [
         {
-          "name": "merchant",
-          "address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
+          "name": "Mock Merchant",
+          "route": 0,
+          "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
+          "cb_address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
           "limit": 200000000000000000000000,
           "actors": [
             {
@@ -1535,10 +1548,17 @@
       ]
     },
     "avalanche": {
+      "external_contracts": {
+        "usdc": "0x64F23aa1658bc4cD2d3A8DB8B71bB6C8eD1966dD",
+        "socket": "0x29BeC246a5aB8BabFf45c56184c20136e0E39004",
+        "sequencer_uptime_feed": "0x68C848d0C7d96Fb42eC05fFDddA9404A37648373"
+      },
       "merchants": [
         {
-          "name": "merchant",
-          "address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
+          "name": "Mock Merchant",
+          "route": 0,
+          "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
+          "cb_address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
           "limit": 200000000000000000000000,
           "actors": [
             {
@@ -1564,10 +1584,17 @@
       ]
     },
     "polygon": {
+      "external_contracts": {
+        "usdc": "0x64F23aa1658bc4cD2d3A8DB8B71bB6C8eD1966dD",
+        "socket": "0x29BeC246a5aB8BabFf45c56184c20136e0E39004",
+        "sequencer_uptime_feed": "0x68C848d0C7d96Fb42eC05fFDddA9404A37648373"
+      },
       "merchants": [
         {
-          "name": "merchant",
-          "address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
+          "name": "Mock Merchant",
+          "route": 0,
+          "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
+          "cb_address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577",
           "limit": 200000000000000000000000,
           "actors": [
             {
