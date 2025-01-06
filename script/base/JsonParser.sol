@@ -101,7 +101,7 @@ contract JsonParser is Script {
         }
     }
 
-    function _readMerchantControllerActors(Environment environment, UniversalChain chain) internal returns (Actor[] memory actors) {
+    function _readMerchantControllerActors(Environment environment, UniversalChain chain) internal returns (Actor[] memory actors, address multisig) {
         string memory json = vm.readFile(FILE_PATH);
 
         for (uint256 i; true; ++i) {
@@ -121,6 +121,16 @@ contract JsonParser is Script {
             }
 
             _actors.push(actor);
+
+            // If the actor has the DEFAULT_ADMIN_ROLE, set the multisig to the actor's account and remove the role from the actor
+            for(uint256 j; j < actor.roles.length; ++j) {
+                if(actor.roles[j] == 0x0000000000000000000000000000000000000000000000000000000000000000) {
+                    if (multisig != address(0)) revert ("Multiple multisigs found");
+                    multisig = actor.account;
+                    _actors[i].roles[j] = _actors[i].roles[_actors[i].roles.length - 1];
+                    _actors[i].roles.pop();
+                }
+            }
         }
 
         actors = _storageToMemory(_actors);
@@ -135,8 +145,8 @@ contract JsonParser is Script {
             if (!vm.keyExistsJson(json, key)) break;
 
             MerchantContract memory merchantContract = MerchantContract({
-                name: json.readString(string(abi.encodePacked(key, ".name"))),
                 merchantType: chain == UniversalChain.Ethereum ? MerchantType.L1 : MerchantType.L2,
+                name: json.readString(string(abi.encodePacked(key, ".name"))),
                 merchantAddr: json.readAddress(string(abi.encodePacked(key, ".address"))),
                 limit: json.readUint(string(abi.encodePacked(key, ".limit"))),
                 cbAddr: json.readAddress(string(abi.encodePacked(key, ".cb_address")))
@@ -199,5 +209,5 @@ contract JsonParser is Script {
         } else {
             return address(0);
         }
-    }
+}
 }
