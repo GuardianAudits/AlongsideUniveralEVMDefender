@@ -42,7 +42,6 @@ contract BaseDeployment is Script {
         UniversalOracle.Feed[] memory feeds = new UniversalOracle.Feed[](length);
 
         for (uint256 i; i < length; ++i) {
-            console.log("Asset address: %s", _assets[i].assetAddr);
             assetsAddresses[i] = _assets[i].assetAddr;
             feeds[i] = UniversalOracle.Feed({
                 feedType: _assets[i].feedType == FeedType.Chainlink ? UniversalOracle.FeedType.Chainlink : UniversalOracle.FeedType.Manual,
