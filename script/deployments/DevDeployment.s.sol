@@ -137,11 +137,12 @@ contract DevDeploymentScript is BaseDeployment, JsonParser, Assertions, Logger {
     }
 
     function _setAllowances(Asset[] memory assets, ExternalContracts memory externalContracts) internal {
+        vm.startBroadcast(vm.envUint("USER_KEY"));
+        IERC20(externalContracts.usdc).approve(PERMIT2, type(uint256).max);
         for (uint256 i; i < assets.length; ++i) {
-            vm.broadcast(vm.envUint("USER_KEY"));
             IERC20(assets[i].assetAddr).approve(PERMIT2, type(uint256).max);
         }
-        IERC20(externalContracts.usdc).approve(PERMIT2, type(uint256).max);
+        vm.stopBroadcast();
     }
 
     function _mockPermit2() internal {
