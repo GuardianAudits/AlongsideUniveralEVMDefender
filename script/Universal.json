@@ -1546,7 +1546,7 @@
           "name": "relayer 5",
           "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
           "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2",
-          "limit": 0
+          "limit": 200000000000000000000000
         },
         {
           "name": "relayer 6",
@@ -1651,7 +1651,7 @@
           "name": "relayer 5",
           "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
           "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2",
-          "limit": 0
+          "limit": 200000000000000000000000
         },
         {
           "name": "relayer 6",
@@ -1756,7 +1756,7 @@
           "name": "relayer 5",
           "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
           "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2",
-          "limit": 0
+          "limit": 200000000000000000000000
         },
         {
           "name": "relayer 6",
@@ -1861,7 +1861,7 @@
           "name": "relayer 5",
           "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
           "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2",
-          "limit": 0
+          "limit": 200000000000000000000000
         },
         {
           "name": "relayer 6",
