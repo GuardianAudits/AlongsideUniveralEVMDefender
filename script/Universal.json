@@ -938,12 +938,6 @@
         }
       }
     ],
-    "ethereum": {
-      "external_contracts": {
-        "usdc": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-        "socket": "0x3a23F943181408EAC424116Af7b7790c94Cb97a5"
-      }
-    },
     "arbitrum": {
       "external_contracts": {
         "usdc": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
