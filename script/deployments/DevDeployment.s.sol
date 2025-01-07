@@ -96,7 +96,7 @@ contract DevDeploymentScript is BaseDeployment, JsonParser, Assertions, Logger {
         }
 
         // Set allowances
-        _setAllowances(assets, deployedUniversalContracts.reactor);
+        _setAllowances(assets, externalContracts);
         
         // Print all
         _printAll(universalContracts, externalContracts, operators, assets, merchants);
@@ -136,11 +136,12 @@ contract DevDeploymentScript is BaseDeployment, JsonParser, Assertions, Logger {
         return address(usdcMock);
     }
 
-    function _setAllowances(Asset[] memory assets, address _reactor) internal {
+    function _setAllowances(Asset[] memory assets, ExternalContracts memory externalContracts) internal {
         for (uint256 i; i < assets.length; ++i) {
             vm.broadcast(vm.envUint("USER_KEY"));
             IERC20(assets[i].assetAddr).approve(PERMIT2, type(uint256).max);
         }
+        IERC20(externalContracts.usdc).approve(PERMIT2, type(uint256).max);
     }
 
     function _mockPermit2() internal {
