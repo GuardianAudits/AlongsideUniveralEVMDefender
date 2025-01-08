@@ -538,11 +538,11 @@
   },
   "staging": {
     "universal_contracts": {
-      "factory": "0xfbf5f276B2B770C1438c0F34d3745142dAd5943E",
-      "beacon": "0xa0b59B5A943551D703f611C1c1AC7c924975D2AA",
+      "factory": "0x5d1efdc9bca0d5fb02863c17de9d4309e72b988e",
+      "beacon": "0x3cBae12583c7d50Bf6e183F7DEb9F57F9D6cC05b",
       "reactor": "0x2cDb37198698dfd6dBF53840Ce6398bc2Ea3F3E8",
-      "quoter": "0x9821f2a734836DB53A2b8b139b724330b5D5A348",
-      "oracle": "0x565e486720ab3844f0caC42d9FC7AdFfbC73D7F0",
+      "quoter": "0xe0d9c6fed555f19d738f21ecebf404c2764a9d33",
+      "oracle": "0x20E5F4Dc4E42aD05ba4aF02EAB6d85e1e20a3E82",
       "merchant_controller": "0xFe54793e2b88ad6CF77Eef0Df6FB53aF01226e1e"
     },
     "assets": [
@@ -947,24 +947,24 @@
       "merchants": [
         {
           "name": "Staging Merchant",
-          "address": "0x0000000000000000000000000000000000000000",
+          "address": "0x7a3cEdA53e8812415fE8C4B6A78da4929a9C5F2e",
           "cb_address": "0x0000000000000000000000000000000000000000",
           "limit": 200000000000000000000000,
           "actors": [
             {
               "name": "Multisig",
               "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
-              "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
+              "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
             },
             {
               "name": "Witness",
               "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
-              "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2"
+              "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4"
             },
             {
               "name": "Signer",
               "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
-              "address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577"
+              "address": "f3b29c86f584fcdbbb008cfd0f9d57d24e57e863"
             }
           ]
         }
@@ -973,12 +973,12 @@
         {
           "name": "multisig",
           "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
-          "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
+          "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
         },
         {
           "name": "witness",
           "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
-          "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
+          "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4",
           "limit": 200000000000000000000000
         },
         {
@@ -1045,97 +1045,316 @@
     },
     "base": {
       "external_contracts": {
-        "usdc": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-        "socket": "0x3a23F943181408EAC424116Af7b7790c94Cb97a5",
-        "sequencer_uptime_feed": "0xBCF85224fc0756B9Fa45aA7892530B47e10b6433"
+        "usdc": "0x46dACDDaC03a89D1ECAB616ECB7939BA39441Ed4",
+        "socket": "0x0000000000000000000000000000000000000000",
+        "sequencer_uptime_feed": "0x0000000000000000000000000000000000000000"
       },
+      "merchants": [
+        {
+          "name": "Staging Merchant",
+          "address": "0x7a3cEdA53e8812415fE8C4B6A78da4929a9C5F2e",
+          "cb_address": "0x0000000000000000000000000000000000000000",
+          "limit": 200000000000000000000000,
+          "actors": [
+            {
+              "name": "Multisig",
+              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
+            },
+            {
+              "name": "Witness",
+              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4"
+            },
+            {
+              "name": "Signer",
+              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "address": "f3b29c86f584fcdbbb008cfd0f9d57d24e57e863"
+            }
+          ]
+        }
+      ],
       "actors": [
         {
-          "name": "Myriad",
-          "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
-          "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
-          "limit": 1000000000000000000000000
-        },
-        {
-          "name": "QuantumArb",
-          "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
-          "address": "0xd57F10d96a1b153768f6f6282c5578d09416D7ac",
-          "limit": 1000000000000000000000000
+          "name": "multisig",
+          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
         },
         {
           "name": "witness",
           "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
-          "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
-          "limit": 1000000000000000000000000
+          "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4",
+          "limit": 200000000000000000000000
         },
         {
-          "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
-          "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
+          "name": "relayer 0",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x26d6e8cb72b09e416082376b72d85f707537b2a3",
+          "limit": 0
+        },
+        {
+          "name": "relayer 1",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0xee9a064645487d5c79bd0dadd44d14307fcb70c4",
+          "limit": 0
+        },
+        {
+          "name": "relayer 2",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x13b3d9f2a899c8479a974fe5211569c19198fdeb",
+          "limit": 0
+        },
+        {
+          "name": "relayer 3",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x06381e42c9d5fefc85d96131f98fa5aa84d435f6",
+          "limit": 0
+        },
+        {
+          "name": "relayer 4",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x2e6272019eb817444ecebe889585763835982b29",
+          "limit": 0
+        },
+        {
+          "name": "relayer 5",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0xdfde8ce85edeb16563d65996b4382a9d9c6f6772",
+          "limit": 0
+        },
+        {
+          "name": "relayer 6",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x2a661b715471479f7243691dc7ec7737cb0f2cb3",
+          "limit": 0
+        },
+        {
+          "name": "relayer 7",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x368e2aa49c2f86e5afd7d37641281a5b0686c06f",
+          "limit": 0
+        },
+        {
+          "name": "relayer 8",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0xb6cbb8a7b03f8de310ad25d2aa76fdf724fc6f1b",
+          "limit": 0
+        },
+        {
+          "name": "relayer 9",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x17879a093ee766aae323b7ebe76166adfd4b04ca",
+          "limit": 0
         }
       ]
     },
     "avalanche": {
       "external_contracts": {
-        "usdc": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
-        "socket": "0x3a23F943181408EAC424116Af7b7790c94Cb97a5",
-        "sequencer_uptime_feed": "0x0000000000000000000000000000000000000001"
+        "usdc": "0xeac3305E761f8e78e133B4a96321E6aF35a10929",
+        "socket": "0x0000000000000000000000000000000000000000",
+        "sequencer_uptime_feed": "0x0000000000000000000000000000000000000000"
       },
+      "merchants": [
+        {
+          "name": "Staging Merchant",
+          "address": "0x7a3cEdA53e8812415fE8C4B6A78da4929a9C5F2e",
+          "cb_address": "0x0000000000000000000000000000000000000000",
+          "limit": 200000000000000000000000,
+          "actors": [
+            {
+              "name": "Multisig",
+              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
+            },
+            {
+              "name": "Witness",
+              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4"
+            },
+            {
+              "name": "Signer",
+              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "address": "f3b29c86f584fcdbbb008cfd0f9d57d24e57e863"
+            }
+          ]
+        }
+      ],
       "actors": [
         {
-          "name": "Myriad",
-          "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
-          "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
-          "limit": 200000000000000000000000
-        },
-        {
-          "name": "QuantumArb",
-          "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
-          "address": "0xd57F10d96a1b153768f6f6282c5578d09416D7ac",
-          "limit": 200000000000000000000000
+          "name": "multisig",
+          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
         },
         {
           "name": "witness",
           "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
-          "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
+          "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4",
           "limit": 200000000000000000000000
         },
         {
-          "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
-          "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
+          "name": "relayer 0",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x26d6e8cb72b09e416082376b72d85f707537b2a3",
+          "limit": 0
+        },
+        {
+          "name": "relayer 1",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0xee9a064645487d5c79bd0dadd44d14307fcb70c4",
+          "limit": 0
+        },
+        {
+          "name": "relayer 2",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x13b3d9f2a899c8479a974fe5211569c19198fdeb",
+          "limit": 0
+        },
+        {
+          "name": "relayer 3",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x06381e42c9d5fefc85d96131f98fa5aa84d435f6",
+          "limit": 0
+        },
+        {
+          "name": "relayer 4",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x2e6272019eb817444ecebe889585763835982b29",
+          "limit": 0
+        },
+        {
+          "name": "relayer 5",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0xdfde8ce85edeb16563d65996b4382a9d9c6f6772",
+          "limit": 0
+        },
+        {
+          "name": "relayer 6",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x2a661b715471479f7243691dc7ec7737cb0f2cb3",
+          "limit": 0
+        },
+        {
+          "name": "relayer 7",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x368e2aa49c2f86e5afd7d37641281a5b0686c06f",
+          "limit": 0
+        },
+        {
+          "name": "relayer 8",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0xb6cbb8a7b03f8de310ad25d2aa76fdf724fc6f1b",
+          "limit": 0
+        },
+        {
+          "name": "relayer 9",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x17879a093ee766aae323b7ebe76166adfd4b04ca",
+          "limit": 0
         }
       ]
     },
     "polygon": {
       "external_contracts": {
-        "usdc": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
-        "socket": "0x3a23F943181408EAC424116Af7b7790c94Cb97a5",
-        "sequencer_uptime_feed": "0x0000000000000000000000000000000000000001"
+        "usdc": "0x5FfE8009AE77f6D5767aE21812A80Acd374A9B86",
+        "socket": "0x0000000000000000000000000000000000000000",
+        "sequencer_uptime_feed": "0x0000000000000000000000000000000000000000"
       },
+      "merchants": [
+        {
+          "name": "Staging Merchant",
+          "address": "0x7a3cEdA53e8812415fE8C4B6A78da4929a9C5F2e",
+          "cb_address": "0x0000000000000000000000000000000000000000",
+          "limit": 200000000000000000000000,
+          "actors": [
+            {
+              "name": "Multisig",
+              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
+            },
+            {
+              "name": "Witness",
+              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4"
+            },
+            {
+              "name": "Signer",
+              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "address": "f3b29c86f584fcdbbb008cfd0f9d57d24e57e863"
+            }
+          ]
+        }
+      ],
       "actors": [
         {
-          "name": "Myriad",
-          "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
-          "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201",
-          "limit": 200000000000000000000000
-        },
-        {
-          "name": "QuantumArb",
-          "roles": ["0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6", "0x3c11d16cbaffd01df69ce1c404f6340ee057498f5f00246190ea54220576a848"],
-          "address": "0xd57F10d96a1b153768f6f6282c5578d09416D7ac",
-          "limit": 200000000000000000000000
+          "name": "multisig",
+          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
         },
         {
           "name": "witness",
           "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
-          "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
+          "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4",
           "limit": 200000000000000000000000
         },
         {
-          "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
-          "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
+          "name": "relayer 0",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x26d6e8cb72b09e416082376b72d85f707537b2a3",
+          "limit": 0
+        },
+        {
+          "name": "relayer 1",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0xee9a064645487d5c79bd0dadd44d14307fcb70c4",
+          "limit": 0
+        },
+        {
+          "name": "relayer 2",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x13b3d9f2a899c8479a974fe5211569c19198fdeb",
+          "limit": 0
+        },
+        {
+          "name": "relayer 3",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x06381e42c9d5fefc85d96131f98fa5aa84d435f6",
+          "limit": 0
+        },
+        {
+          "name": "relayer 4",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x2e6272019eb817444ecebe889585763835982b29",
+          "limit": 0
+        },
+        {
+          "name": "relayer 5",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0xdfde8ce85edeb16563d65996b4382a9d9c6f6772",
+          "limit": 0
+        },
+        {
+          "name": "relayer 6",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x2a661b715471479f7243691dc7ec7737cb0f2cb3",
+          "limit": 0
+        },
+        {
+          "name": "relayer 7",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x368e2aa49c2f86e5afd7d37641281a5b0686c06f",
+          "limit": 0
+        },
+        {
+          "name": "relayer 8",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0xb6cbb8a7b03f8de310ad25d2aa76fdf724fc6f1b",
+          "limit": 0
+        },
+        {
+          "name": "relayer 9",
+          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "address": "0x17879a093ee766aae323b7ebe76166adfd4b04ca",
+          "limit": 0
         }
       ]
     }
