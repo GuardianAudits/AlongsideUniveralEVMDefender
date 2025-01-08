@@ -109,19 +109,9 @@ contract DevDeploymentScript is BaseDeployment, JsonParser, Assertions, Logger {
         _assertOracleFeeds(deployedUniversalContracts.oracle, deployedAssets);
         _assertMerchantControllerOperators(deployedUniversalContracts.merchantController, operators);
         _assertMerchantControllerAssets(deployedUniversalContracts.merchantController, deployedAssets);
-    }
 
-    function _printAll(UniversalContracts memory universalContracts, ExternalContracts memory externalContracts, Actor[] memory operators, Asset[] memory assets, Merchant[] memory merchants) internal {
-        console.log("-- Universal Contracts --");
-        _printUniversalContracts(universalContracts);
-        console.log("-- External Contracts --");
-        _printExternalContracts(externalContracts);
-        console.log("-- Merchant Controller Operators --");
-        _printActors(operators, "");
-        console.log("-- Merchants --");
-        _printMerchants(merchants);
-        console.log("-- Assets --");
-        _printAssets(assets);
+        // Print all
+        _printAll(deployedUniversalContracts, deployedExternalContracts, operators, deployedAssets, merchants);
     }
 
     function _mintUSDC(address _usdc, address to, uint256 amount) internal {

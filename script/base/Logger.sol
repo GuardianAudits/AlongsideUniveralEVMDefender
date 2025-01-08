@@ -64,4 +64,17 @@ contract Logger is Test {
             _printActors(merchants[i].actors, "    ");
         }
     }
+
+    function _printAll(UniversalContracts memory universalContracts, ExternalContracts memory externalContracts, Actor[] memory operators, Asset[] memory assets, Merchant[] memory merchants) public view {
+        console.log("-- Universal Contracts --");
+        _printUniversalContracts(universalContracts);
+        console.log("-- External Contracts --");
+        _printExternalContracts(externalContracts);
+        console.log("-- Merchant Controller Operators --");
+        _printActors(operators, "");
+        console.log("-- Merchants --");
+        _printMerchants(merchants);
+        console.log("-- Assets --");
+        _printAssets(assets);
+    }
 }

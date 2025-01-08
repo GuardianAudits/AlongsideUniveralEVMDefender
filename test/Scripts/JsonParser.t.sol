@@ -6,6 +6,15 @@ import "script/base/Types.sol";
 contract JsonParserTest is Test, JsonParser, Logger {
     using TypesLibrary for UniversalChain;
 
+    function test_print_roles() public {
+        console.log("WITNESS_ROLE: ");
+        console.logBytes32(WITNESS_ROLE);
+        console.log("SIGNER_ROLE: ");
+        console.logBytes32(SIGNER_ROLE);
+        console.log("RELAYER_ROLE: ");
+        console.logBytes32(RELAYER_ROLE);
+    }
+
     // =================== Read Universal Contracts ===================
     // ========================= Production ==========================
     function test_readUniversalContracts_production() public view {
