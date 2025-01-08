@@ -266,10 +266,22 @@ contract Assertions is Test {
         assertEq(expected.sequencerUpTimeFeed, actual.sequencerUpTimeFeed, "Sequencer Up Time Feed mismatch");
     }
 
-    function _assertMerchants(Merchant[] memory expected, MerchantL2[] memory actual) internal view {
+    function _assertMerchantsAddresses(Merchant[] memory expected, MerchantL2[] memory actual) internal view {
         for (uint256 i = 0; i < expected.length; i++) {
             assertEq(expected[i].merchantAddr, address(actual[i]), "Merchant address mismatch");
         }
+    }
+
+    function _assertMerchants(Merchant[] memory merchants, UniversalContracts memory universalContracts) internal view {
+        for (uint256 i = 0; i < merchants.length; i++) {
+            Merchant memory merchant = merchants[i];
+
+            _assertControllerForMerchant(merchant, universalContracts.merchantController);
+        }
+    }
+    
+    function _assertControllerForMerchant(Merchant memory merchant, address controller) internal view {
+        assertEq(address(MerchantL2(merchant.merchantAddr).controller()), controller, "Merchant controller mismatch");
     }
 
     function _assertAssetsAddress(Asset[] memory expected, Asset[] memory actual) internal view {

@@ -6,10 +6,11 @@ import "script/base/Types.sol";
 import {JsonParser} from "script/base/JsonParser.sol";
 import {GnosisTest, GnosisTransaction} from "test/Helpers/GnosisTest.sol";
 import {BaseDeployment, MerchantL2} from "script/base/BaseDeployment.sol";
+import {Assertions} from "script/base/Assertions.sol";
 
 import {UUPSUpgradeable} from "openzeppelin-contracts/proxy/utils/UUPSUpgradeable.sol";
 
-contract DeployMerchant is Script, BaseDeployment, JsonParser {
+contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
     using TypesLibrary for UniversalChain;
     string constant MERCHANT = "Merchant";
     uint32 constant ROUTE = 411;
@@ -71,8 +72,12 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser {
             data: abi.encodeWithSelector(UUPSUpgradeable.upgradeToAndCall.selector, address(implementation), call)
         });
 
+        // Simulate the upgrade
         bytes memory batchExecutionData = gnosis.getBatchExecutionData(batch);
         console.log("Multisig execution data:");
         console.logBytes(batchExecutionData);
+
+        // Assertions
+        _assertControllerForMerchant(merchant, universalContracts.merchantController);
     }
 }
