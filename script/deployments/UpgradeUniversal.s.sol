@@ -29,8 +29,10 @@ contract UpgradeUniversalScript is Script, BaseDeployment, JsonParser, Assertion
     bool constant UPGRADE_FACTORY = false;
     bool constant UPGRADE_IMPLEMENTATION = true;
 
-    Environment environment = Environment.Production;
+    Environment environment = Environment.Staging;
     UniversalChain chain = UniversalChain.Base;
+
+    GnosisTransaction[] batch;
 
     function run() public {
         environment = TypesLibrary.toEnvironment(vm.envOr(string("ENVIRONMENT"), string("Production")));
@@ -61,7 +63,7 @@ contract UpgradeUniversalScript is Script, BaseDeployment, JsonParser, Assertion
         Actor[] memory operators = _joinOperatorsAndMerchants(merchantControllerActors, merchants);
 
         // Create empty struct to store the deployed contracts
-        UniversalContracts memory deployedUniversalContracts;
+        UniversalContracts memory deployedUniversalContracts = universalContracts;
 
         // Deploy Oracle
         if (UPGRADE_ORACLE) {
@@ -98,14 +100,13 @@ contract UpgradeUniversalScript is Script, BaseDeployment, JsonParser, Assertion
         GnosisTest gnosis = new GnosisTest(multisig);
 
         GnosisTransaction[] memory batch = new GnosisTransaction[](1);
-        batch[0] = GnosisTransaction({
-            to: universalContracts.beacon,
-            data: abi.encodeWithSelector(UpgradeableBeacon.upgradeTo.selector, address(implementation))
-        });
+        _addCall(universalContracts.beacon, abi.encodeWithSelector(UpgradeableBeacon.upgradeTo.selector, address(implementation)));
 
-        bytes memory batchExecutionData = gnosis.getBatchExecutionData(batch);
-        console.log("Multisig execution data:");
-        console.logBytes(batchExecutionData);
+        if (environment == Environment.Production) {
+            bytes memory batchExecutionData = gnosis.getBatchExecutionData(batch);
+            console.log("Multisig execution data:");
+            console.logBytes(batchExecutionData);
+        }
 
         vm.prank(multisig);
         UpgradeableBeacon(universalContracts.beacon).upgradeTo(address(implementation));
@@ -125,5 +126,17 @@ contract UpgradeUniversalScript is Script, BaseDeployment, JsonParser, Assertion
         _assertBlacklist(assets, multisig);
 
         _printAll(deployedUniversalContracts, externalContracts, operators, assets, merchants);
+    }
+
+    function _addCall(address _to, bytes memory _data) internal {
+        if (environment == Environment.Production) {
+            batch.push(GnosisTransaction({
+                to: _to,
+                data: _data
+            }));
+        } else {
+            vm.broadcast();
+            _to.call(_data);
+        }
     }
 }

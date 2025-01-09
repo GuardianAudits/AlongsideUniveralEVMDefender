@@ -9,21 +9,25 @@ import {BaseDeployment, MerchantL2} from "script/base/BaseDeployment.sol";
 import {Assertions} from "script/base/Assertions.sol";
 
 import {UUPSUpgradeable} from "openzeppelin-contracts/proxy/utils/UUPSUpgradeable.sol";
+import {AccessControlUpgradeable} from "openzeppelin-contracts-upgradeable/access/AccessControlUpgradeable.sol";
 
 contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
+    using TypesLibrary for Environment;
     using TypesLibrary for UniversalChain;
-    string constant MERCHANT = "Merchant";
-    uint32 constant ROUTE = 411;
-    address MULTISIG = address(0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe);
 
-    Environment environment = Environment.Production;
+    string constant MERCHANT = "Staging Merchant";
+    uint32 constant ROUTE = 411;
+
+    Environment environment = Environment.Staging;
     UniversalChain chain = UniversalChain.Base;
 
-    function run() public {
-        environment = TypesLibrary.toEnvironment(vm.envOr(string("ENVIRONMENT"), string("Production")));
-        chain = TypesLibrary.chainIdToChain(vm.envOr(string("CHAIN"), uint256(8453)), environment);
+    GnosisTransaction[] batch;
 
-        _upgradeMerchant(MERCHANT, MULTISIG);
+    function run() public {
+        environment = TypesLibrary.toEnvironment(vm.envOr(string("ENVIRONMENT"), environment.toString()));
+        chain = TypesLibrary.chainIdToChain(vm.envOr(string("CHAIN"), chain.chainId(environment)), environment);
+
+        _upgradeMerchant(MERCHANT, msg.sender);
     }
 
     function run(string memory _environment, uint256 _chainId, string memory _merchant, address _multisig) public {
@@ -58,26 +62,46 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
 
         // Check if the merchant controller needs to be upgraded
         bytes memory call;
-
         address currentController = address(MerchantL2(merchant.merchantAddr).controller());
         if (currentController != universalContracts.merchantController) {
             call = abi.encodeWithSelector(MerchantL2.setController.selector, universalContracts.merchantController);
         }
-        
+
         // Prepare calldata for upgrading the beacon
         GnosisTest gnosis = new GnosisTest(_multisig);
-        GnosisTransaction[] memory batch = new GnosisTransaction[](1);
-        batch[0] = GnosisTransaction({
-            to: merchant.merchantAddr,
-            data: abi.encodeWithSelector(UUPSUpgradeable.upgradeToAndCall.selector, address(implementation), call)
-        });
+        _addCall(merchant.merchantAddr, abi.encodeWithSelector(UUPSUpgradeable.upgradeToAndCall.selector, address(implementation), call));
+
+        // Check if any new roles need to be assigned
+        for(uint256 i; i < merchant.actors.length; ++i) {
+            Actor memory actor = merchant.actors[i];
+            for(uint256 j; j < merchant.actors[i].roles.length; ++j) {
+                if(!MerchantL2(merchant.merchantAddr).hasRole(merchant.actors[i].roles[j], merchant.actors[i].account)) {
+                    _addCall(merchant.merchantAddr, abi.encodeWithSelector(AccessControlUpgradeable.grantRole.selector, merchant.actors[i].roles[j], merchant.actors[i].account));
+                }
+            }
+        }
+        
 
         // Simulate the upgrade
-        bytes memory batchExecutionData = gnosis.getBatchExecutionData(batch);
-        console.log("Multisig execution data:");
-        console.logBytes(batchExecutionData);
+        if (environment == Environment.Production) {
+            bytes memory batchExecutionData = gnosis.getBatchExecutionData(batch);
+            console.log("Multisig execution data:");
+            console.logBytes(batchExecutionData);
+        }
 
         // Assertions
         _assertControllerForMerchant(merchant, universalContracts.merchantController);
+    }
+
+    function _addCall(address _to, bytes memory _data) internal {
+        if (environment == Environment.Production) {
+            batch.push(GnosisTransaction({
+                to: _to,
+                data: _data
+            }));
+        } else {
+            vm.broadcast();
+            _to.call(_data);
+        }
     }
 }

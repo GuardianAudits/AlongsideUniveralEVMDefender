@@ -109,7 +109,13 @@ library TypesLibrary {
             if (self == UniversalChain.Avalanche) return 43114;
             if (self == UniversalChain.Polygon) return 137;
         }
-
+        if (environment == Environment.Staging) {
+            if (self == UniversalChain.Ethereum) return 11155111;
+            if (self == UniversalChain.Arbitrum) return 421614;
+            if (self == UniversalChain.Base) return 84532;
+            if (self == UniversalChain.Avalanche) return 43113;
+            if (self == UniversalChain.Polygon) return 80001;
+        }
         if (environment == Environment.Development) {
             if (self == UniversalChain.Arbitrum) return 4216142;
             if (self == UniversalChain.Base) return 845321;
@@ -128,7 +134,13 @@ library TypesLibrary {
             if (_chainId == 43114) return UniversalChain.Avalanche;
             if (_chainId == 137) return UniversalChain.Polygon;
         }
-
+        if (environment == Environment.Staging) {
+            if (_chainId == 11155111) return UniversalChain.Ethereum;
+            if (_chainId == 421614) return UniversalChain.Arbitrum;
+            if (_chainId == 84532) return UniversalChain.Base;
+            if (_chainId == 43113) return UniversalChain.Avalanche;
+            if (_chainId == 80001) return UniversalChain.Polygon;
+        }
         if (environment == Environment.Development) {
             if (_chainId == 4216142) return UniversalChain.Arbitrum;
             if (_chainId == 845321) return UniversalChain.Base;
