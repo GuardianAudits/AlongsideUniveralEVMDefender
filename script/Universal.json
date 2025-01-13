@@ -1,7 +1,7 @@
 {
   "production": {
     "universal_contracts": {
-      "factory": "0xfbf5f276B2B770C1438c0F34d3745142dAd5943E",
+      "factory": "0xCF7983002A3965A2B067AF4E432e69720DB35C0f",
       "beacon": "0xa0b59B5A943551D703f611C1c1AC7c924975D2AA",
       "reactor": "0xC5DC4B297F4e90A84d3b229523fd9d0247CF470f",
       "quoter": "0x43EE7d64e8235c573264Dd1bb561918110116d69",
