@@ -120,6 +120,14 @@ contract BaseDeployment is Script {
         return merchantImpl;
     }
 
+    function _deployMerchantL1Implementation(address usdc, address socket, uint32 route) internal returns (MerchantL1) {
+        vm.startBroadcast();
+        MerchantL1 merchantImpl = new MerchantL1{salt: DEPLOY_SALT}(usdc, socket, route);
+        vm.stopBroadcast();
+
+        return merchantImpl;
+    }
+
     function _deployMerchantL1(
         address mockImplementation,
         address realImplementation,
@@ -146,6 +154,7 @@ contract BaseDeployment is Script {
     function _deployMerchantL2Implementation(ExternalContracts memory externalContracts, uint32 route) internal returns (MerchantL2) {
         vm.startBroadcast();
         MerchantL2 merchantImpl = new MerchantL2{salt: DEPLOY_SALT}(externalContracts.usdc, externalContracts.socket, route);
+
         vm.stopBroadcast();
 
         return merchantImpl;
