@@ -413,6 +413,64 @@
         "socket": "0x3a23F943181408EAC424116Af7b7790c94Cb97a5",
         "sequencer_uptime_feed": "0xFdB631F5EE196F0ed6FAa767959853A9F217697D"
       },
+      "merchants": [
+        {
+          "name": "Myriad",
+          "address": "0x7a3cEdA53e8812415fE8C4B6A78da4929a9C5F2e",
+          "cb_address": "0x0000000000000000000000000000000000000000",
+          "limit": 200000000000000000000000,
+          "actors": [
+            {
+              "name": "Myriad Multisig",
+              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "address": "0x0000000000000000000000000000000000000000"
+            },
+            {
+              "name": "Batterylabs Multisig",
+              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
+            },
+            {
+              "name": "Witness",
+              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B"
+            },
+            {
+              "name": "Signer",
+              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "address": "0x0000000000000000000000000000000000000000"
+            }
+          ]
+        },
+        {
+          "name": "QuantumArb",
+          "address": "0x7a3cEdA53e8812415fE8C4B6A78da4929a9C5F2e",
+          "cb_address": "0x0000000000000000000000000000000000000000",
+          "limit": 200000000000000000000000,
+          "actors": [
+            {
+              "name": "QuantumArb Multisig",
+              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "address": "0x0000000000000000000000000000000000000000"
+            },
+            {
+              "name": "Batterylabs Multisig",
+              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
+            },
+            {
+              "name": "Witness",
+              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B"
+            },
+            {
+              "name": "Signer",
+              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "address": "0x0000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      ],
       "actors": [
         {
           "name": "Myriad",
