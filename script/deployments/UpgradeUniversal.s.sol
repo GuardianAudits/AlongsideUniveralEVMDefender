@@ -92,15 +92,13 @@ contract UpgradeUniversalScript is Script, BaseDeployment, JsonParser, Assertion
         address implementation;
         if (UPGRADE_IMPLEMENTATION) {
             implementation = address(_deployImplementation(deployedUniversalContracts.merchantController));
+            _addCall(universalContracts.beacon, abi.encodeWithSelector(UpgradeableBeacon.upgradeTo.selector, address(implementation)));
 
             console.log("New Implementation Deployed: %s", implementation);
         }
 
         // Prepare calldata for upgrading the beacon
         GnosisTest gnosis = new GnosisTest(multisig);
-
-        GnosisTransaction[] memory batch = new GnosisTransaction[](1);
-        _addCall(universalContracts.beacon, abi.encodeWithSelector(UpgradeableBeacon.upgradeTo.selector, address(implementation)));
 
         if (environment == Environment.Production) {
             bytes memory batchExecutionData = gnosis.getBatchExecutionData(batch);

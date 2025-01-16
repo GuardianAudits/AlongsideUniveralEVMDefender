@@ -15,10 +15,9 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
     using TypesLibrary for Environment;
     using TypesLibrary for UniversalChain;
 
-    string constant MERCHANT = "Staging Merchant";
-    uint32 constant ROUTE = 411;
+    string constant MERCHANT = "Myriad";
 
-    Environment environment = Environment.Staging;
+    Environment environment = Environment.Production;
     UniversalChain chain = UniversalChain.Base;
 
     GnosisTransaction[] batch;
@@ -57,7 +56,8 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
         
 
         // Deploy the merchant implementation
-        MerchantL2 implementation = _deployMerchantL2Implementation(externalContracts, ROUTE);
+        // MerchantL2 implementation = _deployMerchantL2Implementation(externalContracts, _getRoute(chain));
+        MerchantL2 implementation = MerchantL2(0xcf6a4aEAecc53ba233e12D5ECDeCCC896A9f5E91);
         console.log("Implementation: %s", address(implementation));
 
         // Check if the merchant controller needs to be upgraded
@@ -76,6 +76,8 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
             Actor memory actor = merchant.actors[i];
             for(uint256 j; j < merchant.actors[i].roles.length; ++j) {
                 if(!MerchantL2(merchant.merchantAddr).hasRole(merchant.actors[i].roles[j], merchant.actors[i].account)) {
+                    console.log("Granting role to account: %s", merchant.actors[i].account);
+                    console.logBytes32(merchant.actors[i].roles[j]);
                     _addCall(merchant.merchantAddr, abi.encodeWithSelector(AccessControlUpgradeable.grantRole.selector, merchant.actors[i].roles[j], merchant.actors[i].account));
                 }
             }
@@ -87,6 +89,9 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
             bytes memory batchExecutionData = gnosis.getBatchExecutionData(batch);
             console.log("Multisig execution data:");
             console.logBytes(batchExecutionData);
+
+            gnosis.enableSimulation();
+            gnosis.executeBatchData(batchExecutionData);
         }
 
         // Assertions
@@ -102,6 +107,22 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
         } else {
             vm.broadcast();
             _to.call(_data);
+        }
+    }
+
+    function _getRoute(UniversalChain _chain) internal pure returns (uint32) {
+        if(_chain == UniversalChain.Ethereum) {
+            return 429;
+        } else if(_chain == UniversalChain.Arbitrum) {
+            return 415;
+        } else if(_chain == UniversalChain.Base) {
+            return 411;
+        } else if(_chain == UniversalChain.Avalanche) {
+            return 0;
+        } else if(_chain == UniversalChain.Polygon) {
+            return 416;
+        } else {
+            revert("Invalid chain");
         }
     }
 }
