@@ -223,8 +223,8 @@ contract Assertions is Test {
 
             (uint8 feedType, bytes31 oracleData) = UniversalOracle(oracle).getFeed(asset.assetAddr);
 
-            assertEq(feedType, uint8(asset.feedType) + 1, "Feed type mismatch");
-            assertEq(oracleData, asset.feed, "Feed data mismatch");
+            assertEq(feedType, uint8(asset.feedType) + 1, string.concat("Feed type mismatch for asset ", asset.name));
+            assertEq(oracleData, asset.feed, string.concat("Feed data mismatch for asset ", asset.name));
 
             if (asset.feedType == FeedType.Manual) {
                 _assertOraclePrice(oracle, asset);
@@ -367,7 +367,7 @@ contract Assertions is Test {
 
     function _assertOraclePrice(address oracle, Asset memory asset) private view {
         uint256 price = UniversalOracle(oracle).getLatestPrice(asset.assetAddr);
-        assertEq(price, uint256(uint248(asset.feed)), "Oracle price mismatch");
+        assertEq(price, uint256(uint248(asset.feed)), string.concat("Oracle price mismatch for asset ", asset.name));
     }
 
     function _assertMerchantControllerLimit(address merchantController, address account, uint256 limit) private view {

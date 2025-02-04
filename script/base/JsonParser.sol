@@ -90,7 +90,7 @@ contract JsonParser is Script {
         string memory oracleKey = string(abi.encodePacked(key, ".oracle.", chain.toString()));
         if (keccak256(abi.encodePacked(json.readString(oracleKey))) == keccak256(abi.encodePacked("manual"))) {
             asset.feedType = FeedType.Manual;
-            asset.feed = bytes31(uint248(uint256(json.readUint(string(abi.encodePacked(key, ".feed.", chain.toString()))))));
+            asset.feed = bytes31(uint248(json.readUint(string(abi.encodePacked(key, ".feed.", chain.toString())))));
         } else if (
             keccak256(abi.encodePacked(json.readString(oracleKey))) == keccak256(abi.encodePacked("chainlink"))
         ) {

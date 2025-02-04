@@ -399,6 +399,57 @@
           "base": "0xB48ac6409C0c3718b956089b0fFE295A10ACDdad",
           "polygon": 21390000000000
         }
+      },
+      {
+        "name": "OFFICIAL TRUMP (Universal)",
+        "symbol": "uTRUMP",
+        "address": "0x8CCf84dE79dF699A373421C769f1900Aa71200B0",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": 70000000000000000000,
+          "avalanche": 70000000000000000000,
+          "base": 70000000000000000000,
+          "polygon": 70000000000000000000
+        }
+      },
+      {
+        "name": "Hedera (Universal)",
+        "symbol": "uHBAR",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": 340000000000000000,
+          "avalanche": 340000000000000000,
+          "base": 340000000000000000,
+          "polygon": 340000000000000000
+        }
+      },
+      {
+        "name": "Stellar (Universal)",
+        "symbol": "uXLM",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": 440000000000000000,
+          "avalanche": 440000000000000000,
+          "base": 440000000000000000,
+          "polygon": 440000000000000000
+        }
       }
     ],
     "ethereum": {
