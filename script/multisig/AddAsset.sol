@@ -66,6 +66,8 @@ contract UpdateAssetsScript is Script, JsonParser, Assertions {
 
             (uint8 feedType, bytes31 oracleData) = universalOracle.getFeed(universalAsset.assetAddr);
             if (feedType != uint8(universalAsset.feedType) + 1 || oracleData != universalAsset.feed) {
+                console.log("%s oracle data mismatch updating oracle", universalAsset.name);
+                console.log("feedType: %s, data: %s", vm.toString(uint8(universalAsset.feedType) + 1), vm.toString(universalAsset.feed));
                 _addCall(address(universalOracle), abi.encodeWithSelector(UniversalOracle.setFeed.selector, universalAsset.assetAddr, uint8(universalAsset.feedType) + 1, universalAsset.feed));
             }
         }
