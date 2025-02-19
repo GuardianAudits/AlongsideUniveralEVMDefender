@@ -450,7 +450,7 @@
           "base": 440000000000000000,
           "polygon": 440000000000000000
         }
-      }, 
+      },
       {
         "name": "Internet Computer (Universal)",
         "symbol": "uICP",
@@ -915,22 +915,30 @@
           "actors": [
             {
               "name": "Myriad Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0xe546ec3493dc18fdf34a28ff070bb0dc0662c343"
             },
             {
               "name": "Batterylabs Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201"
             }
           ]
@@ -943,22 +951,30 @@
           "actors": [
             {
               "name": "QuantumArb Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0xdb0bc8ff3c07ae50128c343882b2163f7732b9ab"
             },
             {
               "name": "Batterylabs Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0xd57F10d96a1b153768f6f6282c5578d09416D7ac"
             }
           ]
@@ -967,312 +983,416 @@
       "actors": [
         {
           "name": "witness",
-          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+          "roles": [
+            "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+          ],
           "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
           "limit": 200000000000000000000000
         },
         {
           "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "roles": [
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
           "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
         },
         {
           "name": "relayer 0",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xc7eeffcf1e5c5b97eff3544dba4593e67b820bd3",
           "limit": 0
         },
         {
           "name": "relayer 1",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0532a11e0ebceefc9a7c7d702c408098488e9cdb",
           "limit": 0
         },
         {
           "name": "relayer 2",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x74cc3645fd10f80611de4287d3138439925c3456",
           "limit": 0
         },
         {
           "name": "relayer 3",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x5ec4859c438ca080d654c35e320f83727949a8a4",
           "limit": 0
         },
         {
           "name": "relayer 4",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x5654f95394b0f3f7222ded15597828ec34ae4f60",
           "limit": 0
         },
         {
           "name": "relayer 5",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0c8696478a071aaca8ca4048ae16ee0ee9709c8e",
           "limit": 0
         },
         {
           "name": "relayer 6",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xc55cf038a62e80983921fb196c243d77c08aa3fa",
           "limit": 0
         },
         {
           "name": "relayer 7",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x231d2e79ae261fe7fffd349a7910a8136685b960",
           "limit": 0
         },
         {
           "name": "relayer 8",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x66bb445cde977d7bd772f8a370ca16dd0df52940",
           "limit": 0
         },
         {
           "name": "relayer 9",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1a3b55d4be1dcbf63a8d7f84a77e941ee60ac38d",
           "limit": 0
         },
         {
           "name": "relayer 10",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xdb5eb5cc2f805b995145005c53b56deabdd01c97",
           "limit": 0
         },
         {
           "name": "relayer 11",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x8df484935158c4410e51337cc32e2c576b317f52",
           "limit": 0
         },
         {
           "name": "relayer 12",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb4c16693bd287ec45a7653a8b67ae1f16b957171",
           "limit": 0
         },
         {
           "name": "relayer 13",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x11caca2cd303a6c8ec3cbba19dd88d2e8c1825bd",
           "limit": 0
         },
         {
           "name": "relayer 14",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x43a95321927025cb370467978a3dbabc1956535d",
           "limit": 0
         },
         {
           "name": "relayer 15",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0558b3c68cda3ac25ed9a70522a3cffe5ea8b229",
           "limit": 0
         },
         {
           "name": "relayer 16",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb194f498eec4af334086afa82b7c7a99b6e494f4",
           "limit": 0
         },
         {
           "name": "relayer 17",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xa3621e29bb4520f52c5204430dfa43de01a2735f",
           "limit": 0
         },
         {
           "name": "relayer 18",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x542d001c5d099b66fe63d1b6ad1fdb3eeebe9c4c",
           "limit": 0
         },
         {
           "name": "relayer 19",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xc28bcc77bf774340d3a21995debc89cfb44e826a",
           "limit": 0
         },
         {
           "name": "relayer 20",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xd7e8504ac882e4d3ba422b80e9f9aa571dfe2953",
           "limit": 0
         },
         {
           "name": "relayer 21",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xd007fb148c8ef85c3659827f7061e7076042d2d6",
           "limit": 0
         },
         {
           "name": "relayer 22",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xa4a22e93290a241c64a0c5c1d44f8e7535ce2d30",
           "limit": 0
         },
         {
           "name": "relayer 23",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x659cbfde05298ad31880f376e732b2b6b9984206",
           "limit": 0
         },
         {
           "name": "relayer 24",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xe393b43ab17a89a8beec7f9f5c42b4321da711ca",
           "limit": 0
         },
         {
           "name": "relayer 25",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x16bbe17318a5b1e3950b8e56bd1752878361ee24",
           "limit": 0
         },
         {
           "name": "relayer 26",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x353508f395aed8bbbd723d74632613999821c4c1",
           "limit": 0
         },
         {
           "name": "relayer 27",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0be84168cddc0209fbbbd99b770b4ba1e57e9fff",
           "limit": 0
         },
         {
           "name": "relayer 28",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb66db5fac64053efbbffa916f633fc06072d041b",
           "limit": 0
         },
         {
           "name": "relayer 29",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb49df57469094a696caef3e41e5e3d3e89d17fbc",
           "limit": 0
         },
         {
           "name": "relayer 30",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xba31ce9e45a2c22651f63452d7db98ac3d410326",
           "limit": 0
         },
         {
           "name": "relayer 31",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xbcc58504a35f94457d8b98148b17bb92355d7198",
           "limit": 0
         },
         {
           "name": "relayer 32",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x59959ae6826dcd92c60854872948762c577444b1",
           "limit": 0
         },
         {
           "name": "relayer 33",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x737b01d774b2e4bc68b4697c7bcbd2186a4c8370",
           "limit": 0
         },
         {
           "name": "relayer 34",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x3e59edb5a8c0383970149b311ef3573c9dde393f",
           "limit": 0
         },
         {
           "name": "relayer 35",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x21725ac3ea1bf8d00252040a7e7dc8c632998a2b",
           "limit": 0
         },
         {
           "name": "relayer 36",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x271a1ca1c937ed2e549130e8e44d785b761a3035",
           "limit": 0
         },
         {
           "name": "relayer 37",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x12137faccbebf4b131003f98c1afb63a4b7c240c",
           "limit": 0
         },
         {
           "name": "relayer 38",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xcc17f4f2afc59be7281637f17a088a3cf6fe3af5",
           "limit": 0
         },
         {
           "name": "relayer 39",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xa91c707ee4f89b51a1a37114756bbf8fdc7ad9cd",
           "limit": 0
         },
         {
           "name": "relayer 40",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xe7fdcb205518ae4dddfd6f33f45d5479efb2e935",
           "limit": 0
         },
         {
           "name": "relayer 41",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x021493518a42f8284bf2db92bb7fd1006455b871",
           "limit": 0
         },
         {
           "name": "relayer 42",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x801c6c2b366d1ff326387b106331eda3a733c584",
           "limit": 0
         },
         {
           "name": "relayer 43",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x6042e4fe2ad57f0332b20cab3a53b915f5e32131",
           "limit": 0
         },
         {
           "name": "relayer 44",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1fb63ca1258dc26a93e9c210e3eee851f04e0d55",
           "limit": 0
         },
         {
           "name": "relayer 45",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x974c3984a9efe146d5fde9aacc90bc8f72137dc0",
           "limit": 0
         },
         {
           "name": "relayer 46",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x4c5db026a57e3955e4552e69a1e878b195cfa40f",
           "limit": 0
         },
         {
           "name": "relayer 47",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1f2f0024eb36f3e6cdcefe669cdb079c498cdea9",
           "limit": 0
         },
         {
           "name": "relayer 48",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x047faeef204dbf7db87c1f2a8fc78404ef55c257",
           "limit": 0
         },
         {
           "name": "relayer 49",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x7fdc00b6f020304c70e97a4e777a460dbd81dd2b",
           "limit": 0
         }
@@ -1293,22 +1413,30 @@
           "actors": [
             {
               "name": "Myriad Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0xe546ec3493dc18fdf34a28ff070bb0dc0662c343"
             },
             {
               "name": "Batterylabs Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201"
             }
           ]
@@ -1321,22 +1449,30 @@
           "actors": [
             {
               "name": "QuantumArb Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0xdb0bc8ff3c07ae50128c343882b2163f7732b9ab"
             },
             {
               "name": "Batterylabs Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0xd57F10d96a1b153768f6f6282c5578d09416D7ac"
             }
           ]
@@ -1345,312 +1481,416 @@
       "actors": [
         {
           "name": "witness",
-          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+          "roles": [
+            "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+          ],
           "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
           "limit": 200000000000000000000000
         },
         {
           "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "roles": [
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
           "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
         },
         {
           "name": "relayer 0",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xc7eeffcf1e5c5b97eff3544dba4593e67b820bd3",
           "limit": 0
         },
         {
           "name": "relayer 1",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0532a11e0ebceefc9a7c7d702c408098488e9cdb",
           "limit": 0
         },
         {
           "name": "relayer 2",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x74cc3645fd10f80611de4287d3138439925c3456",
           "limit": 0
         },
         {
           "name": "relayer 3",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x5ec4859c438ca080d654c35e320f83727949a8a4",
           "limit": 0
         },
         {
           "name": "relayer 4",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x5654f95394b0f3f7222ded15597828ec34ae4f60",
           "limit": 0
         },
         {
           "name": "relayer 5",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0c8696478a071aaca8ca4048ae16ee0ee9709c8e",
           "limit": 0
         },
         {
           "name": "relayer 6",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xc55cf038a62e80983921fb196c243d77c08aa3fa",
           "limit": 0
         },
         {
           "name": "relayer 7",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x231d2e79ae261fe7fffd349a7910a8136685b960",
           "limit": 0
         },
         {
           "name": "relayer 8",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x66bb445cde977d7bd772f8a370ca16dd0df52940",
           "limit": 0
         },
         {
           "name": "relayer 9",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1a3b55d4be1dcbf63a8d7f84a77e941ee60ac38d",
           "limit": 0
         },
         {
           "name": "relayer 10",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xdb5eb5cc2f805b995145005c53b56deabdd01c97",
           "limit": 0
         },
         {
           "name": "relayer 11",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x8df484935158c4410e51337cc32e2c576b317f52",
           "limit": 0
         },
         {
           "name": "relayer 12",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb4c16693bd287ec45a7653a8b67ae1f16b957171",
           "limit": 0
         },
         {
           "name": "relayer 13",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x11caca2cd303a6c8ec3cbba19dd88d2e8c1825bd",
           "limit": 0
         },
         {
           "name": "relayer 14",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x43a95321927025cb370467978a3dbabc1956535d",
           "limit": 0
         },
         {
           "name": "relayer 15",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0558b3c68cda3ac25ed9a70522a3cffe5ea8b229",
           "limit": 0
         },
         {
           "name": "relayer 16",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb194f498eec4af334086afa82b7c7a99b6e494f4",
           "limit": 0
         },
         {
           "name": "relayer 17",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xa3621e29bb4520f52c5204430dfa43de01a2735f",
           "limit": 0
         },
         {
           "name": "relayer 18",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x542d001c5d099b66fe63d1b6ad1fdb3eeebe9c4c",
           "limit": 0
         },
         {
           "name": "relayer 19",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xc28bcc77bf774340d3a21995debc89cfb44e826a",
           "limit": 0
         },
         {
           "name": "relayer 20",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xd7e8504ac882e4d3ba422b80e9f9aa571dfe2953",
           "limit": 0
         },
         {
           "name": "relayer 21",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xd007fb148c8ef85c3659827f7061e7076042d2d6",
           "limit": 0
         },
         {
           "name": "relayer 22",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xa4a22e93290a241c64a0c5c1d44f8e7535ce2d30",
           "limit": 0
         },
         {
           "name": "relayer 23",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x659cbfde05298ad31880f376e732b2b6b9984206",
           "limit": 0
         },
         {
           "name": "relayer 24",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xe393b43ab17a89a8beec7f9f5c42b4321da711ca",
           "limit": 0
         },
         {
           "name": "relayer 25",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x16bbe17318a5b1e3950b8e56bd1752878361ee24",
           "limit": 0
         },
         {
           "name": "relayer 26",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x353508f395aed8bbbd723d74632613999821c4c1",
           "limit": 0
         },
         {
           "name": "relayer 27",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0be84168cddc0209fbbbd99b770b4ba1e57e9fff",
           "limit": 0
         },
         {
           "name": "relayer 28",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb66db5fac64053efbbffa916f633fc06072d041b",
           "limit": 0
         },
         {
           "name": "relayer 29",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb49df57469094a696caef3e41e5e3d3e89d17fbc",
           "limit": 0
         },
         {
           "name": "relayer 30",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xba31ce9e45a2c22651f63452d7db98ac3d410326",
           "limit": 0
         },
         {
           "name": "relayer 31",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xbcc58504a35f94457d8b98148b17bb92355d7198",
           "limit": 0
         },
         {
           "name": "relayer 32",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x59959ae6826dcd92c60854872948762c577444b1",
           "limit": 0
         },
         {
           "name": "relayer 33",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x737b01d774b2e4bc68b4697c7bcbd2186a4c8370",
           "limit": 0
         },
         {
           "name": "relayer 34",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x3e59edb5a8c0383970149b311ef3573c9dde393f",
           "limit": 0
         },
         {
           "name": "relayer 35",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x21725ac3ea1bf8d00252040a7e7dc8c632998a2b",
           "limit": 0
         },
         {
           "name": "relayer 36",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x271a1ca1c937ed2e549130e8e44d785b761a3035",
           "limit": 0
         },
         {
           "name": "relayer 37",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x12137faccbebf4b131003f98c1afb63a4b7c240c",
           "limit": 0
         },
         {
           "name": "relayer 38",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xcc17f4f2afc59be7281637f17a088a3cf6fe3af5",
           "limit": 0
         },
         {
           "name": "relayer 39",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xa91c707ee4f89b51a1a37114756bbf8fdc7ad9cd",
           "limit": 0
         },
         {
           "name": "relayer 40",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xe7fdcb205518ae4dddfd6f33f45d5479efb2e935",
           "limit": 0
         },
         {
           "name": "relayer 41",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x021493518a42f8284bf2db92bb7fd1006455b871",
           "limit": 0
         },
         {
           "name": "relayer 42",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x801c6c2b366d1ff326387b106331eda3a733c584",
           "limit": 0
         },
         {
           "name": "relayer 43",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x6042e4fe2ad57f0332b20cab3a53b915f5e32131",
           "limit": 0
         },
         {
           "name": "relayer 44",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1fb63ca1258dc26a93e9c210e3eee851f04e0d55",
           "limit": 0
         },
         {
           "name": "relayer 45",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x974c3984a9efe146d5fde9aacc90bc8f72137dc0",
           "limit": 0
         },
         {
           "name": "relayer 46",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x4c5db026a57e3955e4552e69a1e878b195cfa40f",
           "limit": 0
         },
         {
           "name": "relayer 47",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1f2f0024eb36f3e6cdcefe669cdb079c498cdea9",
           "limit": 0
         },
         {
           "name": "relayer 48",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x047faeef204dbf7db87c1f2a8fc78404ef55c257",
           "limit": 0
         },
         {
           "name": "relayer 49",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x7fdc00b6f020304c70e97a4e777a460dbd81dd2b",
           "limit": 0
         }
@@ -1671,22 +1911,30 @@
           "actors": [
             {
               "name": "Myriad Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0xe546ec3493dc18fdf34a28ff070bb0dc0662c343"
             },
             {
               "name": "Batterylabs Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201"
             }
           ]
@@ -1699,22 +1947,30 @@
           "actors": [
             {
               "name": "QuantumArb Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0xdb0bc8ff3c07ae50128c343882b2163f7732b9ab"
             },
             {
               "name": "Batterylabs Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0xd57F10d96a1b153768f6f6282c5578d09416D7ac"
             }
           ]
@@ -1723,312 +1979,416 @@
       "actors": [
         {
           "name": "witness",
-          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+          "roles": [
+            "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+          ],
           "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
           "limit": 200000000000000000000000
         },
         {
           "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "roles": [
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
           "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
         },
         {
           "name": "relayer 0",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xc7eeffcf1e5c5b97eff3544dba4593e67b820bd3",
           "limit": 0
         },
         {
           "name": "relayer 1",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0532a11e0ebceefc9a7c7d702c408098488e9cdb",
           "limit": 0
         },
         {
           "name": "relayer 2",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x74cc3645fd10f80611de4287d3138439925c3456",
           "limit": 0
         },
         {
           "name": "relayer 3",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x5ec4859c438ca080d654c35e320f83727949a8a4",
           "limit": 0
         },
         {
           "name": "relayer 4",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x5654f95394b0f3f7222ded15597828ec34ae4f60",
           "limit": 0
         },
         {
           "name": "relayer 5",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0c8696478a071aaca8ca4048ae16ee0ee9709c8e",
           "limit": 0
         },
         {
           "name": "relayer 6",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xc55cf038a62e80983921fb196c243d77c08aa3fa",
           "limit": 0
         },
         {
           "name": "relayer 7",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x231d2e79ae261fe7fffd349a7910a8136685b960",
           "limit": 0
         },
         {
           "name": "relayer 8",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x66bb445cde977d7bd772f8a370ca16dd0df52940",
           "limit": 0
         },
         {
           "name": "relayer 9",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1a3b55d4be1dcbf63a8d7f84a77e941ee60ac38d",
           "limit": 0
         },
         {
           "name": "relayer 10",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xdb5eb5cc2f805b995145005c53b56deabdd01c97",
           "limit": 0
         },
         {
           "name": "relayer 11",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x8df484935158c4410e51337cc32e2c576b317f52",
           "limit": 0
         },
         {
           "name": "relayer 12",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb4c16693bd287ec45a7653a8b67ae1f16b957171",
           "limit": 0
         },
         {
           "name": "relayer 13",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x11caca2cd303a6c8ec3cbba19dd88d2e8c1825bd",
           "limit": 0
         },
         {
           "name": "relayer 14",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x43a95321927025cb370467978a3dbabc1956535d",
           "limit": 0
         },
         {
           "name": "relayer 15",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0558b3c68cda3ac25ed9a70522a3cffe5ea8b229",
           "limit": 0
         },
         {
           "name": "relayer 16",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb194f498eec4af334086afa82b7c7a99b6e494f4",
           "limit": 0
         },
         {
           "name": "relayer 17",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xa3621e29bb4520f52c5204430dfa43de01a2735f",
           "limit": 0
         },
         {
           "name": "relayer 18",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x542d001c5d099b66fe63d1b6ad1fdb3eeebe9c4c",
           "limit": 0
         },
         {
           "name": "relayer 19",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xc28bcc77bf774340d3a21995debc89cfb44e826a",
           "limit": 0
         },
         {
           "name": "relayer 20",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xd7e8504ac882e4d3ba422b80e9f9aa571dfe2953",
           "limit": 0
         },
         {
           "name": "relayer 21",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xd007fb148c8ef85c3659827f7061e7076042d2d6",
           "limit": 0
         },
         {
           "name": "relayer 22",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xa4a22e93290a241c64a0c5c1d44f8e7535ce2d30",
           "limit": 0
         },
         {
           "name": "relayer 23",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x659cbfde05298ad31880f376e732b2b6b9984206",
           "limit": 0
         },
         {
           "name": "relayer 24",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xe393b43ab17a89a8beec7f9f5c42b4321da711ca",
           "limit": 0
         },
         {
           "name": "relayer 25",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x16bbe17318a5b1e3950b8e56bd1752878361ee24",
           "limit": 0
         },
         {
           "name": "relayer 26",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x353508f395aed8bbbd723d74632613999821c4c1",
           "limit": 0
         },
         {
           "name": "relayer 27",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0be84168cddc0209fbbbd99b770b4ba1e57e9fff",
           "limit": 0
         },
         {
           "name": "relayer 28",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb66db5fac64053efbbffa916f633fc06072d041b",
           "limit": 0
         },
         {
           "name": "relayer 29",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb49df57469094a696caef3e41e5e3d3e89d17fbc",
           "limit": 0
         },
         {
           "name": "relayer 30",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xba31ce9e45a2c22651f63452d7db98ac3d410326",
           "limit": 0
         },
         {
           "name": "relayer 31",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xbcc58504a35f94457d8b98148b17bb92355d7198",
           "limit": 0
         },
         {
           "name": "relayer 32",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x59959ae6826dcd92c60854872948762c577444b1",
           "limit": 0
         },
         {
           "name": "relayer 33",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x737b01d774b2e4bc68b4697c7bcbd2186a4c8370",
           "limit": 0
         },
         {
           "name": "relayer 34",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x3e59edb5a8c0383970149b311ef3573c9dde393f",
           "limit": 0
         },
         {
           "name": "relayer 35",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x21725ac3ea1bf8d00252040a7e7dc8c632998a2b",
           "limit": 0
         },
         {
           "name": "relayer 36",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x271a1ca1c937ed2e549130e8e44d785b761a3035",
           "limit": 0
         },
         {
           "name": "relayer 37",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x12137faccbebf4b131003f98c1afb63a4b7c240c",
           "limit": 0
         },
         {
           "name": "relayer 38",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xcc17f4f2afc59be7281637f17a088a3cf6fe3af5",
           "limit": 0
         },
         {
           "name": "relayer 39",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xa91c707ee4f89b51a1a37114756bbf8fdc7ad9cd",
           "limit": 0
         },
         {
           "name": "relayer 40",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xe7fdcb205518ae4dddfd6f33f45d5479efb2e935",
           "limit": 0
         },
         {
           "name": "relayer 41",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x021493518a42f8284bf2db92bb7fd1006455b871",
           "limit": 0
         },
         {
           "name": "relayer 42",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x801c6c2b366d1ff326387b106331eda3a733c584",
           "limit": 0
         },
         {
           "name": "relayer 43",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x6042e4fe2ad57f0332b20cab3a53b915f5e32131",
           "limit": 0
         },
         {
           "name": "relayer 44",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1fb63ca1258dc26a93e9c210e3eee851f04e0d55",
           "limit": 0
         },
         {
           "name": "relayer 45",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x974c3984a9efe146d5fde9aacc90bc8f72137dc0",
           "limit": 0
         },
         {
           "name": "relayer 46",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x4c5db026a57e3955e4552e69a1e878b195cfa40f",
           "limit": 0
         },
         {
           "name": "relayer 47",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1f2f0024eb36f3e6cdcefe669cdb079c498cdea9",
           "limit": 0
         },
         {
           "name": "relayer 48",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x047faeef204dbf7db87c1f2a8fc78404ef55c257",
           "limit": 0
         },
         {
           "name": "relayer 49",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x7fdc00b6f020304c70e97a4e777a460dbd81dd2b",
           "limit": 0
         }
@@ -2049,22 +2409,30 @@
           "actors": [
             {
               "name": "Myriad Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0xe546ec3493dc18fdf34a28ff070bb0dc0662c343"
             },
             {
               "name": "Batterylabs Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0xA44f15Ddb0Db136D1516f4FA58c535889b1c9201"
             }
           ]
@@ -2077,22 +2445,30 @@
           "actors": [
             {
               "name": "QuantumArb Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0xdb0bc8ff3c07ae50128c343882b2163f7732b9ab"
             },
             {
               "name": "Batterylabs Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0xd57F10d96a1b153768f6f6282c5578d09416D7ac"
             }
           ]
@@ -2101,312 +2477,416 @@
       "actors": [
         {
           "name": "witness",
-          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+          "roles": [
+            "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+          ],
           "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
           "limit": 200000000000000000000000
         },
         {
           "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "roles": [
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
           "address": "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe"
         },
         {
           "name": "relayer 0",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xc7eeffcf1e5c5b97eff3544dba4593e67b820bd3",
           "limit": 0
         },
         {
           "name": "relayer 1",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0532a11e0ebceefc9a7c7d702c408098488e9cdb",
           "limit": 0
         },
         {
           "name": "relayer 2",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x74cc3645fd10f80611de4287d3138439925c3456",
           "limit": 0
         },
         {
           "name": "relayer 3",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x5ec4859c438ca080d654c35e320f83727949a8a4",
           "limit": 0
         },
         {
           "name": "relayer 4",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x5654f95394b0f3f7222ded15597828ec34ae4f60",
           "limit": 0
         },
         {
           "name": "relayer 5",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0c8696478a071aaca8ca4048ae16ee0ee9709c8e",
           "limit": 0
         },
         {
           "name": "relayer 6",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xc55cf038a62e80983921fb196c243d77c08aa3fa",
           "limit": 0
         },
         {
           "name": "relayer 7",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x231d2e79ae261fe7fffd349a7910a8136685b960",
           "limit": 0
         },
         {
           "name": "relayer 8",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x66bb445cde977d7bd772f8a370ca16dd0df52940",
           "limit": 0
         },
         {
           "name": "relayer 9",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1a3b55d4be1dcbf63a8d7f84a77e941ee60ac38d",
           "limit": 0
         },
         {
           "name": "relayer 10",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xdb5eb5cc2f805b995145005c53b56deabdd01c97",
           "limit": 0
         },
         {
           "name": "relayer 11",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x8df484935158c4410e51337cc32e2c576b317f52",
           "limit": 0
         },
         {
           "name": "relayer 12",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb4c16693bd287ec45a7653a8b67ae1f16b957171",
           "limit": 0
         },
         {
           "name": "relayer 13",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x11caca2cd303a6c8ec3cbba19dd88d2e8c1825bd",
           "limit": 0
         },
         {
           "name": "relayer 14",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x43a95321927025cb370467978a3dbabc1956535d",
           "limit": 0
         },
         {
           "name": "relayer 15",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0558b3c68cda3ac25ed9a70522a3cffe5ea8b229",
           "limit": 0
         },
         {
           "name": "relayer 16",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb194f498eec4af334086afa82b7c7a99b6e494f4",
           "limit": 0
         },
         {
           "name": "relayer 17",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xa3621e29bb4520f52c5204430dfa43de01a2735f",
           "limit": 0
         },
         {
           "name": "relayer 18",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x542d001c5d099b66fe63d1b6ad1fdb3eeebe9c4c",
           "limit": 0
         },
         {
           "name": "relayer 19",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xc28bcc77bf774340d3a21995debc89cfb44e826a",
           "limit": 0
         },
         {
           "name": "relayer 20",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xd7e8504ac882e4d3ba422b80e9f9aa571dfe2953",
           "limit": 0
         },
         {
           "name": "relayer 21",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xd007fb148c8ef85c3659827f7061e7076042d2d6",
           "limit": 0
         },
         {
           "name": "relayer 22",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xa4a22e93290a241c64a0c5c1d44f8e7535ce2d30",
           "limit": 0
         },
         {
           "name": "relayer 23",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x659cbfde05298ad31880f376e732b2b6b9984206",
           "limit": 0
         },
         {
           "name": "relayer 24",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xe393b43ab17a89a8beec7f9f5c42b4321da711ca",
           "limit": 0
         },
         {
           "name": "relayer 25",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x16bbe17318a5b1e3950b8e56bd1752878361ee24",
           "limit": 0
         },
         {
           "name": "relayer 26",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x353508f395aed8bbbd723d74632613999821c4c1",
           "limit": 0
         },
         {
           "name": "relayer 27",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x0be84168cddc0209fbbbd99b770b4ba1e57e9fff",
           "limit": 0
         },
         {
           "name": "relayer 28",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb66db5fac64053efbbffa916f633fc06072d041b",
           "limit": 0
         },
         {
           "name": "relayer 29",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb49df57469094a696caef3e41e5e3d3e89d17fbc",
           "limit": 0
         },
         {
           "name": "relayer 30",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xba31ce9e45a2c22651f63452d7db98ac3d410326",
           "limit": 0
         },
         {
           "name": "relayer 31",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xbcc58504a35f94457d8b98148b17bb92355d7198",
           "limit": 0
         },
         {
           "name": "relayer 32",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x59959ae6826dcd92c60854872948762c577444b1",
           "limit": 0
         },
         {
           "name": "relayer 33",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x737b01d774b2e4bc68b4697c7bcbd2186a4c8370",
           "limit": 0
         },
         {
           "name": "relayer 34",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x3e59edb5a8c0383970149b311ef3573c9dde393f",
           "limit": 0
         },
         {
           "name": "relayer 35",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x21725ac3ea1bf8d00252040a7e7dc8c632998a2b",
           "limit": 0
         },
         {
           "name": "relayer 36",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x271a1ca1c937ed2e549130e8e44d785b761a3035",
           "limit": 0
         },
         {
           "name": "relayer 37",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x12137faccbebf4b131003f98c1afb63a4b7c240c",
           "limit": 0
         },
         {
           "name": "relayer 38",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xcc17f4f2afc59be7281637f17a088a3cf6fe3af5",
           "limit": 0
         },
         {
           "name": "relayer 39",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xa91c707ee4f89b51a1a37114756bbf8fdc7ad9cd",
           "limit": 0
         },
         {
           "name": "relayer 40",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xe7fdcb205518ae4dddfd6f33f45d5479efb2e935",
           "limit": 0
         },
         {
           "name": "relayer 41",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x021493518a42f8284bf2db92bb7fd1006455b871",
           "limit": 0
         },
         {
           "name": "relayer 42",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x801c6c2b366d1ff326387b106331eda3a733c584",
           "limit": 0
         },
         {
           "name": "relayer 43",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x6042e4fe2ad57f0332b20cab3a53b915f5e32131",
           "limit": 0
         },
         {
           "name": "relayer 44",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1fb63ca1258dc26a93e9c210e3eee851f04e0d55",
           "limit": 0
         },
         {
           "name": "relayer 45",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x974c3984a9efe146d5fde9aacc90bc8f72137dc0",
           "limit": 0
         },
         {
           "name": "relayer 46",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x4c5db026a57e3955e4552e69a1e878b195cfa40f",
           "limit": 0
         },
         {
           "name": "relayer 47",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1f2f0024eb36f3e6cdcefe669cdb079c498cdea9",
           "limit": 0
         },
         {
           "name": "relayer 48",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x047faeef204dbf7db87c1f2a8fc78404ef55c257",
           "limit": 0
         },
         {
           "name": "relayer 49",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x7fdc00b6f020304c70e97a4e777a460dbd81dd2b",
           "limit": 0
         }
@@ -2594,7 +3074,7 @@
         }
       },
       {
-        "name": "Ethereum (Universal)", 
+        "name": "Ethereum (Universal)",
         "symbol": "uETH",
         "address": "0xEe69b4B59f442497658Cb0eC370B41c0C0f7115d",
         "oracle": {
@@ -2796,17 +3276,23 @@
           "actors": [
             {
               "name": "Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0xf3b29c86f584fcdbbb008cfd0f9d57d24e57e863"
             }
           ]
@@ -2815,72 +3301,96 @@
       "actors": [
         {
           "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "roles": [
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
           "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
         },
         {
           "name": "witness",
-          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+          "roles": [
+            "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+          ],
           "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4",
           "limit": 200000000000000000000000
         },
         {
           "name": "relayer 0",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x26d6e8cb72b09e416082376b72d85f707537b2a3",
           "limit": 0
         },
         {
           "name": "relayer 1",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xee9a064645487d5c79bd0dadd44d14307fcb70c4",
           "limit": 0
         },
         {
           "name": "relayer 2",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x13b3d9f2a899c8479a974fe5211569c19198fdeb",
           "limit": 0
         },
         {
           "name": "relayer 3",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x06381e42c9d5fefc85d96131f98fa5aa84d435f6",
           "limit": 0
         },
         {
           "name": "relayer 4",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x2e6272019eb817444ecebe889585763835982b29",
           "limit": 0
         },
         {
           "name": "relayer 5",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xdfde8ce85edeb16563d65996b4382a9d9c6f6772",
           "limit": 0
         },
         {
           "name": "relayer 6",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x2a661b715471479f7243691dc7ec7737cb0f2cb3",
           "limit": 0
         },
         {
           "name": "relayer 7",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x368e2aa49c2f86e5afd7d37641281a5b0686c06f",
           "limit": 0
         },
         {
           "name": "relayer 8",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb6cbb8a7b03f8de310ad25d2aa76fdf724fc6f1b",
           "limit": 0
         },
         {
           "name": "relayer 9",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x17879a093ee766aae323b7ebe76166adfd4b04ca",
           "limit": 0
         }
@@ -2901,17 +3411,23 @@
           "actors": [
             {
               "name": "Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0xf3b29c86f584fcdbbb008cfd0f9d57d24e57e863"
             }
           ]
@@ -2920,72 +3436,96 @@
       "actors": [
         {
           "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "roles": [
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
           "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
         },
         {
           "name": "witness",
-          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+          "roles": [
+            "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+          ],
           "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4",
           "limit": 200000000000000000000000
         },
         {
           "name": "relayer 0",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x26d6e8cb72b09e416082376b72d85f707537b2a3",
           "limit": 0
         },
         {
           "name": "relayer 1",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xee9a064645487d5c79bd0dadd44d14307fcb70c4",
           "limit": 0
         },
         {
           "name": "relayer 2",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x13b3d9f2a899c8479a974fe5211569c19198fdeb",
           "limit": 0
         },
         {
           "name": "relayer 3",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x06381e42c9d5fefc85d96131f98fa5aa84d435f6",
           "limit": 0
         },
         {
           "name": "relayer 4",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x2e6272019eb817444ecebe889585763835982b29",
           "limit": 0
         },
         {
           "name": "relayer 5",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xdfde8ce85edeb16563d65996b4382a9d9c6f6772",
           "limit": 0
         },
         {
           "name": "relayer 6",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x2a661b715471479f7243691dc7ec7737cb0f2cb3",
           "limit": 0
         },
         {
           "name": "relayer 7",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x368e2aa49c2f86e5afd7d37641281a5b0686c06f",
           "limit": 0
         },
         {
           "name": "relayer 8",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb6cbb8a7b03f8de310ad25d2aa76fdf724fc6f1b",
           "limit": 0
         },
         {
           "name": "relayer 9",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x17879a093ee766aae323b7ebe76166adfd4b04ca",
           "limit": 0
         }
@@ -3006,17 +3546,23 @@
           "actors": [
             {
               "name": "Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0xf3b29c86f584fcdbbb008cfd0f9d57d24e57e863"
             }
           ]
@@ -3025,72 +3571,96 @@
       "actors": [
         {
           "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "roles": [
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
           "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
         },
         {
           "name": "witness",
-          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+          "roles": [
+            "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+          ],
           "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4",
           "limit": 200000000000000000000000
         },
         {
           "name": "relayer 0",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x26d6e8cb72b09e416082376b72d85f707537b2a3",
           "limit": 0
         },
         {
           "name": "relayer 1",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xee9a064645487d5c79bd0dadd44d14307fcb70c4",
           "limit": 0
         },
         {
           "name": "relayer 2",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x13b3d9f2a899c8479a974fe5211569c19198fdeb",
           "limit": 0
         },
         {
           "name": "relayer 3",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x06381e42c9d5fefc85d96131f98fa5aa84d435f6",
           "limit": 0
         },
         {
           "name": "relayer 4",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x2e6272019eb817444ecebe889585763835982b29",
           "limit": 0
         },
         {
           "name": "relayer 5",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xdfde8ce85edeb16563d65996b4382a9d9c6f6772",
           "limit": 0
         },
         {
           "name": "relayer 6",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x2a661b715471479f7243691dc7ec7737cb0f2cb3",
           "limit": 0
         },
         {
           "name": "relayer 7",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x368e2aa49c2f86e5afd7d37641281a5b0686c06f",
           "limit": 0
         },
         {
           "name": "relayer 8",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb6cbb8a7b03f8de310ad25d2aa76fdf724fc6f1b",
           "limit": 0
         },
         {
           "name": "relayer 9",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x17879a093ee766aae323b7ebe76166adfd4b04ca",
           "limit": 0
         }
@@ -3111,17 +3681,23 @@
           "actors": [
             {
               "name": "Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0xf3b29c86f584fcdbbb008cfd0f9d57d24e57e863"
             }
           ]
@@ -3130,72 +3706,96 @@
       "actors": [
         {
           "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "roles": [
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
           "address": "0x66595ccf4d1af8d522827d63e1b127b03877bad7"
         },
         {
           "name": "witness",
-          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+          "roles": [
+            "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+          ],
           "address": "0x3e1d6223614beb882144509e451c64605bc7c8d4",
           "limit": 200000000000000000000000
         },
         {
           "name": "relayer 0",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x26d6e8cb72b09e416082376b72d85f707537b2a3",
           "limit": 0
         },
         {
           "name": "relayer 1",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xee9a064645487d5c79bd0dadd44d14307fcb70c4",
           "limit": 0
         },
         {
           "name": "relayer 2",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x13b3d9f2a899c8479a974fe5211569c19198fdeb",
           "limit": 0
         },
         {
           "name": "relayer 3",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x06381e42c9d5fefc85d96131f98fa5aa84d435f6",
           "limit": 0
         },
         {
           "name": "relayer 4",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x2e6272019eb817444ecebe889585763835982b29",
           "limit": 0
         },
         {
           "name": "relayer 5",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xdfde8ce85edeb16563d65996b4382a9d9c6f6772",
           "limit": 0
         },
         {
           "name": "relayer 6",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x2a661b715471479f7243691dc7ec7737cb0f2cb3",
           "limit": 0
         },
         {
           "name": "relayer 7",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x368e2aa49c2f86e5afd7d37641281a5b0686c06f",
           "limit": 0
         },
         {
           "name": "relayer 8",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xb6cbb8a7b03f8de310ad25d2aa76fdf724fc6f1b",
           "limit": 0
         },
         {
           "name": "relayer 9",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x17879a093ee766aae323b7ebe76166adfd4b04ca",
           "limit": 0
         }
@@ -3204,18 +3804,18 @@
   },
   "development": {
     "universal_contracts": {
-      "factory": "0xDF9aAb187B57d2aeC4B3732Ac9C351D952094cde",
-      "beacon": "0xd1601D8769d449a5b93adF9a102f900b0B553Bb4",
-      "reactor": "0xd9C10e481D3D18dd59605Af77163E028fF547D79",
-      "quoter": "0x9821f2a734836DB53A2b8b139b724330b5D5A348",
-      "oracle": "0x641F01dA8330B0f92aF59C963125e9c5B2f906f4",
-      "merchant_controller": "0x30ae383842eBD558Aa1D2A346492aA04332895e8"
+      "factory": "0x412f5305a6d53ef33820D953Df102a296289EbEc",
+      "beacon": "0xd93f62Cd226CE9f494D737330a59645086F0d8a6",
+      "reactor": "0x4029Ca909648e371d152a28c02dcf0c6fF84fb09",
+      "quoter": "0xB3450C964F445cd893E27957173D1E50F42b91dE",
+      "oracle": "0xad3db6974a6887d3DEE75a77769c96CCC9f19d63",
+      "merchant_controller": "0xe4D17aD6BE0be269357EA6786B60C8F704Aa50c2"
     },
     "assets": [
       {
         "name": "Bitcoin (Universal)",
         "symbol": "uBTC",
-        "address": "0xfB876A41B2B662E517Ac57EEF66ef9A23790b32d",
+        "address": "0x3947eDAA69DcB67A67CACCdE6a8EaE97E8099C43",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3232,7 +3832,7 @@
       {
         "name": "Solana (Universal)",
         "symbol": "uSOL",
-        "address": "0xC88F9031CBD6ce75edA856B766aaA04062b82821",
+        "address": "0x46E84468ca8DA98c42e0F101027575d6F2fF3541",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3249,7 +3849,7 @@
       {
         "name": "XRP (Universal)",
         "symbol": "uXRP",
-        "address": "0x3dF1C4f33aAf66B3F84e92a6d13bD0ec9EdeDF1a",
+        "address": "0xB3A0A6E3D8a655182537A4B966eC85Ce26453799",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3266,7 +3866,7 @@
       {
         "name": "Dogecoin (Universal)",
         "symbol": "uDOGE",
-        "address": "0x1C859249978b953E2B624D526CF67b98B2FBca97",
+        "address": "0xCC07326539Bf137aF26D4c70eA5620422b612197",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3283,7 +3883,7 @@
       {
         "name": "Polkadot (Universal)",
         "symbol": "uDOT",
-        "address": "0xEa6695dE1C2c8701fC967646b6b939611c56AD4e",
+        "address": "0x11ffE19EB5F53d3529A60Caa3fa0EDE5D54cB3bA",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3300,7 +3900,7 @@
       {
         "name": "NEAR (Universal)",
         "symbol": "uNEAR",
-        "address": "0x77Cfb6a24F0a1516BCCa0623f6f17C79d96A3A7c",
+        "address": "0xC0a9818dc2bcC00025393F71E825fa2d4C7efc63",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3317,7 +3917,7 @@
       {
         "name": "Litecoin (Universal)",
         "symbol": "uLTC",
-        "address": "0xce8A4C292Be283Af8914Cf37dD463f2b24521fcC",
+        "address": "0xa3919B73cef27aA0E725b401949D91E34C009961",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3334,7 +3934,7 @@
       {
         "name": "Cardano (Universal)",
         "symbol": "uADA",
-        "address": "0x3b5Fc136BDE9E3EF1C125Ed068b6987a9846E2E7",
+        "address": "0x24d844d1b8D329bcCCBcf2930977eD79A9F269aE",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3351,7 +3951,7 @@
       {
         "name": "Bitcoin Cash (Universal)",
         "symbol": "uBCH",
-        "address": "0x6a7Ed1EA699f9A27057EB06E6f8d4EdC9d851195",
+        "address": "0x7E22246964A3B3735BBEbc207Facb9AD503448EA",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3368,7 +3968,7 @@
       {
         "name": "Algorand (Universal)",
         "symbol": "uALGO",
-        "address": "0x7555f76BD63576138cb9565dF32cBdc8cC2F1440",
+        "address": "0x1bb4484f9f68fb7C4EdAcb77dF91D54AB6dAff05",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3383,9 +3983,9 @@
         }
       },
       {
-        "name": "Ethereum (Universal)", 
+        "name": "Ethereum (Universal)",
         "symbol": "uETH",
-        "address": "0xe11F5b891e925A52282AA87F4859e18d21cdB7ea",
+        "address": "0xCd4797c8c27D23fd75bA83D7131842FF22Cc0808",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3402,7 +4002,7 @@
       {
         "name": "Avalanche (Universal)",
         "symbol": "uAVAX",
-        "address": "0xd7cD0481F78ae2f450cB8CE277859D72Fd3c57c5",
+        "address": "0xeb7a5B4e606893677e518e6adb1813630e2cc49c",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3419,7 +4019,7 @@
       {
         "name": "Shiba Inu (Universal)",
         "symbol": "uSHIB",
-        "address": "0x0B03c263A5157a4Bbf10E97a7e868996c08A47E7",
+        "address": "0xEeD09FBc2B506684b3a25C3eFc889483C56ABB90",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3436,7 +4036,7 @@
       {
         "name": "Chainlink (Universal)",
         "symbol": "uLINK",
-        "address": "0x37Ad102e4D265cb99F0068b67D081E7DDC7D2dAd",
+        "address": "0x64b3e50789F25fF8F065CD889FB4C3628E73d2F9",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3453,7 +4053,7 @@
       {
         "name": "Matic (Universal)",
         "symbol": "uMATIC",
-        "address": "0xe524d321eE882820abeFcBC5225621810d7813F4",
+        "address": "0x8e39dAF7a87Ed4A4Ad149D359Cefd459f950A8e2",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3470,7 +4070,7 @@
       {
         "name": "Uniswap (Universal)",
         "symbol": "uUNI",
-        "address": "0xa500e4767E881665d009f489672Aeca81d1136bD",
+        "address": "0x7EA7eED376B0544F1B95b8Db6AC1A7DA584d5834",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3487,7 +4087,7 @@
       {
         "name": "Aptos (Universal)",
         "symbol": "uAPT",
-        "address": "0x5eee02F27D426F8e568893548936b10e5E27f227",
+        "address": "0xeF3CAfa181cBf3e5AB1a4d76305419B0314E5c3F",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3504,7 +4104,7 @@
       {
         "name": "Stacks (Universal)",
         "symbol": "uSTX",
-        "address": "0x247018752e1Cd49E3267e33173D350e6dBe4f834",
+        "address": "0x8A87f9112caC1D109375237f9Fb3ED8a0A57B18f",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3521,7 +4121,7 @@
       {
         "name": "Maker (Universal)",
         "symbol": "uMKR",
-        "address": "0x9F78104056Ee096b80d4ca518C113b105696a2a1",
+        "address": "0x40d48d75D96fDf3b2DD81798EE3048174b6f1c80",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3538,7 +4138,7 @@
       {
         "name": "Render (Universal)",
         "symbol": "uRNDR",
-        "address": "0x45CE2cF2d97868d67CEA7aaa7348e4E159cB8202",
+        "address": "0x768E6e19e8144a1983586AB9906DB6c2Ba6A7455",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3555,7 +4155,7 @@
       {
         "name": "Sui (Universal)",
         "symbol": "uSUI",
-        "address": "0x23483C24842AC727beA321Fb6eB746e60668B921",
+        "address": "0xF8F97ac0f7E716d1A7112ddc7716D51264FE932c",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3572,7 +4172,7 @@
       {
         "name": "Sei (Universal)",
         "symbol": "uSEI",
-        "address": "0x5400dE476E4998CBC449E66968A0C9BE8ee11e4d",
+        "address": "0x6d0f1308fC8A8092be6913cE654e2C465A7a400A",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3589,7 +4189,7 @@
       {
         "name": "PEPE (Universal)",
         "symbol": "uPEPE",
-        "address": "0xEb5f44176d1Bf7fe5d765e5ec6C5A79A3Dd5D664",
+        "address": "0x3645BB72B63bde0f4A8B098bc89E4Fc331C54A0F",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -3606,30 +4206,36 @@
     ],
     "arbitrum": {
       "external_contracts": {
-        "usdc": "0x64F23aa1658bc4cD2d3A8DB8B71bB6C8eD1966dD",
+        "usdc": "0x1280E0a12cBB3459Fc4F87FA05c60483584E7ca4",
         "socket": "0x29BeC246a5aB8BabFf45c56184c20136e0E39004",
         "sequencer_uptime_feed": "0x68C848d0C7d96Fb42eC05fFDddA9404A37648373"
       },
       "merchants": [
         {
           "name": "Mock Merchant",
-          "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
+          "address": "0xc9677fcEEacF644a49a0e157c20Cc408c2E098f3",
           "cb_address": "0x0000000000000000000000000000000000000000",
           "limit": 200000000000000000000000,
           "actors": [
             {
               "name": "Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577"
             }
           ]
@@ -3638,72 +4244,96 @@
       "actors": [
         {
           "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "roles": [
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
           "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
         },
         {
           "name": "witness",
-          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+          "roles": [
+            "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+          ],
           "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2",
           "limit": 200000000000000000000000
         },
         {
           "name": "relayer 0",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x5F22876ca5edbe0F4655C21096e709cd9da378b9",
           "limit": 0
         },
         {
           "name": "relayer 1",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xbc3be5922686d536d2Db18da85e5f68cd12B4Ca0",
           "limit": 0
         },
         {
           "name": "relayer 2",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0",
           "limit": 0
         },
         {
           "name": "relayer 3",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xB19Aa37223014Ac0af35c54D39159d98646850c1",
           "limit": 0
         },
         {
           "name": "relayer 4",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x2617A74d69658D63EFcb35Bb61A0A3FB862a191A",
           "limit": 0
         },
         {
           "name": "relayer 5",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x6683C6935aC7D26F22eF8DF421464E4e394ea83b",
           "limit": 0
         },
         {
           "name": "relayer 6",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x20Aa64C407C2f187B655E631C1c512756451ddFF",
           "limit": 0
         },
         {
           "name": "relayer 7",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1B904AB877d52b912A45e09badFCEe79f92A5f53",
           "limit": 0
         },
         {
           "name": "relayer 8",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xB5FAb61933dd05D78faC905514D9482a3e4bfB96",
           "limit": 0
         },
         {
           "name": "relayer 9",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xd3D96F5b435f01E48EaA5f1b2c091ec47890A9B5",
           "limit": 0
         }
@@ -3711,30 +4341,36 @@
     },
     "base": {
       "external_contracts": {
-        "usdc": "0x64F23aa1658bc4cD2d3A8DB8B71bB6C8eD1966dD",
+        "usdc": "0x1280E0a12cBB3459Fc4F87FA05c60483584E7ca4",
         "socket": "0x29BeC246a5aB8BabFf45c56184c20136e0E39004",
         "sequencer_uptime_feed": "0x68C848d0C7d96Fb42eC05fFDddA9404A37648373"
       },
       "merchants": [
         {
           "name": "Mock Merchant",
-          "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
+          "address": "0xc9677fcEEacF644a49a0e157c20Cc408c2E098f3",
           "cb_address": "0x0000000000000000000000000000000000000000",
           "limit": 200000000000000000000000,
           "actors": [
             {
               "name": "Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577"
             }
           ]
@@ -3743,72 +4379,96 @@
       "actors": [
         {
           "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "roles": [
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
           "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
         },
         {
           "name": "witness",
-          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+          "roles": [
+            "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+          ],
           "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2",
           "limit": 200000000000000000000000
         },
         {
           "name": "relayer 0",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x5F22876ca5edbe0F4655C21096e709cd9da378b9",
           "limit": 0
         },
         {
           "name": "relayer 1",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xbc3be5922686d536d2Db18da85e5f68cd12B4Ca0",
           "limit": 0
         },
         {
           "name": "relayer 2",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xbc3be5922686d536d2Db18da85e5f68cd12B4Ca0",
           "limit": 0
         },
         {
           "name": "relayer 3",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xB19Aa37223014Ac0af35c54D39159d98646850c1",
           "limit": 0
         },
         {
           "name": "relayer 4",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x2617A74d69658D63EFcb35Bb61A0A3FB862a191A",
           "limit": 0
         },
         {
           "name": "relayer 5",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x6683C6935aC7D26F22eF8DF421464E4e394ea83b",
           "limit": 0
         },
         {
           "name": "relayer 6",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x20Aa64C407C2f187B655E631C1c512756451ddFF",
           "limit": 0
         },
         {
           "name": "relayer 7",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1B904AB877d52b912A45e09badFCEe79f92A5f53",
           "limit": 0
         },
         {
           "name": "relayer 8",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xB5FAb61933dd05D78faC905514D9482a3e4bfB96",
           "limit": 0
         },
         {
           "name": "relayer 9",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xd3D96F5b435f01E48EaA5f1b2c091ec47890A9B5",
           "limit": 0
         }
@@ -3816,30 +4476,36 @@
     },
     "avalanche": {
       "external_contracts": {
-        "usdc": "0x64F23aa1658bc4cD2d3A8DB8B71bB6C8eD1966dD",
+        "usdc": "0x1280E0a12cBB3459Fc4F87FA05c60483584E7ca4",
         "socket": "0x29BeC246a5aB8BabFf45c56184c20136e0E39004",
         "sequencer_uptime_feed": "0x68C848d0C7d96Fb42eC05fFDddA9404A37648373"
       },
       "merchants": [
         {
           "name": "Mock Merchant",
-          "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
+          "address": "0xc9677fcEEacF644a49a0e157c20Cc408c2E098f3",
           "cb_address": "0x0000000000000000000000000000000000000000",
           "limit": 200000000000000000000000,
           "actors": [
             {
               "name": "Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577"
             }
           ]
@@ -3848,72 +4514,96 @@
       "actors": [
         {
           "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "roles": [
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
           "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
         },
         {
           "name": "witness",
-          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+          "roles": [
+            "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+          ],
           "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2",
           "limit": 200000000000000000000000
         },
         {
           "name": "relayer 0",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x5F22876ca5edbe0F4655C21096e709cd9da378b9",
           "limit": 0
         },
         {
           "name": "relayer 1",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xbc3be5922686d536d2Db18da85e5f68cd12B4Ca0",
           "limit": 0
         },
         {
           "name": "relayer 2",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0",
           "limit": 0
         },
         {
           "name": "relayer 3",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xB19Aa37223014Ac0af35c54D39159d98646850c1",
           "limit": 0
         },
         {
           "name": "relayer 4",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x2617A74d69658D63EFcb35Bb61A0A3FB862a191A",
           "limit": 0
         },
         {
           "name": "relayer 5",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x6683C6935aC7D26F22eF8DF421464E4e394ea83b",
           "limit": 0
         },
         {
           "name": "relayer 6",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x20Aa64C407C2f187B655E631C1c512756451ddFF",
           "limit": 0
         },
         {
           "name": "relayer 7",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1B904AB877d52b912A45e09badFCEe79f92A5f53",
           "limit": 0
         },
         {
           "name": "relayer 8",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xB5FAb61933dd05D78faC905514D9482a3e4bfB96",
           "limit": 0
         },
         {
           "name": "relayer 9",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xd3D96F5b435f01E48EaA5f1b2c091ec47890A9B5",
           "limit": 0
         }
@@ -3921,30 +4611,36 @@
     },
     "polygon": {
       "external_contracts": {
-        "usdc": "0x64F23aa1658bc4cD2d3A8DB8B71bB6C8eD1966dD",
+        "usdc": "0x1280E0a12cBB3459Fc4F87FA05c60483584E7ca4",
         "socket": "0x29BeC246a5aB8BabFf45c56184c20136e0E39004",
         "sequencer_uptime_feed": "0x68C848d0C7d96Fb42eC05fFDddA9404A37648373"
       },
       "merchants": [
         {
           "name": "Mock Merchant",
-          "address": "0x5E0Bc7621063a871266DACBB5233373AbD20aB0c",
+          "address": "0xc9677fcEEacF644a49a0e157c20Cc408c2E098f3",
           "cb_address": "0x0000000000000000000000000000000000000000",
           "limit": 200000000000000000000000,
           "actors": [
             {
               "name": "Multisig",
-              "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+              "roles": [
+                "0x0000000000000000000000000000000000000000000000000000000000000000"
+              ],
               "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
             },
             {
               "name": "Witness",
-              "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+              "roles": [
+                "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+              ],
               "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2"
             },
             {
               "name": "Signer",
-              "roles": ["0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"],
+              "roles": [
+                "0xe2f4eaae4a9751e85a3e4a7b9587827a877f29914755229b07a7b2da98285f70"
+              ],
               "address": "0x1e95aCCf28e32090D7CD2501362E1E5b7Fb6F577"
             }
           ]
@@ -3953,72 +4649,96 @@
       "actors": [
         {
           "name": "multisig",
-          "roles": ["0x0000000000000000000000000000000000000000000000000000000000000000"],
+          "roles": [
+            "0x0000000000000000000000000000000000000000000000000000000000000000"
+          ],
           "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0"
         },
         {
           "name": "witness",
-          "roles": ["0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"],
+          "roles": [
+            "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
+          ],
           "address": "0x701fbB21fBdc05F0651a8eBaE3C384172BA7ECe2",
           "limit": 200000000000000000000000
         },
         {
           "name": "relayer 0",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x5F22876ca5edbe0F4655C21096e709cd9da378b9",
           "limit": 0
         },
         {
           "name": "relayer 1",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xbc3be5922686d536d2Db18da85e5f68cd12B4Ca0",
           "limit": 0
         },
         {
           "name": "relayer 2",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xCff845E47CB55Bd611cC4517a80e9CB571aDc5b0",
           "limit": 0
         },
         {
           "name": "relayer 3",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xB19Aa37223014Ac0af35c54D39159d98646850c1",
           "limit": 0
         },
         {
           "name": "relayer 4",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x2617A74d69658D63EFcb35Bb61A0A3FB862a191A",
           "limit": 0
         },
         {
           "name": "relayer 5",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x6683C6935aC7D26F22eF8DF421464E4e394ea83b",
           "limit": 0
         },
         {
           "name": "relayer 6",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x20Aa64C407C2f187B655E631C1c512756451ddFF",
           "limit": 0
         },
         {
           "name": "relayer 7",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0x1B904AB877d52b912A45e09badFCEe79f92A5f53",
           "limit": 0
         },
         {
           "name": "relayer 8",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xB5FAb61933dd05D78faC905514D9482a3e4bfB96",
           "limit": 0
         },
         {
           "name": "relayer 9",
-          "roles": ["0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"],
+          "roles": [
+            "0xe2b7fb3b832174769106daebcfd6d1970523240dda11281102db9363b83b0dc4"
+          ],
           "address": "0xd3D96F5b435f01E48EaA5f1b2c091ec47890A9B5",
           "limit": 0
         }

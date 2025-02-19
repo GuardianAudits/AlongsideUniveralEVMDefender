@@ -94,6 +94,7 @@ abstract contract MerchantBase is
         if (length != destinations.length || length != usdc.length) revert InvalidLength();
 
         __AccessControl_init();
+        __EIP712_init("Universal Merchant", "v1.1");
 
         uint256 actorsLength = actors.length;
         for (uint256 i = 0; i < actorsLength; i++) {

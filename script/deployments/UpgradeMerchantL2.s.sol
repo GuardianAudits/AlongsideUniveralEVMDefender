@@ -15,9 +15,9 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
     using TypesLibrary for Environment;
     using TypesLibrary for UniversalChain;
 
-    string constant MERCHANT = "Myriad";
+    string constant MERCHANT = "Staging Merchant";
 
-    Environment environment = Environment.Production;
+    Environment environment = Environment.Staging;
     UniversalChain chain = UniversalChain.Base;
 
     GnosisTransaction[] batch;
@@ -54,10 +54,8 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
         }
         require(keccak256(abi.encode(merchant.name)) != keccak256(abi.encode("")), "Merchant not found");
         
-
         // Deploy the merchant implementation
-        // MerchantL2 implementation = _deployMerchantL2Implementation(externalContracts, _getRoute(chain));
-        MerchantL2 implementation = MerchantL2(0xcf6a4aEAecc53ba233e12D5ECDeCCC896A9f5E91);
+        MerchantL2 implementation = _deployMerchantL2Implementation(externalContracts, _getRoute(chain));
         console.log("Implementation: %s", address(implementation));
 
         // Check if the merchant controller needs to be upgraded
@@ -83,7 +81,6 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
             }
         }
         
-
         // Simulate the upgrade
         if (environment == Environment.Production) {
             bytes memory batchExecutionData = gnosis.getBatchExecutionData(batch);

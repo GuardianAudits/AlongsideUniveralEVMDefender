@@ -104,6 +104,9 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     );
     bytes32 internal constant OPERATION_TYPE_HASH = keccak256(OPERATION_TYPE);
 
+    bytes internal constant RELAY_BRIDGE_TYPE = abi.encodePacked("BridgeRelay(address destination,uint256 amount,uint256 deadline,uint256 nonce)");
+    bytes32 public constant RELAY_BRIDGE_TYPE_HASH = keccak256(RELAY_BRIDGE_TYPE);
+
     UniversalOracle public oracle;
     mapping(address => Epoch) public lastEpoch;
     mapping(address => uint256) public mintLimit;
@@ -208,6 +211,25 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
 
         // Burn the tokens
         _burn(address(input.token), address(merchant), input.startAmount);
+    }
+
+    function bridgeRelay(
+        address merchant,
+        address destination,
+        uint256 amount,
+        uint256 deadline,
+        uint256 nonce,
+        bytes memory witnessSig,
+        bytes memory merchantSig
+    ) external onlyRole(RELAYER_ROLE) notPaused(msg.sender) {
+        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(RELAY_BRIDGE_TYPE_HASH, destination, amount, deadline, nonce)));
+        address witness = ECDSA.recover(digest, witnessSig);
+
+        _checkRoleAndPaused(witness, WITNESS_ROLE);
+        _checkRoleAndPaused(merchant, MERCHANT_ROLE);
+        _useUnorderedNonce(witness, nonce);
+
+        MerchantL2(merchant).bridgeRelay(destination, amount, deadline, nonce, merchantSig);
     }
 
     /// @notice Pause an account from minting, burning or bridging in the case of a security incident with the given account

@@ -97,9 +97,9 @@ contract DevDeploymentScript is BaseDeployment, JsonParser, Assertions, Logger {
 
         // Set allowances
         _setAllowances(assets, externalContracts);
-        
+
         // Print all
-        _printAll(universalContracts, externalContracts, operators, assets, merchants);
+        _printAll(deployedUniversalContracts, deployedExternalContracts, operators, deployedAssets, merchants);
 
         // Assertions
         _assertUniversalContracts(deployedUniversalContracts, deployedUniversalContracts);
@@ -109,9 +109,6 @@ contract DevDeploymentScript is BaseDeployment, JsonParser, Assertions, Logger {
         _assertOracleFeeds(deployedUniversalContracts.oracle, deployedAssets);
         _assertMerchantControllerOperators(deployedUniversalContracts.merchantController, operators);
         _assertMerchantControllerAssets(deployedUniversalContracts.merchantController, deployedAssets);
-
-        // Print all
-        _printAll(deployedUniversalContracts, deployedExternalContracts, operators, deployedAssets, merchants);
     }
 
     function _mintUSDC(address _usdc, address to, uint256 amount) internal {
@@ -127,12 +124,12 @@ contract DevDeploymentScript is BaseDeployment, JsonParser, Assertions, Logger {
     }
 
     function _setAllowances(Asset[] memory assets, ExternalContracts memory externalContracts) internal {
-        vm.startBroadcast(vm.envUint("USER_KEY"));
-        IERC20(externalContracts.usdc).approve(PERMIT2, type(uint256).max);
-        for (uint256 i; i < assets.length; ++i) {
-            IERC20(assets[i].assetAddr).approve(PERMIT2, type(uint256).max);
-        }
-        vm.stopBroadcast();
+        // vm.startBroadcast(vm.envUint("USER_KEY"));
+        // IERC20(externalContracts.usdc).approve(PERMIT2, type(uint256).max);
+        // for (uint256 i; i < assets.length; ++i) {
+        //     IERC20(assets[i].assetAddr).approve(PERMIT2, type(uint256).max);
+        // }
+        // vm.stopBroadcast();
     }
 
     function _mockPermit2() internal {
