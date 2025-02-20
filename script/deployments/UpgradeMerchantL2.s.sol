@@ -15,7 +15,8 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
     using TypesLibrary for Environment;
     using TypesLibrary for UniversalChain;
 
-    string constant MERCHANT = "Staging Merchant";
+    string constant MERCHANT = "Myriad";
+    bool constant REINITIALIZE = true;
 
     Environment environment = Environment.Staging;
     UniversalChain chain = UniversalChain.Base;
@@ -59,15 +60,21 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
         console.log("Implementation: %s", address(implementation));
 
         // Check if the merchant controller needs to be upgraded
-        bytes memory call;
         address currentController = address(MerchantL2(merchant.merchantAddr).controller());
-        if (currentController != universalContracts.merchantController) {
-            call = abi.encodeWithSelector(MerchantL2.setController.selector, universalContracts.merchantController);
-        }
 
         // Prepare calldata for upgrading the beacon
         GnosisTest gnosis = new GnosisTest(_multisig);
-        _addCall(merchant.merchantAddr, abi.encodeWithSelector(UUPSUpgradeable.upgradeToAndCall.selector, address(implementation), call));
+        if (REINITIALIZE) {
+             _addCall(merchant.merchantAddr, abi.encodeWithSelector(UUPSUpgradeable.upgradeToAndCall.selector, address(implementation), abi.encodeWithSelector(MerchantL2.reinitialize.selector)));
+            if (currentController != universalContracts.merchantController) {
+                _addCall(merchant.merchantAddr, abi.encodeWithSelector(MerchantL2.setController.selector, universalContracts.merchantController));
+            }
+        } else if (currentController != universalContracts.merchantController) {
+            _addCall(merchant.merchantAddr, abi.encodeWithSelector(UUPSUpgradeable.upgradeToAndCall.selector, address(implementation),abi.encodeWithSelector(MerchantL2.setController.selector, universalContracts.merchantController)));
+        } else {
+            _addCall(merchant.merchantAddr, abi.encodeWithSelector(UUPSUpgradeable.upgradeToAndCall.selector, address(implementation), abi.encode()));
+        }
+
 
         // Check if any new roles need to be assigned
         for(uint256 i; i < merchant.actors.length; ++i) {

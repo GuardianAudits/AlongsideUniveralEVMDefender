@@ -106,6 +106,8 @@ contract UpgradeUniversalScript is Script, BaseDeployment, JsonParser, Assertion
             console.logBytes(batchExecutionData);
         }
 
+        _printAll(deployedUniversalContracts, externalContracts, operators, assets, merchants);
+
         vm.prank(multisig);
         UpgradeableBeacon(universalContracts.beacon).upgradeTo(address(implementation));
 
@@ -122,8 +124,6 @@ contract UpgradeUniversalScript is Script, BaseDeployment, JsonParser, Assertion
         _assertTransfer(assets);
         _assertMintAndBurn(assets, deployedUniversalContracts.merchantController);
         _assertBlacklist(assets, multisig);
-
-        _printAll(deployedUniversalContracts, externalContracts, operators, assets, merchants);
     }
 
     function _addCall(address _to, bytes memory _data) internal {
