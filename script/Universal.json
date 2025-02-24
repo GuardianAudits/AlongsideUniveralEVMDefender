@@ -1361,7 +1361,7 @@
             "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
           ],
           "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
-          "limit": 200000000000000000000000
+          "limit": 2000000000000000000000000
         },
         {
           "name": "multisig",
@@ -1859,7 +1859,7 @@
             "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
           ],
           "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
-          "limit": 200000000000000000000000
+          "limit": 2000000000000000000000000
         },
         {
           "name": "multisig",
@@ -2357,7 +2357,7 @@
             "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
           ],
           "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
-          "limit": 200000000000000000000000
+          "limit": 2000000000000000000000000
         },
         {
           "name": "multisig",
@@ -2855,7 +2855,7 @@
             "0x01e3814859e1fb52a3619fc87e5bf0e88a404a49d305aef38ab09dc39741b1a7"
           ],
           "address": "0x3F03f469c8CB1EDe015f282a219E84016c850c8B",
-          "limit": 200000000000000000000000
+          "limit": 2000000000000000000000000
         },
         {
           "name": "multisig",
@@ -3646,7 +3646,7 @@
           "name": "Staging Merchant",
           "address": "0x7a3cEdA53e8812415fE8C4B6A78da4929a9C5F2e",
           "cb_address": "0x0000000000000000000000000000000000000000",
-          "limit": 200000000000000000000000,
+          "limit": 2000000000000000000000000,
           "actors": [
             {
               "name": "Multisig",
