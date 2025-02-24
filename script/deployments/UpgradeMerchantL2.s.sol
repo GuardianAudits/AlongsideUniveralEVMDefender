@@ -16,7 +16,6 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
     using TypesLibrary for UniversalChain;
 
     string constant MERCHANT = "Myriad";
-    bool constant REINITIALIZE = true;
 
     Environment environment = Environment.Staging;
     UniversalChain chain = UniversalChain.Base;
@@ -64,12 +63,7 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
 
         // Prepare calldata for upgrading the beacon
         GnosisTest gnosis = new GnosisTest(_multisig);
-        if (REINITIALIZE) {
-             _addCall(merchant.merchantAddr, abi.encodeWithSelector(UUPSUpgradeable.upgradeToAndCall.selector, address(implementation), abi.encodeWithSelector(MerchantL2.reinitialize.selector)));
-            if (currentController != universalContracts.merchantController) {
-                _addCall(merchant.merchantAddr, abi.encodeWithSelector(MerchantL2.setController.selector, universalContracts.merchantController));
-            }
-        } else if (currentController != universalContracts.merchantController) {
+        if (currentController != universalContracts.merchantController) {
             _addCall(merchant.merchantAddr, abi.encodeWithSelector(UUPSUpgradeable.upgradeToAndCall.selector, address(implementation),abi.encodeWithSelector(MerchantL2.setController.selector, universalContracts.merchantController)));
         } else {
             _addCall(merchant.merchantAddr, abi.encodeWithSelector(UUPSUpgradeable.upgradeToAndCall.selector, address(implementation), abi.encode()));
