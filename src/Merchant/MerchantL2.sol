@@ -20,6 +20,7 @@ import {SignedOrder} from "UniswapX/src/base/ReactorStructs.sol";
 contract MerchantL2 is MerchantBase {
     using ECDSA for bytes32;
 
+    error BridgeRelayFailed();
     error InvalidOrderInputToken();
     error InvalidOrderOutput();
     error InvalidOrderOutputToken();
@@ -76,14 +77,17 @@ contract MerchantL2 is MerchantBase {
         reactor.execute(signedOrder);
     }
 
-    function bridgeRelay(address destination, uint256 amount, uint256 deadline, uint256 nonce, bytes memory merchantSig) external onlyMerchantController() {
-        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(RELAY_BRIDGE_TYPE_HASH, destination, amount, deadline, nonce)));
+    function bridgeRelay(address destination, bytes memory data, uint256 deadline, uint256 nonce, bytes memory merchantSig) external onlyMerchantController() {
+        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(RELAY_BRIDGE_TYPE_HASH, destination, data, deadline, nonce)));
         address merchant = ECDSA.recover(digest, merchantSig);
         
         _checkRole(SIGNER_ROLE, merchant);
         _useUnorderedNonce(merchant, nonce);
 
-        IERC20(localUsdc).transfer(destination, amount);
+        (bool success, bytes memory returnData) = destination.call(data);
+        if (!success) {
+            revert BridgeRelayFailed();
+        }
     }
 
     function setController(address _controller) external onlyRole(DEFAULT_ADMIN_ROLE) {

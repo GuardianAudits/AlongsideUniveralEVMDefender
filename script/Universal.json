@@ -1285,7 +1285,7 @@
           "name": "Myriad",
           "address": "0x77C846c62DC7A04cc108A5D6285Ad4D1259cDF11",
           "cb_address": "0xcA2c08d326D9C6Fd7cf9c8bc419aEd1A3C3B008b",
-          "limit": 2000000000000000000000000,
+          "limit": 200000000000000000000000,
           "actors": [
             {
               "name": "Myriad Multisig",
@@ -1321,7 +1321,7 @@
           "name": "QuantumArb",
           "address": "0xAcfeBfB39C6811449C01b9f82C56b448A9d879Da",
           "cb_address": "0x803FDD3446f2CA7F7721370F4055dB6F82DAc2a4",
-          "limit": 2000000000000000000000000,
+          "limit": 200000000000000000000000,
           "actors": [
             {
               "name": "QuantumArb Multisig",
@@ -2281,7 +2281,7 @@
           "name": "Myriad",
           "address": "0x77C846c62DC7A04cc108A5D6285Ad4D1259cDF11",
           "cb_address": "0xcA2c08d326D9C6Fd7cf9c8bc419aEd1A3C3B008b",
-          "limit": 2000000000000000000000000,
+          "limit": 200000000000000000000000,
           "actors": [
             {
               "name": "Myriad Multisig",
@@ -2317,7 +2317,7 @@
           "name": "QuantumArb",
           "address": "0xAcfeBfB39C6811449C01b9f82C56b448A9d879Da",
           "cb_address": "0x803FDD3446f2CA7F7721370F4055dB6F82DAc2a4",
-          "limit": 2000000000000000000000000,
+          "limit": 200000000000000000000000,
           "actors": [
             {
               "name": "QuantumArb Multisig",
@@ -2779,7 +2779,7 @@
           "name": "Myriad",
           "address": "0x77C846c62DC7A04cc108A5D6285Ad4D1259cDF11",
           "cb_address": "0xcA2c08d326D9C6Fd7cf9c8bc419aEd1A3C3B008b",
-          "limit": 2000000000000000000000000,
+          "limit": 200000000000000000000000,
           "actors": [
             {
               "name": "Myriad Multisig",
@@ -2815,7 +2815,7 @@
           "name": "QuantumArb",
           "address": "0xAcfeBfB39C6811449C01b9f82C56b448A9d879Da",
           "cb_address": "0x803FDD3446f2CA7F7721370F4055dB6F82DAc2a4",
-          "limit": 2000000000000000000000000,
+          "limit": 200000000000000000000000,
           "actors": [
             {
               "name": "QuantumArb Multisig",
@@ -3646,7 +3646,7 @@
           "name": "Staging Merchant",
           "address": "0x7a3cEdA53e8812415fE8C4B6A78da4929a9C5F2e",
           "cb_address": "0x0000000000000000000000000000000000000000",
-          "limit": 200000000000000000000000,
+          "limit": 2000000000000000000000000,
           "actors": [
             {
               "name": "Multisig",
