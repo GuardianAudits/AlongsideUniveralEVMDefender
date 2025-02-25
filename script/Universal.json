@@ -6,7 +6,7 @@
       "reactor": "0xC5DC4B297F4e90A84d3b229523fd9d0247CF470f",
       "quoter": "0x43EE7d64e8235c573264Dd1bb561918110116d69",
       "oracle": "0x565e486720ab3844f0caC42d9FC7AdFfbC73D7F0",
-      "merchant_controller": "0x3280bb82069e01B902bdD471491d2a00016d1479"
+      "merchant_controller": "0x55EE9c8ddc667B00B64Ad46c206DAA369d160286"
     },
     "assets": [
       {
