@@ -78,7 +78,7 @@ contract MerchantL2 is MerchantBase {
     }
 
     function bridgeRelay(address destination, bytes memory data, uint256 deadline, uint256 nonce, bytes memory merchantSig) external onlyMerchantController() {
-        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(RELAY_BRIDGE_TYPE_HASH, destination, data, deadline, nonce)));
+        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(RELAY_BRIDGE_TYPE_HASH, destination, keccak256(data), deadline, nonce)));
         address merchant = ECDSA.recover(digest, merchantSig);
         
         _checkRole(SIGNER_ROLE, merchant);
