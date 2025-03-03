@@ -64,6 +64,7 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
         // Prepare calldata for upgrading the beacon
         GnosisTest gnosis = new GnosisTest(_multisig);
         if (currentController != universalContracts.merchantController) {
+            console.log("Current Controller is different, changing it...");
             _addCall(merchant.merchantAddr, abi.encodeWithSelector(UUPSUpgradeable.upgradeToAndCall.selector, address(implementation),abi.encodeWithSelector(MerchantL2.setController.selector, universalContracts.merchantController)));
         } else {
             _addCall(merchant.merchantAddr, abi.encodeWithSelector(UUPSUpgradeable.upgradeToAndCall.selector, address(implementation), abi.encode()));
