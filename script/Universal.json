@@ -1270,7 +1270,7 @@
       {
         "name": "Story Protocol (Universal)",
         "symbol": "uIP",
-        "address": "0x0000000000000000000000000000000000000000",
+        "address": "0xf081701aF06a8d4EcF159C9C178b5cA6A78B5548",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1287,7 +1287,7 @@
       {
         "name": "Berachain (Universal)",
         "symbol": "uBERA",
-        "address": "0x0000000000000000000000000000000000000000",
+        "address": "0x544F87A5aa41Fcd725EF7C78a37cd9C1c4bA1650",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1304,7 +1304,7 @@
       {
         "name": "Polygon (Universal)",
         "symbol": "uPOL",
-        "address": "0x0000000000000000000000000000000000000000",
+        "address": "0xD76d45358B79564817aa87F02F3b85338B96f06a",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
@@ -1321,7 +1321,7 @@
       {
         "name": "Bittensor (Universal)",
         "symbol": "uTAO",
-        "address": "0x0000000000000000000000000000000000000000",
+        "address": "0xFdCa15bd55F350a36E63C47661914d80411d2C22",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",
