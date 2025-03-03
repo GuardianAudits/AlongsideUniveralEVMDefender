@@ -26,7 +26,7 @@ contract MerchantL2 is MerchantBase {
     error InvalidOrderOutputToken();
     error NotMerchantController();
 
-    bytes internal constant RELAY_BRIDGE_TYPE = abi.encodePacked("BridgeRelay(address destination,uint256 amount,uint256 deadline,uint256 nonce)");
+    bytes internal constant RELAY_BRIDGE_TYPE = abi.encodePacked("BridgeRelay(address destination,bytes data,uint256 deadline,uint256 nonce)");
     bytes32 public constant RELAY_BRIDGE_TYPE_HASH = keccak256(RELAY_BRIDGE_TYPE);
     
     bytes32 public constant SIGNER_ROLE = keccak256("SIGNER_ROLE");
@@ -78,7 +78,7 @@ contract MerchantL2 is MerchantBase {
     }
 
     function bridgeRelay(address destination, bytes memory data, uint256 deadline, uint256 nonce, bytes memory merchantSig) external onlyMerchantController() {
-        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(RELAY_BRIDGE_TYPE_HASH, destination, data, deadline, nonce)));
+        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(RELAY_BRIDGE_TYPE_HASH, destination, keccak256(data), deadline, nonce)));
         address merchant = ECDSA.recover(digest, merchantSig);
         
         _checkRole(SIGNER_ROLE, merchant);

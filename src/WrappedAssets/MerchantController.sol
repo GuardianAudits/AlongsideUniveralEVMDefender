@@ -222,7 +222,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         bytes memory witnessSig,
         bytes memory merchantSig
     ) external onlyRole(RELAYER_ROLE) notPaused(msg.sender) {
-        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(RELAY_BRIDGE_TYPE_HASH, destination, data, deadline, nonce)));
+        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(RELAY_BRIDGE_TYPE_HASH, destination, keccak256(data), deadline, nonce)));
         address witness = ECDSA.recover(digest, witnessSig);
 
         _checkRoleAndPaused(witness, WITNESS_ROLE);
