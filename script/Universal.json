@@ -1266,6 +1266,74 @@
           "base": 105300000000000000,
           "polygon": 105300000000000000
         }
+      },
+      {
+        "name": "Story Protocol (Universal)",
+        "symbol": "uIP",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": 5780000000000000000,
+          "avalanche": 5780000000000000000,
+          "base": 5780000000000000000,
+          "polygon": 5780000000000000000
+        }
+      },
+      {
+        "name": "Berachain (Universal)",
+        "symbol": "uBERA",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": 6840000000000000000,
+          "avalanche": 6840000000000000000,
+          "base": 6840000000000000000,
+          "polygon": 6840000000000000000
+        }
+      },
+      {
+        "name": "Polygon (Universal)",
+        "symbol": "uPOL",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": 274200000000000000,
+          "avalanche": 274200000000000000,
+          "base": 274200000000000000,
+          "polygon": 274200000000000000
+        }
+      },
+      {
+        "name": "Bittensor (Universal)",
+        "symbol": "uTAO",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual"
+        },
+        "feed": {
+          "arbitrum": 386820000000000000000,
+          "avalanche": 386820000000000000000,
+          "base": 386820000000000000000,
+          "polygon": 386820000000000000000
+        }
       }
     ],
     "ethereum": {
