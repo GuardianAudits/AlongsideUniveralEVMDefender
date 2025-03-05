@@ -1,6 +1,19 @@
-VERIFIER_URL="https://api.basescan.org/api"
-VERIFIER_API_KEY="DSZ15F3KRTT16DBCQEEQ4KQJ795J8ZRAKF"
-CHAIN_ID=8453
+# VERIFIER_URL="https://api.basescan.org/api"
+# VERIFIER_API_KEY="DSZ15F3KRTT16DBCQEEQ4KQJ795J8ZRAKF"
+# CHAIN_ID=8453
+
+# VERIFIER_URL="https://api.arbiscan.io/api"
+# VERIFIER_API_KEY="HANR4IVNXNANFWPAGBAEXQUA8545JAC81E"
+# CHAIN_ID=42161
+
+VERIFIER_URL="https://api.polygonscan.com/api"
+VERIFIER_API_KEY="RGPUI2Y7B5J7NYDQ6T7Q3W1P19B3F17EQK"
+CHAIN_ID=137
+
+# VERIFIER_URL="https://api.arbiscan.org/api"
+# VERIFIER_API_KEY="DSZ15F3KRTT16DBCQEEQ4KQJ795J8ZRAKF"
+# CHAIN_ID=42161
+
 # forge verify-contract 0x86F18bB650912a1a75D59Bbb4DD7CCD81318c45c WrappedAsset --verifier-url $VERIFIER_URL --etherscan-api-key $VERIFIER_API_KEY --num-of-optimizations 200 --compiler-version v0.8.25
 # forge verify-contract 0xa0b59B5A943551D703f611C1c1AC7c924975D2AA UpgradeableBeacon --verifier-url $VERIFIER_URL --etherscan-api-key $VERIFIER_API_KEY --num-of-optimizations 200 --compiler-version v0.8.25 --constructor-args $(cast abi-encode "constructor(address,address)" "0x86F18bB650912a1a75D59Bbb4DD7CCD81318c45c" "0x693ca4589b524e6e5d6ea15012204c4c432c47a2")
 # forge verify-contract 0xfbf5f276B2B770C1438c0F34d3745142dAd5943E WrapFactory --verifier-url $VERIFIER_URL --etherscan-api-key $VERIFIER_API_KEY --num-of-optimizations 200 --compiler-version v0.8.25 --constructor-args $(cast abi-encode "constructor(address,address)" "0x86F18bB650912a1a75D59Bbb4DD7CCD81318c45c" "0x693cA4589B524e6E5d6ea15012204c4C432C47A2")
@@ -28,4 +41,7 @@ CHAIN_ID=8453
 # forge verify-contract 0xC5DC4B297F4e90A84d3b229523fd9d0247CF470f ExclusiveDutchOrderReactor --verifier-url $VERIFIER_URL --etherscan-api-key $VERIFIER_API_KEY --num-of-optimizations 200 --compiler-version v0.8.25 --evm-version paris --constructor-args $(cast abi-encode "constructor((address),address)" "(0x000000000022D473030F116dDEE9F6B43aC78BA3)" "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe")
 # forge verify-contract 0x43EE7d64e8235c573264Dd1bb561918110116d69 OrderQuoter --verifier-url $VERIFIER_URL --etherscan-api-key $VERIFIER_API_KEY --num-of-optimizations 200 --compiler-version v0.8.25
 
-forge verify-contract --chain-id=$CHAIN_ID 0x04e5741380951cbd891506f96089e8f27c15fe2f WrappedAsset --verifier-url $VERIFIER_URL --etherscan-api-key $VERIFIER_API_KEY --num-of-optimizations 200 --compiler-version v0.8.25 --watch
+ forge verify-contract --chain-id=$CHAIN_ID 0xf081701aF06a8d4EcF159C9C178b5cA6A78B5548 BeaconProxy --verifier-url $VERIFIER_URL --etherscan-api-key $VERIFIER_API_KEY --num-of-optimizations 200 --compiler-version v0.8.25 --constructor-args $(cast abi-encode "constructor(address,bytes)" "0xa0b59B5A943551D703f611C1c1AC7c924975D2AA" $(cast calldata "initialize(string,string,address)" "Story Protocol (Universal)" "uIP" "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe")) --watch
+ forge verify-contract --chain-id=$CHAIN_ID 0x544F87A5aa41Fcd725EF7C78a37cd9C1c4bA1650 BeaconProxy --verifier-url $VERIFIER_URL --etherscan-api-key $VERIFIER_API_KEY --num-of-optimizations 200 --compiler-version v0.8.25 --constructor-args $(cast abi-encode "constructor(address,bytes)" "0xa0b59B5A943551D703f611C1c1AC7c924975D2AA" $(cast calldata "initialize(string,string,address)" "Berachain (Universal)" "uBERA" "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe")) --watch
+ forge verify-contract --chain-id=$CHAIN_ID 0xD76d45358B79564817aa87F02F3b85338B96f06a BeaconProxy --verifier-url $VERIFIER_URL --etherscan-api-key $VERIFIER_API_KEY --num-of-optimizations 200 --compiler-version v0.8.25 --constructor-args $(cast abi-encode "constructor(address,bytes)" "0xa0b59B5A943551D703f611C1c1AC7c924975D2AA" $(cast calldata "initialize(string,string,address)" "Polygon (Universal)" "uPOL" "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe")) --watch
+ forge verify-contract --chain-id=$CHAIN_ID 0xFdCa15bd55F350a36E63C47661914d80411d2C22 BeaconProxy --verifier-url $VERIFIER_URL --etherscan-api-key $VERIFIER_API_KEY --num-of-optimizations 200 --compiler-version v0.8.25 --constructor-args $(cast abi-encode "constructor(address,bytes)" "0xa0b59B5A943551D703f611C1c1AC7c924975D2AA" $(cast calldata "initialize(string,string,address)" "Bittensor (Universal)" "uTAO" "0x74eD5ED72Df3BFF374e4C87B8ff4bdEbCA954Abe")) --watch
