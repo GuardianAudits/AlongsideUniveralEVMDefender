@@ -13,7 +13,8 @@ enum UniversalChain {
     Arbitrum,
     Base,
     Avalanche,
-    Polygon
+    Polygon,
+    World
 }
 
 struct UniversalContracts {
@@ -89,6 +90,7 @@ library TypesLibrary {
         if (self == UniversalChain.Base) return "base";
         if (self == UniversalChain.Avalanche) return "avalanche";
         if (self == UniversalChain.Polygon) return "polygon";
+        if (self == UniversalChain.World) return "world";
 
         revert("Invalid chain");
     }
@@ -108,6 +110,7 @@ library TypesLibrary {
             if (self == UniversalChain.Base) return 8453;
             if (self == UniversalChain.Avalanche) return 43114;
             if (self == UniversalChain.Polygon) return 137;
+            if (self == UniversalChain.World) return 480;
         }
         if (environment == Environment.Staging) {
             if (self == UniversalChain.Ethereum) return 11155111;
@@ -115,12 +118,14 @@ library TypesLibrary {
             if (self == UniversalChain.Base) return 84532;
             if (self == UniversalChain.Avalanche) return 43113;
             if (self == UniversalChain.Polygon) return 80002;
+            if (self == UniversalChain.World) return 4801;
         }
         if (environment == Environment.Development) {
             if (self == UniversalChain.Arbitrum) return 4216142;
             if (self == UniversalChain.Base) return 845321;
             if (self == UniversalChain.Avalanche) return 431133;
             if (self == UniversalChain.Polygon) return 800011;
+            if (self == UniversalChain.World) return 48011;
         }
 
         revert("Invalid chain");
@@ -133,6 +138,7 @@ library TypesLibrary {
             if (_chainId == 8453) return UniversalChain.Base;
             if (_chainId == 43114) return UniversalChain.Avalanche;
             if (_chainId == 137) return UniversalChain.Polygon;
+            if (_chainId == 480) return UniversalChain.World;
         }
         if (environment == Environment.Staging) {
             if (_chainId == 11155111) return UniversalChain.Ethereum;
@@ -140,12 +146,14 @@ library TypesLibrary {
             if (_chainId == 84532) return UniversalChain.Base;
             if (_chainId == 43113) return UniversalChain.Avalanche;
             if (_chainId == 80002) return UniversalChain.Polygon;
+            if (_chainId == 4801) return UniversalChain.World;
         }
         if (environment == Environment.Development) {
             if (_chainId == 4216142) return UniversalChain.Arbitrum;
             if (_chainId == 845321) return UniversalChain.Base;
             if (_chainId == 431133) return UniversalChain.Avalanche;
             if (_chainId == 800011) return UniversalChain.Polygon;
+            if (_chainId == 48011) return UniversalChain.World;
         }
 
         revert("Invalid chain");

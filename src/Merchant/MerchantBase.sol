@@ -72,7 +72,7 @@ abstract contract MerchantBase is
     mapping(uint256 => ChainsData) public chainsData;
 
     constructor(address _localUsdc, address _socketGateway, uint32 bungeeAcrossRoute) {
-        if (_localUsdc == address(0) || _socketGateway == address(0)) {
+        if (_localUsdc == address(0)) {
             revert ZeroAddress();
         }
 

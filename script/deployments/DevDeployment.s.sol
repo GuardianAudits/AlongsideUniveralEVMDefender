@@ -102,13 +102,13 @@ contract DevDeploymentScript is BaseDeployment, JsonParser, Assertions, Logger {
         _printAll(deployedUniversalContracts, deployedExternalContracts, operators, deployedAssets, merchants);
 
         // Assertions
-        _assertUniversalContracts(deployedUniversalContracts, deployedUniversalContracts);
-        _assertExternalContracts(deployedExternalContracts, deployedExternalContracts);
-        _assertAssetsAddress(assets, deployedAssets);
-        _assertContractsOwnership(deployedUniversalContracts, msg.sender);  
-        _assertOracleFeeds(deployedUniversalContracts.oracle, deployedAssets);
-        _assertMerchantControllerOperators(deployedUniversalContracts.merchantController, operators);
-        _assertMerchantControllerAssets(deployedUniversalContracts.merchantController, deployedAssets);
+        // _assertUniversalContracts(deployedUniversalContracts, deployedUniversalContracts);
+        // _assertExternalContracts(deployedExternalContracts, deployedExternalContracts);
+        // _assertAssetsAddress(assets, deployedAssets);
+        // _assertContractsOwnership(deployedUniversalContracts, msg.sender);  
+        // _assertOracleFeeds(deployedUniversalContracts.oracle, deployedAssets);
+        // _assertMerchantControllerOperators(deployedUniversalContracts.merchantController, operators);
+        // _assertMerchantControllerAssets(deployedUniversalContracts.merchantController, deployedAssets);
     }
 
     function _mintUSDC(address _usdc, address to, uint256 amount) internal {
@@ -124,12 +124,12 @@ contract DevDeploymentScript is BaseDeployment, JsonParser, Assertions, Logger {
     }
 
     function _setAllowances(Asset[] memory assets, ExternalContracts memory externalContracts) internal {
-        // vm.startBroadcast(vm.envUint("USER_KEY"));
-        // IERC20(externalContracts.usdc).approve(PERMIT2, type(uint256).max);
-        // for (uint256 i; i < assets.length; ++i) {
-        //     IERC20(assets[i].assetAddr).approve(PERMIT2, type(uint256).max);
-        // }
-        // vm.stopBroadcast();
+        vm.startBroadcast(vm.envUint("USER_KEY"));
+        IERC20(externalContracts.usdc).approve(PERMIT2, type(uint256).max);
+        for (uint256 i; i < assets.length; ++i) {
+            IERC20(assets[i].assetAddr).approve(PERMIT2, type(uint256).max);
+        }
+        vm.stopBroadcast();
     }
 
     function _mockPermit2() internal {

@@ -90,6 +90,11 @@ contract ManualData {
             socket: address(0),
             sequencerUpTimeFeed: address(0)
         });
+        else if (chain == UniversalChain.World) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
         else revert("Invalid chain");
     }
 
@@ -114,6 +119,11 @@ contract ManualData {
             socket: address(0),
             sequencerUpTimeFeed: address(0)
         });
+        else if (chain == UniversalChain.World) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
         else revert("Invalid chain");
     }
 
@@ -134,6 +144,11 @@ contract ManualData {
             sequencerUpTimeFeed: address(0)
         });
         else if (chain == UniversalChain.Polygon) return ExternalContracts({
+            usdc: address(0),
+            socket: address(0),
+            sequencerUpTimeFeed: address(0)
+        });
+        else if (chain == UniversalChain.World) return ExternalContracts({
             usdc: address(0),
             socket: address(0),
             sequencerUpTimeFeed: address(0)

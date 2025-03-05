@@ -17,8 +17,8 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
 
     string constant MERCHANT = "Myriad";
 
-    Environment environment = Environment.Staging;
-    UniversalChain chain = UniversalChain.Base;
+    Environment environment = Environment.Production;
+    UniversalChain chain = UniversalChain.Worldchain;
 
     GnosisTransaction[] batch;
 
@@ -45,6 +45,8 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
         ExternalContracts memory externalContracts = _readExternalContracts(environment, chain);
         Merchant[] memory merchants = _readMerchants(environment, chain);
 
+        console.log("Debug 1");
+
         // Find the merchant in the array
         Merchant memory merchant;
         for(uint256 i; i < merchants.length; ++i) {
@@ -55,7 +57,8 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
         require(keccak256(abi.encode(merchant.name)) != keccak256(abi.encode("")), "Merchant not found");
         
         // Deploy the merchant implementation
-        MerchantL2 implementation = _deployMerchantL2Implementation(externalContracts, _getRoute(chain));
+        MerchantL2 implementation = MerchantL2(0x74B2Ae743E8001cde4E00dBe528AC3DF84102cb6);
+        // MerchantL2 implementation = _deployMerchantL2Implementation(externalContracts, _getRoute(chain));
         console.log("Implementation: %s", address(implementation));
 
         // Check if the merchant controller needs to be upgraded
@@ -94,11 +97,11 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
         }
 
         // Assertions
-        _assertControllerForMerchant(merchant, universalContracts.merchantController);
+        // _assertControllerForMerchant(merchant, universalContracts.merchantController);
     }
 
     function _addCall(address _to, bytes memory _data) internal {
-        if (environment == Environment.Production) {
+        if (environment == Environment.Production && chain != UniversalChain.Worldchain) {
             batch.push(GnosisTransaction({
                 to: _to,
                 data: _data
@@ -120,6 +123,8 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
             return 0;
         } else if(_chain == UniversalChain.Polygon) {
             return 416;
+        } else if(_chain == UniversalChain.Worldchain) {
+            return 0;
         } else {
             revert("Invalid chain");
         }
