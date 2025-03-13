@@ -17,13 +17,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "chainlink",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0x6ce185860a4963106506C203335A2910413708e9",
           "avalanche": 95000000000000000000000,
           "base": "0x64c911996D3c6aC71f9b455B1E8E7266BcbD848F",
-          "polygon": 95000000000000000000000
+          "polygon": 95000000000000000000000,
+          "world": 95000000000000000000000
         }
       },
       {
@@ -34,13 +36,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "chainlink",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0x24ceA4b8ce57cdA5058b924B9B9987992450590c",
           "avalanche": 227430000000000000000,
           "base": "0x975043adBb80fc32276CbF9Bbcfd4A601a12462D",
-          "polygon": 227430000000000000000
+          "polygon": 227430000000000000000,
+          "world": 227430000000000000000
         }
       },
       {
@@ -51,13 +55,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0xB4AD57B52aB9141de9926a3e0C8dc6264c2ef205",
           "avalanche": 2400000000000000000,
           "base": 2400000000000000000,
-          "polygon": 2400000000000000000
+          "polygon": 2400000000000000000,
+          "world": 2400000000000000000
         }
       },
       {
@@ -68,13 +74,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "chainlink",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0x9A7FB1b3950837a8D9b40517626E11D4127C098C",
           "avalanche": 400000000000000000,
           "base": "0x8422f3d3CAFf15Ca682939310d6A5e619AE08e57",
-          "polygon": 400000000000000000
+          "polygon": 400000000000000000,
+          "world": 400000000000000000
         }
       },
       {
@@ -85,13 +93,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0xa6bC5bAF2000424e90434bA7104ee399dEe80DEc",
           "avalanche": 10000000000000000000,
           "base": 10000000000000000000,
-          "polygon": 10000000000000000000
+          "polygon": 10000000000000000000,
+          "world": 10000000000000000000
         }
       },
       {
@@ -102,13 +112,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0xBF5C3fB2633e924598A46B9D07a174a9DBcF57C0",
           "avalanche": 7440000000000000000,
           "base": 7440000000000000000,
-          "polygon": 7440000000000000000
+          "polygon": 7440000000000000000,
+          "world": 7440000000000000000
         }
       },
       {
@@ -119,13 +131,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0x5698690a7B7B84F6aa985ef7690A8A7288FBc9c8",
           "avalanche": 125460000000000000000,
           "base": 125460000000000000000,
-          "polygon": 125460000000000000000
+          "polygon": 125460000000000000000,
+          "world": 125460000000000000000
         }
       },
       {
@@ -136,13 +150,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0xD9f615A9b820225edbA2d821c4A696a0924051c6",
           "avalanche": 1170000000000000000,
           "base": 1170000000000000000,
-          "polygon": 1170000000000000000
+          "polygon": 1170000000000000000,
+          "world": 1170000000000000000
         }
       },
       {
@@ -153,13 +169,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 555640000000000000000,
           "avalanche": 555640000000000000000,
           "base": 555640000000000000000,
-          "polygon": 555640000000000000000
+          "polygon": 555640000000000000000,
+          "world": 555640000000000000000
         }
       },
       {
@@ -170,13 +188,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 470000000000000000,
           "avalanche": 470000000000000000,
           "base": 470000000000000000,
-          "polygon": 470000000000000000
+          "polygon": 470000000000000000,
+          "world": 470000000000000000
         }
       },
       {
@@ -187,13 +207,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "chainlink",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0x639Fe6ab55C921f74e7fac1ee960C0B6293ba612",
           "avalanche": 3800000000000000000000,
           "base": "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70",
-          "polygon": 3800000000000000000000
+          "polygon": 3800000000000000000000,
+          "world": 3800000000000000000000
         }
       },
       {
@@ -204,13 +226,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "chainlink",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0x8bf61728eeDCE2F32c456454d87B5d6eD6150208",
           "avalanche": 54450000000000000000,
           "base": "0xE70f2D34Fd04046aaEC26a198A35dD8F2dF5cd92",
-          "polygon": 54450000000000000000
+          "polygon": 54450000000000000000,
+          "world": 54450000000000000000
         }
       },
       {
@@ -221,13 +245,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "chainlink",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0x0E278D14B4bf6429dDB0a1B353e2Ae8A4e128C93",
           "avalanche": 30030000000000,
           "base": "0xC8D5D660bb585b68fa0263EeD7B4224a5FC99669",
-          "polygon": 30030000000000
+          "polygon": 30030000000000,
+          "world": 30030000000000
         }
       },
       {
@@ -238,13 +264,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "chainlink",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0x86E53CF1B870786351Da77A57575e79CB55812CB",
           "avalanche": 25190000000000000000,
           "base": "0x17CAb8FE31E32f08326e5E27412894e49B0f9D65",
-          "polygon": 25190000000000000000
+          "polygon": 25190000000000000000,
+          "world": 25190000000000000000
         }
       },
       {
@@ -255,13 +283,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "chainlink",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0x52099D4523531f678Dfc568a7B1e5038aadcE1d6",
           "avalanche": 727400000000000000,
           "base": "0x12129aAC52D6B0f0125677D4E1435633E61fD25f",
-          "polygon": 727400000000000000
+          "polygon": 727400000000000000,
+          "world": 727400000000000000
         }
       },
       {
@@ -272,13 +302,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0x9C917083fDb403ab5ADbEC26Ee294f6EcAda2720",
           "avalanche": 16050000000000000000,
           "base": 16050000000000000000,
-          "polygon": 16050000000000000000
+          "polygon": 16050000000000000000,
+          "world": 16050000000000000000
         }
       },
       {
@@ -289,13 +321,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "chainlink",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 14280000000000000000,
           "avalanche": 14280000000000000000,
           "base": "0x88a98431C25329AA422B21D147c1518b34dD36F4",
-          "polygon": 14280000000000000000
+          "polygon": 14280000000000000000,
+          "world": 14280000000000000000
         }
       },
       {
@@ -306,13 +340,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0x3a9659C071dD3C37a8b1A2363409A8D41B2Feae3",
           "avalanche": 2580000000000000000,
           "base": 2580000000000000000,
-          "polygon": 2580000000000000000
+          "polygon": 2580000000000000000,
+          "world": 2580000000000000000
         }
       },
       {
@@ -323,13 +359,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0xdE9f0894670c4EFcacF370426F10C3AD2Cdf147e",
           "avalanche": 2270000000000000000000,
           "base": 2270000000000000000000,
-          "polygon": 2270000000000000000000
+          "polygon": 2270000000000000000000,
+          "world": 2270000000000000000000
         }
       },
       {
@@ -340,13 +378,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 8760000000000000000,
           "avalanche": 8760000000000000000,
           "base": 8760000000000000000,
-          "polygon": 8760000000000000000
+          "polygon": 8760000000000000000,
+          "world": 8760000000000000000
         }
       },
       {
@@ -357,13 +397,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 3630000000000000000,
           "avalanche": 3630000000000000000,
           "base": 3630000000000000000,
-          "polygon": 3630000000000000000
+          "polygon": 3630000000000000000,
+          "world": 3630000000000000000
         }
       },
       {
@@ -374,13 +416,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 690000000000000000,
           "avalanche": 690000000000000000,
           "base": 690000000000000000,
-          "polygon": 690000000000000000
+          "polygon": 690000000000000000,
+          "world": 690000000000000000
         }
       },
       {
@@ -391,13 +435,15 @@
           "arbitrum": "chainlink",
           "avalanche": "manual",
           "base": "chainlink",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": "0x02DEd5a7EDDA750E3Eb240b54437a54d57b74dBE",
           "avalanche": 21390000000000,
           "base": "0xB48ac6409C0c3718b956089b0fFE295A10ACDdad",
-          "polygon": 21390000000000
+          "polygon": 21390000000000,
+          "world": 21390000000000
         }
       },
       {
@@ -408,13 +454,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 70000000000000000000,
           "avalanche": 70000000000000000000,
           "base": 70000000000000000000,
-          "polygon": 70000000000000000000
+          "polygon": 70000000000000000000,
+          "world": 70000000000000000000
         }
       },
       {
@@ -425,13 +473,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 340000000000000000,
           "avalanche": 340000000000000000,
           "base": 340000000000000000,
-          "polygon": 340000000000000000
+          "polygon": 340000000000000000,
+          "world": 340000000000000000
         }
       },
       {
@@ -442,13 +492,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 440000000000000000,
           "avalanche": 440000000000000000,
           "base": 440000000000000000,
-          "polygon": 440000000000000000
+          "polygon": 440000000000000000,
+          "world": 440000000000000000
         }
       },
       {
@@ -459,13 +511,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 7000000000000000000,
           "avalanche": 7000000000000000000,
           "base": 7000000000000000000,
-          "polygon": 7000000000000000000
+          "polygon": 7000000000000000000,
+          "world": 7000000000000000000
         }
       },
       {
@@ -476,13 +530,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 260000000000000000000,
           "avalanche": 260000000000000000000,
           "base": 260000000000000000000,
-          "polygon": 260000000000000000000
+          "polygon": 260000000000000000000,
+          "world": 260000000000000000000
         }
       },
       {
@@ -493,13 +549,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 21000000000000000000,
           "avalanche": 21000000000000000000,
           "base": 21000000000000000000,
-          "polygon": 21000000000000000000
+          "polygon": 21000000000000000000,
+          "world": 21000000000000000000
         }
       },
       {
@@ -510,13 +568,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 750000000000000000,
           "avalanche": 750000000000000000,
           "base": 750000000000000000,
-          "polygon": 750000000000000000
+          "polygon": 750000000000000000,
+          "world": 750000000000000000
         }
       },
       {
@@ -527,13 +587,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 4720000000000000000,
           "avalanche": 4720000000000000000,
           "base": 4720000000000000000,
-          "polygon": 4720000000000000000
+          "polygon": 4720000000000000000,
+          "world": 4720000000000000000
         }
       },
       {
@@ -544,13 +606,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 14080000000000000000,
           "avalanche": 14080000000000000000,
           "base": 14080000000000000000,
-          "polygon": 14080000000000000000
+          "polygon": 14080000000000000000,
+          "world": 14080000000000000000
         }
       },
       {
@@ -561,13 +625,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 800000000000000000,
           "avalanche": 800000000000000000,
           "base": 800000000000000000,
-          "polygon": 800000000000000000
+          "polygon": 800000000000000000,
+          "world": 800000000000000000
         }
       },
       {
@@ -578,13 +644,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 135000000000000000,
           "avalanche": 135000000000000000,
           "base": 135000000000000000,
-          "polygon": 135000000000000000
+          "polygon": 135000000000000000,
+          "world": 135000000000000000
         }
       },
       {
@@ -595,13 +663,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 20000000000000000,
           "avalanche": 20000000000000000,
           "base": 20000000000000000,
-          "polygon": 20000000000000000
+          "polygon": 20000000000000000,
+          "world": 20000000000000000
         }
       },
       {
@@ -612,13 +682,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 1730000000000000000,
           "avalanche": 1730000000000000000,
           "base": 1730000000000000000,
-          "polygon": 1730000000000000000
+          "polygon": 1730000000000000000,
+          "world": 1730000000000000000
         }
       },
       {
@@ -629,13 +701,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 89530000000000000000,
           "avalanche": 89530000000000000000,
           "base": 89530000000000000000,
-          "polygon": 89530000000000000000
+          "polygon": 89530000000000000000,
+          "world": 89530000000000000000
         }
       },
       {
@@ -646,13 +720,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 400000000000000000,
           "avalanche": 400000000000000000,
           "base": 400000000000000000,
-          "polygon": 400000000000000000
+          "polygon": 400000000000000000,
+          "world": 400000000000000000
         }
       },
       {
@@ -663,13 +739,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 860000000000000000,
           "avalanche": 860000000000000000,
           "base": 860000000000000000,
-          "polygon": 860000000000000000
+          "polygon": 860000000000000000,
+          "world": 860000000000000000
         }
       },
       {
@@ -680,13 +758,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 600000000000000000,
           "avalanche": 600000000000000000,
           "base": 600000000000000000,
-          "polygon": 600000000000000000
+          "polygon": 600000000000000000,
+          "world": 600000000000000000
         }
       },
       {
@@ -697,13 +777,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 3230000000000000000,
           "avalanche": 3230000000000000000,
           "base": 3230000000000000000,
-          "polygon": 3230000000000000000
+          "polygon": 3230000000000000000,
+          "world": 3230000000000000000
         }
       },
       {
@@ -714,13 +796,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 4100000000000000000,
           "avalanche": 4100000000000000000,
           "base": 4100000000000000000,
-          "polygon": 4100000000000000000
+          "polygon": 4100000000000000000,
+          "world": 4100000000000000000
         }
       },
       {
@@ -731,13 +815,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 320000000000000000,
           "avalanche": 320000000000000000,
           "base": 320000000000000000,
-          "polygon": 320000000000000000
+          "polygon": 320000000000000000,
+          "world": 320000000000000000
         }
       },
       {
@@ -748,13 +834,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 21860000000000000000,
           "avalanche": 21860000000000000000,
           "base": 21860000000000000000,
-          "polygon": 21860000000000000000
+          "polygon": 21860000000000000000,
+          "world": 21860000000000000000
         }
       },
       {
@@ -765,13 +853,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 680000000000000000,
           "avalanche": 680000000000000000,
           "base": 680000000000000000,
-          "polygon": 680000000000000000
+          "polygon": 680000000000000000,
+          "world": 680000000000000000
         }
       },
       {
@@ -782,13 +872,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 32110000000000000000,
           "avalanche": 32110000000000000000,
           "base": 32110000000000000000,
-          "polygon": 32110000000000000000
+          "polygon": 32110000000000000000,
+          "world": 32110000000000000000
         }
       },
       {
@@ -799,13 +891,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 50000000000000000,
           "avalanche": 50000000000000000,
           "base": 50000000000000000,
-          "polygon": 50000000000000000
+          "polygon": 50000000000000000,
+          "world": 50000000000000000
         }
       },
       {
@@ -816,13 +910,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 340000000000000000,
           "avalanche": 340000000000000000,
           "base": 340000000000000000,
-          "polygon": 340000000000000000
+          "polygon": 340000000000000000,
+          "world": 340000000000000000
         }
       },
       {
@@ -833,13 +929,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 41830000000000000,
           "avalanche": 41830000000000000,
           "base": 41830000000000000,
-          "polygon": 41830000000000000
+          "polygon": 41830000000000000,
+          "world": 41830000000000000
         }
       },
       {
@@ -850,13 +948,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 7960000000000000000,
           "avalanche": 7960000000000000000,
           "base": 7960000000000000000,
-          "polygon": 7960000000000000000
+          "polygon": 7960000000000000000,
+          "world": 7960000000000000000
         }
       },
       {
@@ -867,13 +967,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 19390000000000000000,
           "avalanche": 19390000000000000000,
           "base": 19390000000000000000,
-          "polygon": 19390000000000000000
+          "polygon": 19390000000000000000,
+          "world": 19390000000000000000
         }
       },
       {
@@ -884,13 +986,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 130000000000000000,
           "avalanche": 130000000000000000,
           "base": 130000000000000000,
-          "polygon": 130000000000000000
+          "polygon": 130000000000000000,
+          "world": 130000000000000000
         }
       },
       {
@@ -901,13 +1005,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 250000000000000000,
           "avalanche": 250000000000000000,
           "base": 250000000000000000,
-          "polygon": 250000000000000000
+          "polygon": 250000000000000000,
+          "world": 250000000000000000
         }
       },
       {
@@ -918,13 +1024,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 422300000000000000,
           "avalanche": 422300000000000000,
           "base": 422300000000000000,
-          "polygon": 422300000000000000
+          "polygon": 422300000000000000,
+          "world": 422300000000000000
         }
       },
       {
@@ -935,13 +1043,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 16100000000000,
           "avalanche": 16100000000000,
           "base": 16100000000000,
-          "polygon": 16100000000000
+          "polygon": 16100000000000,
+          "world": 16100000000000
         }
       },
       {
@@ -952,13 +1062,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 2740000000000000000,
           "avalanche": 2740000000000000000,
           "base": 2740000000000000000,
-          "polygon": 2740000000000000000
+          "polygon": 2740000000000000000,
+          "world": 2740000000000000000
         }
       },
       {
@@ -969,13 +1081,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 92210000000000000,
           "avalanche": 92210000000000000,
           "base": 92210000000000000,
-          "polygon": 92210000000000000
+          "polygon": 92210000000000000,
+          "world": 92210000000000000
         }
       },
       {
@@ -986,13 +1100,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 457000000000000000,
           "avalanche": 457000000000000000,
           "base": 457000000000000000,
-          "polygon": 457000000000000000
+          "polygon": 457000000000000000,
+          "world": 457000000000000000
         }
       },
       {
@@ -1003,13 +1119,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 650000000000000000,
           "avalanche": 650000000000000000,
           "base": 650000000000000000,
-          "polygon": 650000000000000000
+          "polygon": 650000000000000000,
+          "world": 650000000000000000
         }
       },
       {
@@ -1020,13 +1138,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 24570000000000000000,
           "avalanche": 24570000000000000000,
           "base": 24570000000000000000,
-          "polygon": 24570000000000000000
+          "polygon": 24570000000000000000,
+          "world": 24570000000000000000
         }
       },
       {
@@ -1037,13 +1157,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 3100000000000000000,
           "avalanche": 3100000000000000000,
           "base": 3100000000000000000,
-          "polygon": 3100000000000000000
+          "polygon": 3100000000000000000,
+          "world": 3100000000000000000
         }
       },
       {
@@ -1054,13 +1176,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 20000000000000000,
           "avalanche": 20000000000000000,
           "base": 20000000000000000,
-          "polygon": 20000000000000000
+          "polygon": 20000000000000000,
+          "world": 20000000000000000
         }
       },
       {
@@ -1071,13 +1195,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 84570000000000,
           "avalanche": 84570000000000,
           "base": 84570000000000,
-          "polygon": 84570000000000
+          "polygon": 84570000000000,
+          "world": 84570000000000
         }
       },
       {
@@ -1088,13 +1214,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 468700000000000000,
           "avalanche": 468700000000000000,
           "base": 468700000000000000,
-          "polygon": 468700000000000000
+          "polygon": 468700000000000000,
+          "world": 468700000000000000
         }
       },
       {
@@ -1105,13 +1233,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 2480000000000000000,
           "avalanche": 2480000000000000000,
           "base": 2480000000000000000,
-          "polygon": 2480000000000000000
+          "polygon": 2480000000000000000,
+          "world": 2480000000000000000
         }
       },
       {
@@ -1122,13 +1252,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 550000000000000000,
           "avalanche": 550000000000000000,
           "base": 550000000000000000,
-          "polygon": 550000000000000000
+          "polygon": 550000000000000000,
+          "world": 550000000000000000
         }
       },
       {
@@ -1139,13 +1271,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 1410000000000000000,
           "avalanche": 1410000000000000000,
           "base": 1410000000000000000,
-          "polygon": 1410000000000000000
+          "polygon": 1410000000000000000,
+          "world": 1410000000000000000
         }
       },
       {
@@ -1156,13 +1290,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 1030000000000000000,
           "avalanche": 1030000000000000000,
           "base": 1030000000000000000,
-          "polygon": 1030000000000000000
+          "polygon": 1030000000000000000,
+          "world": 1030000000000000000
         }
       },
       {
@@ -1173,13 +1309,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 156900000000000000,
           "avalanche": 156900000000000000,
           "base": 156900000000000000,
-          "polygon": 156900000000000000
+          "polygon": 156900000000000000,
+          "world": 156900000000000000
         }
       },
       {
@@ -1190,13 +1328,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 231000000000000000,
           "avalanche": 231000000000000000,
           "base": 231000000000000000,
-          "polygon": 231000000000000000
+          "polygon": 231000000000000000,
+          "world": 231000000000000000
         }
       },
       {
@@ -1207,13 +1347,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 67000000000000000,
           "avalanche": 67000000000000000,
           "base": 67000000000000000,
-          "polygon": 67000000000000000
+          "polygon": 67000000000000000,
+          "world": 67000000000000000
         }
       },
       {
@@ -1224,13 +1366,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 980000000000000000,
           "avalanche": 980000000000000000,
           "base": 980000000000000000,
-          "polygon": 980000000000000000
+          "polygon": 980000000000000000,
+          "world": 980000000000000000
         }
       },
       {
@@ -1241,13 +1385,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 32000000000000000,
           "avalanche": 32000000000000000,
           "base": 32000000000000000,
-          "polygon": 32000000000000000
+          "polygon": 32000000000000000,
+          "world": 32000000000000000
         }
       },
       {
@@ -1258,13 +1404,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 105300000000000000,
           "avalanche": 105300000000000000,
           "base": 105300000000000000,
-          "polygon": 105300000000000000
+          "polygon": 105300000000000000,
+          "world": 105300000000000000
         }
       },
       {
@@ -1275,13 +1423,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 5780000000000000000,
           "avalanche": 5780000000000000000,
           "base": 5780000000000000000,
-          "polygon": 5780000000000000000
+          "polygon": 5780000000000000000,
+          "world": 5780000000000000000
         }
       },
       {
@@ -1292,13 +1442,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 6840000000000000000,
           "avalanche": 6840000000000000000,
           "base": 6840000000000000000,
-          "polygon": 6840000000000000000
+          "polygon": 6840000000000000000,
+          "world": 6840000000000000000
         }
       },
       {
@@ -1309,13 +1461,15 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 274200000000000000,
           "avalanche": 274200000000000000,
           "base": 274200000000000000,
-          "polygon": 274200000000000000
+          "polygon": 274200000000000000,
+          "world": 274200000000000000
         }
       },
       {
@@ -1326,13 +1480,205 @@
           "arbitrum": "manual",
           "avalanche": "manual",
           "base": "manual",
-          "polygon": "manual"
+          "polygon": "manual",
+          "world": "manual"
         },
         "feed": {
           "arbitrum": 386820000000000000000,
           "avalanche": 386820000000000000000,
           "base": 386820000000000000000,
-          "polygon": 386820000000000000000
+          "polygon": 386820000000000000000,
+          "world": 386820000000000000000
+        }
+      },
+      {
+        "name": "Renzo (Universal)",
+        "symbol": "uREZ",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 21170000000000000,
+          "avalanche": 21170000000000000,
+          "base": 21170000000000000,
+          "polygon": 21170000000000000,
+          "world": 21170000000000000
+        }
+      },
+      {
+        "name": "Morpho (Universal)",
+        "symbol": "uMORPHO",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 1240000000000000000,
+          "avalanche": 1240000000000000000,
+          "base": 1240000000000000000,
+          "polygon": 1240000000000000000,
+          "world": 1240000000000000000
+        }
+      },
+      {
+        "name": "Pyth (Universal)",
+        "symbol": "uPYTH",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 138200000000000000,
+          "avalanche": 138200000000000000,
+          "base": 138200000000000000,
+          "polygon": 138200000000000000,
+          "world": 138200000000000000
+        }
+      },
+      {
+        "name": "Aleo (Universal)",
+        "symbol": "uALEO",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 264300000000000000,
+          "avalanche": 264300000000000000,
+          "base": 264300000000000000,
+          "polygon": 264300000000000000,
+          "world": 264300000000000000
+        }
+      },
+      {
+        "name": "Ether.fi (Universal)",
+        "symbol": "uETHFI",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 647400000000000000,
+          "avalanche": 647400000000000000,
+          "base": 647400000000000000,
+          "polygon": 647400000000000000,
+          "world": 647400000000000000
+        }
+      },
+      {
+        "name": "Pudgy Penguins (Universal)",
+        "symbol": "uPENGU",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 6135000000000000,
+          "avalanche": 6135000000000000,
+          "base": 6135000000000000,
+          "polygon": 6135000000000000,
+          "world": 6135000000000000
+        }
+      }, 
+      {
+        "name": "Popcat (Universal)",
+        "symbol": "uPOPCAT",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 174100000000000000,
+          "avalanche": 174100000000000000,
+          "base": 174100000000000000,
+          "polygon": 174100000000000000,
+          "world": 174100000000000000
+        }
+      }, 
+      {
+        "name": "Venice (Universal)",
+        "symbol": "uVVV",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 3330000000000000000,
+          "avalanche": 3330000000000000000,
+          "base": 3330000000000000000,
+          "polygon": 3330000000000000000,
+          "world": 3330000000000000000
+        }
+      }, 
+      {
+        "name": "Kaito (Universal)",
+        "symbol": "uKAITO",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 3330000000000000000,
+          "avalanche": 3330000000000000000,
+          "base": 3330000000000000000,
+          "polygon": 3330000000000000000,
+          "world": 3330000000000000000
+        }
+      }, 
+      {
+        "name": "Tether (Universal)",
+        "symbol": "uUSDT",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 1000000000000000000,
+          "avalanche": 1000000000000000000,
+          "base": 1000000000000000000,
+          "polygon": 1000000000000000000,
+          "world": 1000000000000000000
         }
       }
     ],
@@ -3334,7 +3680,7 @@
         }
       ]
     },
-    "worldchain": {
+    "world": {
       "external_contracts": {
         "usdc": "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
         "socket": "0x3a23F943181408EAC424116Af7b7790c94Cb97a5",
