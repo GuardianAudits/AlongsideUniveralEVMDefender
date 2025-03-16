@@ -1530,7 +1530,7 @@
         }
       },
       {
-        "name": "Pyth (Universal)",
+        "name": "Pyth Network (Universal)",
         "symbol": "uPYTH",
         "address": "0x0000000000000000000000000000000000000000",
         "oracle": {
@@ -1625,7 +1625,7 @@
         }
       }, 
       {
-        "name": "Venice (Universal)",
+        "name": "Venice Token (Universal)",
         "symbol": "uVVV",
         "address": "0x0000000000000000000000000000000000000000",
         "oracle": {
