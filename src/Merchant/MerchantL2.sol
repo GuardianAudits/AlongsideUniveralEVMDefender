@@ -20,6 +20,7 @@ import {SignedOrder} from "UniswapX/src/base/ReactorStructs.sol";
 contract MerchantL2 is MerchantBase {
     using ECDSA for bytes32;
 
+    error ArbitraryCallFailed();
     error BridgeRelayFailed();
     error InvalidOrderInputToken();
     error InvalidOrderOutput();
@@ -28,6 +29,10 @@ contract MerchantL2 is MerchantBase {
 
     bytes internal constant RELAY_BRIDGE_TYPE = abi.encodePacked("BridgeRelay(address destination,bytes data,uint256 deadline,uint256 nonce)");
     bytes32 public constant RELAY_BRIDGE_TYPE_HASH = keccak256(RELAY_BRIDGE_TYPE);
+
+        bytes internal constant ARBITRARY_CALL_TYPE = abi.encodePacked("ArbitraryCall(address merchant,address[] targets,bytes[] datas,uint256 deadline,uint256 nonce)");
+    bytes32 public constant ARBITRARY_CALL_TYPE_HASH = keccak256(ARBITRARY_CALL_TYPE);
+
     
     bytes32 public constant SIGNER_ROLE = keccak256("SIGNER_ROLE");
 
@@ -77,16 +82,24 @@ contract MerchantL2 is MerchantBase {
         reactor.execute(signedOrder);
     }
 
-    function bridgeRelay(address destination, bytes memory data, uint256 deadline, uint256 nonce, bytes memory merchantSig) external onlyMerchantController() {
-        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(RELAY_BRIDGE_TYPE_HASH, destination, keccak256(data), deadline, nonce)));
+    function arbitraryCall(address[] memory targets, bytes[] memory datas, uint256 deadline, uint256 nonce, bytes memory merchantSig) external onlyMerchantController() {
+        bytes32[] memory hashedDatasElements = new bytes32[](datas.length);
+        for (uint256 i = 0; i < datas.length; i++) {
+            hashedDatasElements[i] = keccak256(datas[i]);
+        }
+        bytes32 hashedDatas = keccak256(abi.encodePacked(hashedDatasElements));
+
+        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(ARBITRARY_CALL_TYPE_HASH, keccak256(abi.encodePacked(targets)), hashedDatas, deadline, nonce)));
         address merchant = ECDSA.recover(digest, merchantSig);
-        
+
         _checkRole(SIGNER_ROLE, merchant);
         _useUnorderedNonce(merchant, nonce);
 
-        (bool success, bytes memory returnData) = destination.call(data);
-        if (!success) {
-            revert BridgeRelayFailed();
+        for (uint256 i = 0; i < targets.length; i++) {
+            (bool success, ) = targets[i].call(datas[i]);
+            if (!success) {
+                revert ArbitraryCallFailed();
+            }
         }
     }
 
@@ -100,6 +113,21 @@ contract MerchantL2 is MerchantBase {
         if (_reactor == address(0)) revert ZeroAddress();
 
         reactor = ExclusiveDutchOrderReactor(payable(_reactor));
+    }
+
+    function hashArbitraryCall(
+        address[] memory targets,
+        bytes[] memory datas,
+        uint256 deadline,
+        uint256 nonce
+    ) public view returns (bytes32) {
+        bytes32[] memory hashedDatasElements = new bytes32[](datas.length);
+        for (uint256 i = 0; i < datas.length; i++) {
+            hashedDatasElements[i] = keccak256(datas[i]);
+        }
+        bytes32 hashedDatas = keccak256(abi.encodePacked(hashedDatasElements));
+
+        return _hashTypedDataV4(keccak256(abi.encode(ARBITRARY_CALL_TYPE_HASH, keccak256(abi.encodePacked(targets)), hashedDatas, deadline, nonce)));
     }
 
 

@@ -1604,7 +1604,7 @@
           "polygon": 6135000000000000,
           "world": 6135000000000000
         }
-      }, 
+      },
       {
         "name": "Popcat (Universal)",
         "symbol": "uPOPCAT",
@@ -1623,7 +1623,7 @@
           "polygon": 174100000000000000,
           "world": 174100000000000000
         }
-      }, 
+      },
       {
         "name": "Venice Token (Universal)",
         "symbol": "uVVV",
@@ -1642,7 +1642,7 @@
           "polygon": 3330000000000000000,
           "world": 3330000000000000000
         }
-      }, 
+      },
       {
         "name": "Kaito (Universal)",
         "symbol": "uKAITO",
@@ -1661,7 +1661,7 @@
           "polygon": 3330000000000000000,
           "world": 3330000000000000000
         }
-      }, 
+      },
       {
         "name": "Tether (Universal)",
         "symbol": "uUSDT",
@@ -5095,13 +5095,13 @@
       "reactor": "0x4029Ca909648e371d152a28c02dcf0c6fF84fb09",
       "quoter": "0xB3450C964F445cd893E27957173D1E50F42b91dE",
       "oracle": "0xad3db6974a6887d3DEE75a77769c96CCC9f19d63",
-      "merchant_controller": "0x0A2798C1E8874DBFe62eDe1c5223186E9B7068C4"
+      "merchant_controller": "0x7058b9D3C727C9B4Ca05d775787Dac0991ce5BEf"
     },
     "assets": [
       {
         "name": "Bitcoin (Universal)",
         "symbol": "uBTC",
-        "address": "0xacd0AF0622668AB3E92B89f2FBc420d918F01483",
+        "address": "0x3Fb8D5835027A75E55E04f2438C4Ec42744f05fD",
         "oracle": {
           "arbitrum": "manual",
           "avalanche": "manual",

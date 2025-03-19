@@ -34,18 +34,11 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
 
     error AccountPaused();
     error AssetNotSupported();
-    error CannotMintFromOtherAccounts();
-    error CannotBurnFromOtherAccounts();
-    error ChainNotSupported();
-    error InvalidFee();
     error InvalidRole();
     error InvalidOrderOutput();
-    error InvalidOrderInputToken();
     error InvalidOrderOutputToken();
     error MintLimitReached(uint256 limitValue, uint256 mintValue);
-    error SameChain();
     error SignatureExpired();
-    error SignerIsNotWitness();
     error ZeroAddress();
     error ZeroAmount();
 
@@ -104,16 +97,14 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     );
     bytes32 internal constant OPERATION_TYPE_HASH = keccak256(OPERATION_TYPE);
 
-    bytes internal constant RELAY_BRIDGE_TYPE = abi.encodePacked("BridgeRelay(address destination,bytes data,uint256 deadline,uint256 nonce)");
-    bytes32 public constant RELAY_BRIDGE_TYPE_HASH = keccak256(RELAY_BRIDGE_TYPE);
+    bytes internal constant ARBITRARY_CALL_TYPE = abi.encodePacked("ArbitraryCall(address[] targets,bytes[] datas,uint256 deadline,uint256 nonce)");
+    bytes32 public constant ARBITRARY_CALL_TYPE_HASH = keccak256(ARBITRARY_CALL_TYPE);
 
     UniversalOracle public oracle;
     mapping(address => Epoch) public lastEpoch;
     mapping(address => uint256) public mintLimit;
     mapping(address => bool) public paused;
     mapping(address => bool) public assetsWhitelist;
-
-    IERC20 public usdc;
 
     mapping(address => mapping(uint256 => uint256)) private nonceBitmap;
 
@@ -132,10 +123,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         EIP712("Universal Assets Merchant Controller", "1")
     {}
 
-    function initialize(address _oracle, address _usdc, Operator[] memory operators, address[] memory assets) external initializer {
-        if (_usdc == address(0)) revert ZeroAddress();
-        usdc = IERC20(_usdc);
-
+    function initialize(address _oracle, Operator[] memory operators, address[] memory assets) external initializer {
         _setOracle(_oracle);
 
         uint256 length = operators.length;
@@ -165,10 +153,6 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
 
         // Validate the order and get the merchant
         (address witness, MerchantL2 merchant) = _validateOrderAndAttestation(exclusiveDutchOrder, witnessSig);
-
-        // Validate the input token
-        DutchInput memory input = exclusiveDutchOrder.input;
-        if (address(input.token) != address(usdc)) revert InvalidOrderInputToken();
 
         // Validate the output token
         DutchOutput memory output = exclusiveDutchOrder.outputs[0];
@@ -202,10 +186,6 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         DutchInput memory input = exclusiveDutchOrder.input;
         _checkWhitelistedAsset(address(input.token));
 
-        // Validate the output token
-        DutchOutput memory output = exclusiveDutchOrder.outputs[0];
-        if (output.token != address(usdc)) revert InvalidOrderOutputToken();
-
         // Call the merchant to execute the order
         merchant.executeOrder(exclusiveDutchOrder, merchantSig, userSig);
 
@@ -213,23 +193,23 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         _burn(address(input.token), address(merchant), input.startAmount);
     }
 
-    function bridgeRelay(
+    function merchantArbitraryCall(
         address merchant,
-        address destination,
-        bytes memory data,
+        address[] memory targets,
+        bytes[] memory datas,
         uint256 deadline,
         uint256 nonce,
         bytes memory witnessSig,
         bytes memory merchantSig
     ) external onlyRole(RELAYER_ROLE) notPaused(msg.sender) {
-        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(RELAY_BRIDGE_TYPE_HASH, destination, keccak256(data), deadline, nonce)));
+        bytes32 digest = hashArbitraryCall(targets, datas, deadline, nonce);
         address witness = ECDSA.recover(digest, witnessSig);
 
         _checkRoleAndPaused(witness, WITNESS_ROLE);
         _checkRoleAndPaused(merchant, MERCHANT_ROLE);
         _useUnorderedNonce(witness, nonce);
 
-        MerchantL2(merchant).bridgeRelay(destination, data, deadline, nonce, merchantSig);
+        MerchantL2(merchant).arbitraryCall(targets, datas, deadline, nonce, merchantSig);
     }
 
     /// @notice Pause an account from minting, burning or bridging in the case of a security incident with the given account
@@ -313,6 +293,21 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
                 abi.encode(OPERATION_TYPE_HASH, op.opType, op.asset, op.account, op.amount, op.expiration, op.nonce)
             )
         );
+    }
+    
+    function hashArbitraryCall(
+        address[] memory targets,
+        bytes[] memory datas,
+        uint256 deadline,
+        uint256 nonce
+    ) public view returns (bytes32) {
+        bytes32[] memory hashedDatasElements = new bytes32[](datas.length);
+        for (uint256 i = 0; i < datas.length; i++) {
+            hashedDatasElements[i] = keccak256(datas[i]);
+        }
+        bytes32 hashedDatas = keccak256(abi.encodePacked(hashedDatasElements));
+
+        return _hashTypedDataV4(keccak256(abi.encode(ARBITRARY_CALL_TYPE_HASH, keccak256(abi.encodePacked(targets)), hashedDatas, deadline, nonce)));
     }
 
     function _setMintLimit(address minter, uint256 limit) internal {

@@ -157,7 +157,7 @@ abstract contract UniversalTestsBase is Test, PermitSignature {
         address[] memory whitelistedAssets;
 
         merchantController = new MerchantController(MULTISIG);
-        merchantController.initialize(address(oracle), address(usdcBase), operators, whitelistedAssets);
+        merchantController.initialize(address(oracle), operators, whitelistedAssets);
         return merchantController;
     }
 
