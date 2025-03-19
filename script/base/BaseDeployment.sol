@@ -213,7 +213,7 @@ contract BaseDeployment is Script {
         vm.startBroadcast();
         MerchantController merchantController =
             new MerchantController{salt: DEPLOY_SALT}(multisig);
-        merchantController.initialize(oracle, operatorsArray, deployedAssets);
+        merchantController.initialize(oracle, usdc, operatorsArray, deployedAssets);
         vm.stopBroadcast();
 
         return merchantController;

@@ -18,7 +18,7 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
     string constant MERCHANT = "Myriad";
 
     Environment environment = Environment.Production;
-    UniversalChain chain = UniversalChain.World;
+    UniversalChain chain = UniversalChain.Worldchain;
 
     GnosisTransaction[] batch;
 
@@ -101,7 +101,7 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
     }
 
     function _addCall(address _to, bytes memory _data) internal {
-        if (environment == Environment.Production && chain != UniversalChain.World) {
+        if (environment == Environment.Production && chain != UniversalChain.Worldchain) {
             batch.push(GnosisTransaction({
                 to: _to,
                 data: _data
@@ -123,7 +123,7 @@ contract DeployMerchant is Script, BaseDeployment, JsonParser, Assertions {
             return 0;
         } else if(_chain == UniversalChain.Polygon) {
             return 416;
-        } else if(_chain == UniversalChain.World) {
+        } else if(_chain == UniversalChain.Worldchain) {
             return 0;
         } else {
             revert("Invalid chain");
