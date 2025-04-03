@@ -14,6 +14,7 @@ permit2/=lib/UniswapX/lib/permit2/
 solmate/=lib/UniswapX/lib/solmate/
 chainlink/=lib/chainlink/contracts/src/v0.8/
 across=/lib/across/contracts/
+safe-smart-account/=lib/safe-smart-account/contracts/
 src/=src/
 script/=script/
 test/=test/

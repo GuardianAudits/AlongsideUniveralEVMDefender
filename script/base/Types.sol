@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.0;
 
-
 enum Environment {
     Development,
     Staging,
@@ -14,7 +13,8 @@ enum UniversalChain {
     Base,
     Avalanche,
     Polygon,
-    World
+    World,
+    Katana
 }
 
 struct UniversalContracts {
@@ -28,18 +28,12 @@ struct UniversalContracts {
 
 struct ExternalContracts {
     address usdc;
-    address socket;
     address sequencerUpTimeFeed;
 }
 
 enum FeedType {
     Manual,
     Chainlink
-}
-
-enum MerchantType {
-    L1,
-    L2
 }
 
 struct Asset {
@@ -58,22 +52,16 @@ struct Actor {
 }
 
 struct Merchant {
-    MerchantType merchantType;
     string name;
     address merchantAddr;
-    address cbAddr;
     uint256 limit;
-    Actor[] actors;
 }
 
 bytes32 constant DEFAULT_ADMIN_ROLE = bytes32(0);
 bytes32 constant MERCHANT_ROLE = keccak256("MERCHANT_ROLE");
 bytes32 constant WITNESS_ROLE = keccak256("WITNESS_ROLE");
-bytes32 constant RELAYER_ROLE = keccak256("RELAYER_ROLE");
 bytes32 constant EXECUTOR_ROLE = keccak256("EXECUTOR_ROLE");
 bytes32 constant RESPONDER_ROLE = keccak256("RESPONDER_ROLE");
-bytes32 constant SIGNER_ROLE = keccak256("SIGNER_ROLE");
-
 
 library TypesLibrary {
     function toString(Environment self) internal pure returns (string memory) {
@@ -91,14 +79,21 @@ library TypesLibrary {
         if (self == UniversalChain.Avalanche) return "avalanche";
         if (self == UniversalChain.Polygon) return "polygon";
         if (self == UniversalChain.World) return "world";
+        if (self == UniversalChain.Katana) return "katana";
 
         revert("Invalid chain");
     }
 
     function toEnvironment(string memory environment) internal pure returns (Environment) {
-        if (keccak256(abi.encodePacked(environment)) == keccak256(abi.encodePacked("production"))) return Environment.Production;
-        if (keccak256(abi.encodePacked(environment)) == keccak256(abi.encodePacked("staging"))) return Environment.Staging;
-        if (keccak256(abi.encodePacked(environment)) == keccak256(abi.encodePacked("development"))) return Environment.Development;
+        if (keccak256(abi.encodePacked(environment)) == keccak256(abi.encodePacked("production"))) {
+            return Environment.Production;
+        }
+        if (keccak256(abi.encodePacked(environment)) == keccak256(abi.encodePacked("staging"))) {
+            return Environment.Staging;
+        }
+        if (keccak256(abi.encodePacked(environment)) == keccak256(abi.encodePacked("development"))) {
+            return Environment.Development;
+        }
 
         revert("Invalid environment");
     }
@@ -111,6 +106,7 @@ library TypesLibrary {
             if (self == UniversalChain.Avalanche) return 43114;
             if (self == UniversalChain.Polygon) return 137;
             if (self == UniversalChain.World) return 480;
+            if (self == UniversalChain.Katana) revert("Unsupported Environment");
         }
         if (environment == Environment.Staging) {
             if (self == UniversalChain.Ethereum) return 11155111;
@@ -119,6 +115,7 @@ library TypesLibrary {
             if (self == UniversalChain.Avalanche) return 43113;
             if (self == UniversalChain.Polygon) return 80002;
             if (self == UniversalChain.World) return 4801;
+            if (self == UniversalChain.Katana) return 129399;
         }
         if (environment == Environment.Development) {
             if (self == UniversalChain.Arbitrum) return 4216142;
@@ -126,6 +123,7 @@ library TypesLibrary {
             if (self == UniversalChain.Avalanche) return 431133;
             if (self == UniversalChain.Polygon) return 800011;
             if (self == UniversalChain.World) return 48011;
+            if (self == UniversalChain.Katana) revert("Unsupported Environment");
         }
 
         revert("Invalid chain");
@@ -147,6 +145,7 @@ library TypesLibrary {
             if (_chainId == 43113) return UniversalChain.Avalanche;
             if (_chainId == 80002) return UniversalChain.Polygon;
             if (_chainId == 4801) return UniversalChain.World;
+            if (_chainId == 129399) return UniversalChain.Katana;
         }
         if (environment == Environment.Development) {
             if (_chainId == 4216142) return UniversalChain.Arbitrum;
@@ -165,12 +164,14 @@ library TypesLibrary {
         if (role == keccak256("WITNESS_ROLE")) return "WITNESS_ROLE";
         if (role == keccak256("EXECUTOR_ROLE")) return "EXECUTOR_ROLE";
         if (role == keccak256("MERCHANT_ROLE")) return "MERCHANT_ROLE";
-        if (role == keccak256("RELAYER_ROLE")) return "RELAYER_ROLE";
-        if (role == keccak256("SIGNER_ROLE")) return "SIGNER_ROLE";
         else return "UNKNOWN ROLE!";
     }
 
-    function remainingChains(UniversalChain self, UniversalChain[] memory chains) internal pure returns (UniversalChain[] memory supportedChains) {
+    function remainingChains(UniversalChain self, UniversalChain[] memory chains)
+        internal
+        pure
+        returns (UniversalChain[] memory supportedChains)
+    {
         supportedChains = new UniversalChain[](chains.length - 1);
         uint256 index;
         for (uint256 i; i < chains.length; ++i) {
@@ -181,7 +182,11 @@ library TypesLibrary {
         }
     }
 
-    function remainingChainsIds(UniversalChain self, Environment environment, UniversalChain[] memory chains) internal pure returns (uint256[] memory supportedChains) {
+    function remainingChainsIds(UniversalChain self, Environment environment, UniversalChain[] memory chains)
+        internal
+        pure
+        returns (uint256[] memory supportedChains)
+    {
         supportedChains = new uint256[](chains.length - 1);
         uint256 index;
         for (uint256 i; i < chains.length; ++i) {
@@ -192,7 +197,11 @@ library TypesLibrary {
         }
     }
 
-    function actorsToAccountsAndRoles(Actor[] memory actors) internal pure returns (address[] memory accounts, bytes32[] memory roles) {
+    function actorsToAccountsAndRoles(Actor[] memory actors)
+        internal
+        pure
+        returns (address[] memory accounts, bytes32[] memory roles)
+    {
         uint256 length;
         for (uint256 i; i < actors.length; ++i) {
             for (uint256 j; j < actors[i].roles.length; ++j) {
@@ -204,7 +213,7 @@ library TypesLibrary {
         roles = new bytes32[](length);
         uint256 index;
         for (uint256 i; i < actors.length; ++i) {
-            for(uint256 j; j < actors[i].roles.length; ++j) {
+            for (uint256 j; j < actors[i].roles.length; ++j) {
                 accounts[index] = actors[i].account;
                 roles[index] = actors[i].roles[j];
                 index++;

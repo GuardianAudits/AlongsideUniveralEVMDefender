@@ -8,7 +8,6 @@ import {WrapFactoryV2} from "src/WrappedAssets/WrapFactoryV2.sol";
 import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
 import {UniversalOracle} from "src/Oracle/UniversalOracle.sol";
 import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
-import {MerchantL2} from "src/Merchant/MerchantL2.sol";
 
 import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/UpgradeableBeacon.sol";
 import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
@@ -17,7 +16,11 @@ contract ManualData {
     // Universal Assets
     address public constant UBTC_PROD = 0xF1143f3A8D76f1Ca740d29D5671d365F66C44eD1;
 
-    function getUniversalContracts(Environment environment) public pure returns (UniversalContracts memory universalContracts) {
+    function getUniversalContracts(Environment environment)
+        public
+        pure
+        returns (UniversalContracts memory universalContracts)
+    {
         if (environment == Environment.Production) return _productionUniversalContracts();
         else if (environment == Environment.Staging) return _stagingUniversalContracts();
         else if (environment == Environment.Development) return _developmentUniversalContracts();
@@ -57,103 +60,77 @@ contract ManualData {
         });
     }
 
-    function getExternalContracts(Environment environment, UniversalChain chain) public pure returns (ExternalContracts memory externalContracts) {
+    function getExternalContracts(Environment environment, UniversalChain chain)
+        public
+        pure
+        returns (ExternalContracts memory externalContracts)
+    {
         if (environment == Environment.Production) return _productionExternalContracts(chain);
         else if (environment == Environment.Staging) return _stagingExternalContracts(chain);
         else if (environment == Environment.Development) return _developmentExternalContracts(chain);
         else revert("Invalid environment");
     }
 
-    function _productionExternalContracts(UniversalChain chain) internal pure returns (ExternalContracts memory externalContracts) {
-        if (chain == UniversalChain.Ethereum) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else if (chain == UniversalChain.Arbitrum) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else if (chain == UniversalChain.Base) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else if (chain == UniversalChain.Avalanche) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else if (chain == UniversalChain.Polygon) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else if (chain == UniversalChain.World) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else revert("Invalid chain");
+    function _productionExternalContracts(UniversalChain chain)
+        internal
+        pure
+        returns (ExternalContracts memory externalContracts)
+    {
+        if (chain == UniversalChain.Ethereum) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else if (chain == UniversalChain.Arbitrum) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else if (chain == UniversalChain.Base) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else if (chain == UniversalChain.Avalanche) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else if (chain == UniversalChain.Polygon) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else if (chain == UniversalChain.World) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else {
+            revert("Invalid chain");
+        }
     }
 
-    function _stagingExternalContracts(UniversalChain chain) internal pure returns (ExternalContracts memory externalContracts) {
-        if (chain == UniversalChain.Arbitrum) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else if (chain == UniversalChain.Base) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else if (chain == UniversalChain.Avalanche) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else if (chain == UniversalChain.Polygon) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else if (chain == UniversalChain.World) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else revert("Invalid chain");
+    function _stagingExternalContracts(UniversalChain chain)
+        internal
+        pure
+        returns (ExternalContracts memory externalContracts)
+    {
+        if (chain == UniversalChain.Arbitrum) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else if (chain == UniversalChain.Base) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else if (chain == UniversalChain.Avalanche) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else if (chain == UniversalChain.Polygon) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else if (chain == UniversalChain.World) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else {
+            revert("Invalid chain");
+        }
     }
 
-    function _developmentExternalContracts(UniversalChain chain) internal pure returns (ExternalContracts memory externalContracts) {
-        if (chain == UniversalChain.Arbitrum) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else if (chain == UniversalChain.Base) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else if (chain == UniversalChain.Avalanche) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else if (chain == UniversalChain.Polygon) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else if (chain == UniversalChain.World) return ExternalContracts({
-            usdc: address(0),
-            socket: address(0),
-            sequencerUpTimeFeed: address(0)
-        });
-        else revert("Invalid chain");
+    function _developmentExternalContracts(UniversalChain chain)
+        internal
+        pure
+        returns (ExternalContracts memory externalContracts)
+    {
+        if (chain == UniversalChain.Arbitrum) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else if (chain == UniversalChain.Base) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else if (chain == UniversalChain.Avalanche) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else if (chain == UniversalChain.Polygon) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else if (chain == UniversalChain.World) {
+            return ExternalContracts({usdc: address(0), sequencerUpTimeFeed: address(0)});
+        } else {
+            revert("Invalid chain");
+        }
     }
 
     function getAssets(Environment environment) public pure returns (Asset[] memory assets) {
@@ -178,7 +155,11 @@ contract ManualData {
         return assets;
     }
 
-    function getMerchantControllerActors(Environment environment, UniversalChain chain) public pure returns (Actor[] memory actors) {
+    function getMerchantControllerActors(Environment environment, UniversalChain chain)
+        public
+        pure
+        returns (Actor[] memory actors)
+    {
         if (environment == Environment.Production) return _productionMCActors(chain);
         else if (environment == Environment.Staging) return _stagingMCActors(chain);
         else if (environment == Environment.Development) return _developmentMCActors(chain);
@@ -201,7 +182,11 @@ contract ManualData {
         return actors;
     }
 
-    function getMerchants(Environment environment, UniversalChain chain) public pure returns (Merchant[] memory merchants) {
+    function getMerchants(Environment environment, UniversalChain chain)
+        public
+        pure
+        returns (Merchant[] memory merchants)
+    {
         if (environment == Environment.Production) return _productionMerchants(chain);
         else if (environment == Environment.Staging) return _stagingMerchants(chain);
         else if (environment == Environment.Development) return _developmentMerchants(chain);
@@ -225,7 +210,10 @@ contract ManualData {
 }
 
 contract Assertions is Test {
-    function _assertContractsOwnership(UniversalContracts memory universalContracts, address expectedOwner) internal view {
+    function _assertContractsOwnership(UniversalContracts memory universalContracts, address expectedOwner)
+        internal
+        view
+    {
         _assertFactoryOwnership(universalContracts.factory, expectedOwner);
         _assertBeaconOwnership(universalContracts.beacon, expectedOwner);
         _assertOracleOwnership(universalContracts.oracle, expectedOwner);
@@ -264,39 +252,31 @@ contract Assertions is Test {
         }
     }
 
-    function _assertImplementationMerchantController(address implementation, address merchantController) internal view {
-        assertEq(WrappedAssetV2(implementation).MERCHANT_CONTROLLER(), merchantController, "MerchantController mismatch");
+    function _assertImplementationMerchantController(address implementation, address merchantController)
+        internal
+        view
+    {
+        assertEq(
+            WrappedAssetV2(implementation).MERCHANT_CONTROLLER(), merchantController, "MerchantController mismatch"
+        );
     }
 
-    function _assertUniversalContracts(UniversalContracts memory expected, UniversalContracts memory actual) internal view {
+    function _assertUniversalContracts(UniversalContracts memory expected, UniversalContracts memory actual)
+        internal
+        view
+    {
         assertEq(expected.factory, actual.factory, "Factory mismatch");
         assertEq(expected.beacon, actual.beacon, "Beacon mismatch");
         assertEq(expected.oracle, actual.oracle, "Oracle mismatch");
         assertEq(expected.merchantController, actual.merchantController, "MerchantController mismatch");
     }
 
-    function _assertExternalContracts(ExternalContracts memory expected, ExternalContracts memory actual) internal view {
+    function _assertExternalContracts(ExternalContracts memory expected, ExternalContracts memory actual)
+        internal
+        view
+    {
         assertEq(expected.usdc, actual.usdc, "USDC mismatch");
-        assertEq(expected.socket, actual.socket, "Socket mismatch");
         assertEq(expected.sequencerUpTimeFeed, actual.sequencerUpTimeFeed, "Sequencer Up Time Feed mismatch");
-    }
-
-    function _assertMerchantsAddresses(Merchant[] memory expected, MerchantL2[] memory actual) internal view {
-        for (uint256 i = 0; i < expected.length; i++) {
-            assertEq(expected[i].merchantAddr, address(actual[i]), "Merchant address mismatch");
-        }
-    }
-
-    function _assertMerchants(Merchant[] memory merchants, UniversalContracts memory universalContracts) internal view {
-        for (uint256 i = 0; i < merchants.length; i++) {
-            Merchant memory merchant = merchants[i];
-
-            _assertControllerForMerchant(merchant, universalContracts.merchantController);
-        }
-    }
-    
-    function _assertControllerForMerchant(Merchant memory merchant, address controller) internal view {
-        assertEq(address(MerchantL2(merchant.merchantAddr).controller()), controller, "Merchant controller mismatch");
     }
 
     function _assertAssetsAddress(Asset[] memory expected, Asset[] memory actual) internal view {
@@ -309,7 +289,7 @@ contract Assertions is Test {
         address mockUser1 = makeAddr("Mock User 1");
         address mockUser2 = makeAddr("Mock User 2");
 
-        for(uint256 i; i < assets.length; ++i) {
+        for (uint256 i; i < assets.length; ++i) {
             WrappedAssetV2 asset = WrappedAssetV2(assets[i].assetAddr);
 
             deal(address(asset), mockUser1, 1000 ether);
@@ -327,7 +307,7 @@ contract Assertions is Test {
     function _assertMintAndBurn(Asset[] memory assets, address merchantController) internal {
         address mockUser = makeAddr("Mock User");
 
-        for(uint256 i; i < assets.length; ++i) {
+        for (uint256 i; i < assets.length; ++i) {
             WrappedAssetV2 asset = WrappedAssetV2(assets[i].assetAddr);
 
             vm.prank(merchantController);
@@ -345,7 +325,7 @@ contract Assertions is Test {
     function _assertBlacklist(Asset[] memory assets, address multisig) internal {
         address mockUser = makeAddr("Mock Blacklisted User");
 
-        for(uint256 i; i < assets.length; ++i) {
+        for (uint256 i; i < assets.length; ++i) {
             WrappedAssetV2 asset = WrappedAssetV2(assets[i].assetAddr);
 
             vm.startPrank(multisig);

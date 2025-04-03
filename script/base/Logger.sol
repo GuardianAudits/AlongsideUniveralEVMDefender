@@ -19,7 +19,6 @@ contract Logger is Test {
 
     function _printExternalContracts(ExternalContracts memory contracts) public view {
         console.log("USDC: ", contracts.usdc);
-        console.log("Socket: ", contracts.socket);
         console.log("Sequencer Up Time Feed: ", contracts.sequencerUpTimeFeed);
     }
 
@@ -47,7 +46,12 @@ contract Logger is Test {
             console.log("%s  - Account: %s", padding, actors[i].account);
             console.log("%s  - Roles:", padding);
             for (uint256 j = 0; j < actors[i].roles.length; j++) {
-                console.log("%s    - %s (%s)", padding, vm.toString(actors[i].roles[j]), TypesLibrary.roleToString(actors[i].roles[j]));
+                console.log(
+                    "%s    - %s (%s)",
+                    padding,
+                    vm.toString(actors[i].roles[j]),
+                    TypesLibrary.roleToString(actors[i].roles[j])
+                );
             }
             console.log("%s  - Limit: %s", padding, actors[i].limit);
         }
@@ -56,16 +60,18 @@ contract Logger is Test {
     function _printMerchants(Merchant[] memory merchants) public view {
         for (uint256 i = 0; i < merchants.length; i++) {
             console.log("- %s", merchants[i].name);
-            console.log("  - Merchant Type: %s", merchants[i].merchantType == MerchantType.L1 ? "L1" : "L2");
             console.log("  - Merchant Address: %s", merchants[i].merchantAddr);
-            console.log("  - CB Address: %s", merchants[i].cbAddr);
             console.log("  - Limit: %s", merchants[i].limit);
-            console.log("  - Actors:");
-            _printActors(merchants[i].actors, "    ");
         }
     }
 
-    function _printAll(UniversalContracts memory universalContracts, ExternalContracts memory externalContracts, Actor[] memory operators, Asset[] memory assets, Merchant[] memory merchants) public view {
+    function _printAll(
+        UniversalContracts memory universalContracts,
+        ExternalContracts memory externalContracts,
+        Actor[] memory operators,
+        Asset[] memory assets,
+        Merchant[] memory merchants
+    ) public view {
         console.log("-- Universal Contracts --");
         _printUniversalContracts(universalContracts);
         console.log("-- External Contracts --");

@@ -3,8 +3,7 @@ pragma solidity ^0.8.20;
 
 import {Script, console} from "forge-std/Script.sol";
 import "script/base/Types.sol";
-import {BaseDeployment, UniversalOracle, MerchantController, WrapFactoryV2} from
-    "script/base/BaseDeployment.sol";
+import {BaseDeployment, UniversalOracle, MerchantController, WrapFactoryV2} from "script/base/BaseDeployment.sol";
 import {JsonParser} from "script/base/JsonParser.sol";
 import {Assertions} from "script/base/Assertions.sol";
 import {Logger} from "script/base/Logger.sol";
@@ -23,13 +22,13 @@ Deployment Process:
 
 contract UpgradeUniversalScript is Script, BaseDeployment, JsonParser, Assertions, Logger {
     using TypesLibrary for UniversalChain;
-    
+
     bool constant UPGRADE_ORACLE = false;
     bool constant UPGRADE_MERCHANT_CONTROLLER = true;
     bool constant UPGRADE_FACTORY = false;
     bool constant UPGRADE_IMPLEMENTATION = true;
 
-    Environment environment = Environment.Staging;
+    Environment environment = Environment.Production;
     UniversalChain chain = UniversalChain.Base;
 
     GnosisTransaction[] batch;
@@ -49,9 +48,11 @@ contract UpgradeUniversalScript is Script, BaseDeployment, JsonParser, Assertion
         _upgradeChain();
     }
 
-
     function _upgradeChain() internal {
-        require(UPGRADE_ORACLE || UPGRADE_MERCHANT_CONTROLLER || UPGRADE_FACTORY || UPGRADE_IMPLEMENTATION, "No upgrades selected");
+        require(
+            UPGRADE_ORACLE || UPGRADE_MERCHANT_CONTROLLER || UPGRADE_FACTORY || UPGRADE_IMPLEMENTATION,
+            "No upgrades selected"
+        );
         vm.createSelectFork(vm.rpcUrl(chain.toString()));
 
         // Read all data from Universal.json
@@ -69,14 +70,18 @@ contract UpgradeUniversalScript is Script, BaseDeployment, JsonParser, Assertion
         if (UPGRADE_ORACLE) {
             UniversalOracle oracle = _deployOracle(assets, externalContracts, multisig);
             deployedUniversalContracts.oracle = address(oracle);
-            
+
             console.log("New Oracle Deployed: %s", deployedUniversalContracts.oracle);
         }
 
         // Deploy Merchant Controller
         if (UPGRADE_MERCHANT_CONTROLLER) {
             require(UPGRADE_IMPLEMENTATION, "Implementation must be upgraded for merchant controller upgrade");
-            deployedUniversalContracts.merchantController = address(_deployMerchantController(assets, operators, deployedUniversalContracts.oracle, externalContracts.usdc, multisig));
+            deployedUniversalContracts.merchantController = address(
+                _deployMerchantController(
+                    assets, operators, deployedUniversalContracts.oracle, externalContracts.usdc, multisig
+                )
+            );
 
             console.log("New Merchant Controller Deployed: %s", deployedUniversalContracts.merchantController);
         }
@@ -92,7 +97,10 @@ contract UpgradeUniversalScript is Script, BaseDeployment, JsonParser, Assertion
         address implementation;
         if (UPGRADE_IMPLEMENTATION) {
             implementation = address(_deployImplementation(deployedUniversalContracts.merchantController));
-            _addCall(universalContracts.beacon, abi.encodeWithSelector(UpgradeableBeacon.upgradeTo.selector, address(implementation)));
+            _addCall(
+                universalContracts.beacon,
+                abi.encodeWithSelector(UpgradeableBeacon.upgradeTo.selector, address(implementation))
+            );
 
             console.log("New Implementation Deployed: %s", implementation);
         }
@@ -128,10 +136,7 @@ contract UpgradeUniversalScript is Script, BaseDeployment, JsonParser, Assertion
 
     function _addCall(address _to, bytes memory _data) internal {
         if (environment == Environment.Production) {
-            batch.push(GnosisTransaction({
-                to: _to,
-                data: _data
-            }));
+            batch.push(GnosisTransaction({to: _to, data: _data}));
         } else {
             vm.broadcast();
             _to.call(_data);

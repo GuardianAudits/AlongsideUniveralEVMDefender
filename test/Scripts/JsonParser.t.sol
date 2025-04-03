@@ -9,10 +9,6 @@ contract JsonParserTest is Test, JsonParser, Logger {
     function test_print_roles() public {
         console.log("WITNESS_ROLE: ");
         console.logBytes32(WITNESS_ROLE);
-        console.log("SIGNER_ROLE: ");
-        console.logBytes32(SIGNER_ROLE);
-        console.log("RELAYER_ROLE: ");
-        console.logBytes32(RELAYER_ROLE);
     }
 
     // =================== Read Universal Contracts ===================
@@ -36,11 +32,6 @@ contract JsonParserTest is Test, JsonParser, Logger {
 
     // =================== Read External Contracts ===================
     // ========================= Production ==========================
-    function test_readExternalContracts_production_ethereum() public view {
-        ExternalContracts memory contracts = _readExternalContracts(Environment.Production, UniversalChain.Ethereum);
-        _printExternalContracts(contracts);
-    }
-
     function test_readExternalContracts_production_arbitrum() public view {
         ExternalContracts memory contracts = _readExternalContracts(Environment.Production, UniversalChain.Arbitrum);
         _printExternalContracts(contracts);
@@ -62,11 +53,6 @@ contract JsonParserTest is Test, JsonParser, Logger {
     }
 
     // ======================== Staging ========================
-    function test_readExternalContracts_staging_ethereum() public view {
-        ExternalContracts memory contracts = _readExternalContracts(Environment.Staging, UniversalChain.Ethereum);
-        _printExternalContracts(contracts);
-    }
-
     function test_readExternalContracts_staging_arbitrum() public view {
         ExternalContracts memory contracts = _readExternalContracts(Environment.Staging, UniversalChain.Arbitrum);
         _printExternalContracts(contracts);
@@ -90,13 +76,11 @@ contract JsonParserTest is Test, JsonParser, Logger {
     // =================== Read USDC Contracts =======================
     // ======================== Production ==========================
     function test_readUsdcs_production() public view {
-        UniversalChain[] memory chains = new UniversalChain[](5);
-        chains[0] = UniversalChain.Ethereum;
-        chains[1] = UniversalChain.Arbitrum;
-        chains[2] = UniversalChain.Base;
-        chains[3] = UniversalChain.Avalanche;
-        chains[4] = UniversalChain.Polygon;
-
+        UniversalChain[] memory chains = new UniversalChain[](4);
+        chains[0] = UniversalChain.Arbitrum;
+        chains[1] = UniversalChain.Base;
+        chains[2] = UniversalChain.Avalanche;
+        chains[3] = UniversalChain.Polygon;
 
         address[] memory usdcs = _readUsdcs(Environment.Production, chains);
         _printUsdcs(chains, usdcs);
@@ -104,13 +88,11 @@ contract JsonParserTest is Test, JsonParser, Logger {
 
     // ======================== Staging ==========================
     function test_readUsdcs_staging() public view {
-        UniversalChain[] memory chains = new UniversalChain[](5);
-        chains[0] = UniversalChain.Ethereum;
-        chains[1] = UniversalChain.Arbitrum;
-        chains[2] = UniversalChain.Base;
-        chains[3] = UniversalChain.Avalanche;
-        chains[4] = UniversalChain.Polygon;
-
+        UniversalChain[] memory chains = new UniversalChain[](4);
+        chains[0] = UniversalChain.Arbitrum;
+        chains[1] = UniversalChain.Base;
+        chains[2] = UniversalChain.Avalanche;
+        chains[3] = UniversalChain.Polygon;
 
         address[] memory usdcs = _readUsdcs(Environment.Staging, chains);
         _printUsdcs(chains, usdcs);
@@ -183,75 +165,87 @@ contract JsonParserTest is Test, JsonParser, Logger {
     // ========== Read Merchant Controller Actors ============
     // =================== Production ========================
     function test_readMerchantControllerActors_production_arbitrum() public {
-        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Production, UniversalChain.Arbitrum);
+        (Actor[] memory actors, address multisig) =
+            _readMerchantControllerActors(Environment.Production, UniversalChain.Arbitrum);
         console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_production_base() public {
-        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Production, UniversalChain.Base);
+        (Actor[] memory actors, address multisig) =
+            _readMerchantControllerActors(Environment.Production, UniversalChain.Base);
         console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_production_avalanche() public {
-        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Production, UniversalChain.Avalanche);
+        (Actor[] memory actors, address multisig) =
+            _readMerchantControllerActors(Environment.Production, UniversalChain.Avalanche);
         console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_production_polygon() public {
-        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Production, UniversalChain.Polygon);
+        (Actor[] memory actors, address multisig) =
+            _readMerchantControllerActors(Environment.Production, UniversalChain.Polygon);
         console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     // =================== Staging ========================
     function test_readMerchantControllerActors_staging_arbitrum() public {
-        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Staging, UniversalChain.Arbitrum);
+        (Actor[] memory actors, address multisig) =
+            _readMerchantControllerActors(Environment.Staging, UniversalChain.Arbitrum);
         console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_staging_base() public {
-        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Staging, UniversalChain.Base);
+        (Actor[] memory actors, address multisig) =
+            _readMerchantControllerActors(Environment.Staging, UniversalChain.Base);
         console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_staging_avalanche() public {
-        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Staging, UniversalChain.Avalanche);
+        (Actor[] memory actors, address multisig) =
+            _readMerchantControllerActors(Environment.Staging, UniversalChain.Avalanche);
         console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_staging_polygon() public {
-        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Staging, UniversalChain.Polygon);
+        (Actor[] memory actors, address multisig) =
+            _readMerchantControllerActors(Environment.Staging, UniversalChain.Polygon);
         console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     // =================== Development ========================
     function test_readMerchantControllerActors_development_arbitrum() public {
-        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Development, UniversalChain.Arbitrum);
+        (Actor[] memory actors, address multisig) =
+            _readMerchantControllerActors(Environment.Development, UniversalChain.Arbitrum);
         console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_development_base() public {
-        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Development, UniversalChain.Base);
+        (Actor[] memory actors, address multisig) =
+            _readMerchantControllerActors(Environment.Development, UniversalChain.Base);
         console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_development_avalanche() public {
-        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Development, UniversalChain.Avalanche);
+        (Actor[] memory actors, address multisig) =
+            _readMerchantControllerActors(Environment.Development, UniversalChain.Avalanche);
         console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
 
     function test_readMerchantControllerActors_development_polygon() public {
-        (Actor[] memory actors, address multisig) = _readMerchantControllerActors(Environment.Development, UniversalChain.Polygon);
+        (Actor[] memory actors, address multisig) =
+            _readMerchantControllerActors(Environment.Development, UniversalChain.Polygon);
         console.log("Multisig: ", multisig);
         _printActors(actors, "");
     }
