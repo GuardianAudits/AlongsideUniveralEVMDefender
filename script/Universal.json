@@ -1490,6 +1490,139 @@
           "polygon": 386820000000000000000,
           "world": 386820000000000000000
         }
+      },
+      {
+        "name": "Renzo (Universal)",
+        "symbol": "uREZ",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 15000000000000000,
+          "avalanche": 15000000000000000,
+          "base": 15000000000000000,
+          "polygon": 15000000000000000,
+          "world": 15000000000000000
+        }
+      },
+      {
+        "name": "Aleo (Universal)",
+        "symbol": "uALEO",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 230000000000000000,
+          "avalanche": 230000000000000000,
+          "base": 230000000000000000,
+          "polygon": 230000000000000000,
+          "world": 230000000000000000
+        }
+      },
+      {
+        "name": "Ether.fi (Universal)",
+        "symbol": "uETHFI",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 591000000000000000,
+          "avalanche": 591000000000000000,
+          "base": 591000000000000000,
+          "polygon": 591000000000000000,
+          "world": 591000000000000000
+        }
+      },
+      {
+        "name": "Pudgy Penguins (Universal)",
+        "symbol": "uPENGU",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 11760000000000000,
+          "avalanche": 11760000000000000,
+          "base": 11760000000000000,
+          "polygon": 11760000000000000,
+          "world": 11760000000000000
+        }
+      },
+      {
+        "name": "Layer Zero (Universal)",
+        "symbol": "uZRO",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 2950000000000000000,
+          "avalanche": 2950000000000000000,
+          "base": 2950000000000000000,
+          "polygon": 2950000000000000000,
+          "world": 2950000000000000000
+        }
+      },
+      {
+        "name": "Compound (Universal)",
+        "symbol": "uCOMP",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 42040000000000000000,
+          "avalanche": 42040000000000000000,
+          "base": 42040000000000000000,
+          "polygon": 42040000000000000000,
+          "world": 42040000000000000000
+        }
+      },
+      {
+        "name": "Ronin (Universal)",
+        "symbol": "uRON",
+        "address": "0x0000000000000000000000000000000000000000",
+        "oracle": {
+          "arbitrum": "manual",
+          "avalanche": "manual",
+          "base": "manual",
+          "polygon": "manual",
+          "world": "manual"
+        },
+        "feed": {
+          "arbitrum": 564100000000000000,
+          "avalanche": 564100000000000000,
+          "base": 564100000000000000,
+          "polygon": 564100000000000000,
+          "world": 564100000000000000
+        }
       }
     ],
     "arbitrum": {
