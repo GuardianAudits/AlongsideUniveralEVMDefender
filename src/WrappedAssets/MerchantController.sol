@@ -365,6 +365,9 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
         returns (uint256)
     {
         uint256 usdValue = amountToUsd(address(asset), amount);
+
+        if (usdValue == 0) revert ZeroAmount();
+
         uint256 mintVal = _calculateMintLimit(minter, usdValue);
         if (mintVal < usdValue) revert MintLimitReached(mintVal, usdValue);
 
