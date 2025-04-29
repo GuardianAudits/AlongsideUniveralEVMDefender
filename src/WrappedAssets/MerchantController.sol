@@ -366,13 +366,15 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     {
         uint256 usdValue = amountToUsd(address(asset), amount);
         uint256 mintVal = _calculateMintLimit(minter, usdValue);
+        if (mintVal < usdValue) revert MintLimitReached(mintVal, usdValue);
+
         for (uint256 i = 0; i < witnesses.length; ++i) {
             uint256 witnessVal = _calculateMintLimit(witnesses[i], usdValue);
-            if (witnessVal != mintVal) {
-                revert MintLimitReached(mintVal, usdValue);
+            if (witnessVal < usdValue) {
+                revert MintLimitReached(witnessVal, usdValue);
             }
         }
-        return mintVal;
+        return usdValue;
     }
 
     function _validateRequest(Request memory req, bytes[] memory witnessSig) internal returns (address[] memory) {
