@@ -219,6 +219,148 @@ contract MerchantControllerTests is UniversalTestsBase {
 
         assertEq(assets[0].balanceOf(burner), mintAmount);
     }
+    
+    // ======================= HOOK OPERATIONS TESTS =======================
+
+    function testMintFromHook() public {
+        TestParameters memory params = _setupBaseTestParams();
+        address hookAddress = address(0xAAAA);
+        address recipient = address(0x7777);
+        uint256 mintAmount = 1000e18;
+
+        // Grant HOOK_ROLE to hook address
+        vm.startPrank(MULTISIG);
+        merchantController.grantRole(merchantController.HOOK_ROLE(), hookAddress);
+        vm.stopPrank();
+
+        assertEq(assets[0].balanceOf(recipient), 0);
+
+        vm.prank(hookAddress);
+        merchantController.mintFromHook(params.asset, recipient, mintAmount);
+
+        assertEq(assets[0].balanceOf(recipient), mintAmount);
+    }
+
+    function testMintFromHookUnauthorized() public {
+        TestParameters memory params = _setupBaseTestParams();
+        address unauthorizedAddress = address(0xBBBB);
+        address recipient = address(0x7777);
+        uint256 mintAmount = 1000e18;
+
+        assertEq(assets[0].balanceOf(recipient), 0);
+
+        vm.prank(unauthorizedAddress);
+        vm.expectRevert();
+        merchantController.mintFromHook(params.asset, recipient, mintAmount);
+
+        assertEq(assets[0].balanceOf(recipient), 0);
+    }
+
+    function testMintFromHookNonWhitelistedAsset() public {
+        address hookAddress = address(0xAAAA);
+        address nonWhitelistedAsset = address(0x9999);
+        address recipient = address(0x7777);
+        uint256 mintAmount = 1000e18;
+
+        // Grant HOOK_ROLE to hook address
+        vm.startPrank(MULTISIG);
+        merchantController.grantRole(merchantController.HOOK_ROLE(), hookAddress);
+        vm.stopPrank();
+
+        vm.mockCall(
+            nonWhitelistedAsset,
+            abi.encodeWithSelector(WrappedAssetV2.mint.selector, recipient, mintAmount),
+            abi.encode()
+        );
+
+        vm.prank(hookAddress);
+        vm.expectRevert(MerchantController.AssetNotSupported.selector);
+        merchantController.mintFromHook(nonWhitelistedAsset, recipient, mintAmount);
+    }
+
+    function testBurnFromHook() public {
+        TestParameters memory params = _setupBaseTestParams();
+        address hookAddress = address(0xAAAA);
+        address burner = address(0x8888);
+        uint256 mintAmount = 1000e18;
+        uint256 burnAmount = 500e18;
+
+        // Grant HOOK_ROLE to hook address
+        vm.startPrank(MULTISIG);
+        merchantController.grantRole(merchantController.HOOK_ROLE(), hookAddress);
+        merchantController.adminMint(params.asset, burner, mintAmount);
+        vm.stopPrank();
+
+        assertEq(assets[0].balanceOf(burner), mintAmount);
+
+        // Now burn from hook
+        vm.prank(hookAddress);
+        merchantController.burnFromHook(params.asset, burner, burnAmount);
+
+        assertEq(assets[0].balanceOf(burner), mintAmount - burnAmount);
+    }
+
+    function testBurnFromHookUnauthorized() public {
+        TestParameters memory params = _setupBaseTestParams();
+        address unauthorizedAddress = address(0xBBBB);
+        address burner = address(0x8888);
+        uint256 mintAmount = 1000e18;
+
+        // First mint some tokens using adminMint
+        vm.prank(MULTISIG);
+        merchantController.adminMint(params.asset, burner, mintAmount);
+
+        vm.prank(unauthorizedAddress);
+        vm.expectRevert();
+        merchantController.burnFromHook(params.asset, burner, mintAmount);
+
+        assertEq(assets[0].balanceOf(burner), mintAmount);
+    }
+
+    function testBurnFromHookNonWhitelistedAsset() public {
+        address hookAddress = address(0xAAAA);
+        address nonWhitelistedAsset = address(0x9999);
+        address burner = address(0x8888);
+        uint256 burnAmount = 500e18;
+
+        // Grant HOOK_ROLE to hook address
+        vm.startPrank(MULTISIG);
+        merchantController.grantRole(merchantController.HOOK_ROLE(), hookAddress);
+        vm.stopPrank();
+
+        vm.mockCall(
+            nonWhitelistedAsset,
+            abi.encodeWithSelector(WrappedAssetV2.burn.selector, burner, burnAmount),
+            abi.encode()
+        );
+
+        vm.prank(hookAddress);
+        vm.expectRevert(MerchantController.AssetNotSupported.selector);
+        merchantController.burnFromHook(nonWhitelistedAsset, burner, burnAmount);
+    }
+
+    function testBurnFromHookInsufficientBalance() public {
+        TestParameters memory params = _setupBaseTestParams();
+        address hookAddress = address(0xAAAA);
+        address burner = address(0x8888);
+        uint256 mintAmount = 1000e18;
+        uint256 burnAmount = mintAmount * 2;
+
+        // Grant HOOK_ROLE to hook address
+        vm.startPrank(MULTISIG);
+        merchantController.grantRole(merchantController.HOOK_ROLE(), hookAddress);
+        merchantController.adminMint(params.asset, burner, mintAmount);
+        vm.stopPrank();
+
+        assertEq(assets[0].balanceOf(burner), mintAmount);
+
+        // Try to burn more than balance
+        vm.prank(hookAddress);
+        vm.expectRevert();
+        merchantController.burnFromHook(params.asset, burner, burnAmount);
+
+        assertEq(assets[0].balanceOf(burner), mintAmount);
+    }
 
     // ======================= MERCHANT ACCOUNT MANAGEMENT TESTS =======================
 

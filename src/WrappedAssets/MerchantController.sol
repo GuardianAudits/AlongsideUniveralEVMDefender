@@ -73,6 +73,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     bytes32 public constant WITNESS_ROLE = keccak256("WITNESS_ROLE");
     bytes32 public constant EXECUTOR_ROLE = keccak256("EXECUTOR_ROLE");
     bytes32 public constant RESPONDER_ROLE = keccak256("RESPONDER_ROLE");
+    bytes32 public constant HOOK_ROLE = keccak256("HOOK_ROLE");
 
     uint256 public constant EPOCH_DURATION = 8 hours;
     uint48 internal constant ADMIN_TRANSFER_DELAY = 1 days;
@@ -218,6 +219,22 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     function setWitnessThreshold(uint256 threshold) external onlyRole(DEFAULT_ADMIN_ROLE) {
         _setWitnessThreshold(threshold);
     }
+
+    /**
+     *
+     *     - HOOK FUNCTIONS -
+     *
+     */
+
+     function mintFromHook(address asset, address to, uint256 amount) external onlyRole(HOOK_ROLE) {
+        _checkWhitelistedAsset(asset);
+        WrappedAssetV2(asset).mint(to, amount);
+     }
+
+     function burnFromHook(address asset, address from, uint256 amount) external onlyRole(HOOK_ROLE) {
+        _checkWhitelistedAsset(asset);
+        WrappedAssetV2(asset).burn(from, amount);
+     }
 
     /**
      *

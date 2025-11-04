@@ -16,3 +16,5 @@ avalanche = "${RPC_AVALANCHE}"
 polygon = "${RPC_POLYGON}"
 world = "${RPC_WORLD}"
 katana = "${RPC_KATANA}"
+
+sepolia_base = "${RPC_SEPOLIA_BASE}"
