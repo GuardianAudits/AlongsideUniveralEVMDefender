@@ -1,0 +1,29 @@
+{
+  "lib/UniswapX": {
+    "rev": "4013dfa4bc53b823b406b035a9b5eb579607eb99"
+  },
+  "lib/chainlink": {
+    "rev": "5ebb63266ca697f0649633641bbccb436c2c18bb"
+  },
+  "lib/forge-std": {
+    "rev": "978ac6fadb62f5f0b723c996f64be52eddba6801"
+  },
+  "lib/hookmate": {
+    "rev": "33408fbc15e083eb0bc4205fa37cb6ba0a926f44"
+  },
+  "lib/openzeppelin-contracts": {
+    "rev": "932fddf69a699a9a80fd2396fd1a2ab91cdda123"
+  },
+  "lib/openzeppelin-contracts-upgradeable": {
+    "rev": "625fb3c2b2696f1747ba2e72d1e1113066e6c177"
+  },
+  "lib/safe-smart-account": {
+    "rev": "21dc82410445637820f600c7399a804ad55841d5"
+  },
+  "lib/uniswap-hooks": {
+    "tag": {
+      "name": "v1.1.0",
+      "rev": "e59fe72c110c3862eec9b332530dce49ca506bbb"
+    }
+  }
+}
