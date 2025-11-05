@@ -3,7 +3,7 @@ pragma solidity ^0.8.20;
 import {Test, console} from "forge-std/Test.sol";
 import {ERC20Mock} from "openzeppelin-contracts/mocks/token/ERC20Mock.sol";
 
-import {UniversalOracle} from "src/Oracle/UniversalOracle.sol";
+import {MerchantOracle} from "src/Oracle/MerchantOracle.sol";
 import {WrapFactoryV2} from "src/WrappedAssets/WrapFactoryV2.sol";
 import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
 import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
@@ -54,7 +54,7 @@ abstract contract UniversalTestsBase is Test, PermitSignature {
 
     address public immutable WHITELISTED_DESTINATION;
 
-    UniversalOracle public oracle;
+    MerchantOracle public oracle;
     WrapFactoryV2 public factory;
     MerchantController public merchantController;
     WrappedAssetV2[] public assets;
@@ -104,16 +104,16 @@ abstract contract UniversalTestsBase is Test, PermitSignature {
         for (uint256 i; i < assets.length; ++i) {
             address asset = address(assets[i]);
             vm.prank(MULTISIG);
-            oracle.setFeed(asset, UniversalOracle.FeedType.Manual, bytes31(uint248(1 ether)));
+            oracle.setFeed(asset, MerchantOracle.FeedType.Manual, bytes31(uint248(1 ether)));
 
             vm.prank(USER);
             IERC20(asset).approve(address(permit2), type(uint256).max);
         }
     }
 
-    function _deployOracle() internal returns (UniversalOracle) {
-        oracle = new UniversalOracle(MULTISIG);
-        oracle.initialize(makeAddr("SEQUENCER UPTIME FEED"), new address[](0), new UniversalOracle.Feed[](0));
+    function _deployOracle() internal returns (MerchantOracle) {
+        oracle = new MerchantOracle(MULTISIG);
+        oracle.initialize(makeAddr("SEQUENCER UPTIME FEED"), new address[](0), new MerchantOracle.Feed[](0));
         return oracle;
     }
 

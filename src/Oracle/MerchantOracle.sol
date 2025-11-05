@@ -4,7 +4,7 @@ pragma solidity ^0.8.20;
 import {Ownable2Step, Ownable} from "openzeppelin-contracts/access/Ownable2Step.sol";
 import {AggregatorV2V3Interface} from "chainlink/shared/interfaces/AggregatorV2V3Interface.sol";
 import {Initializable} from "openzeppelin-contracts/proxy/utils/Initializable.sol";
-contract UniversalOracle is Ownable2Step, Initializable {
+contract MerchantOracle is Ownable2Step, Initializable {
     error ArrayLengthMismatch();
     error GracePeriodNotOver();
     error InvalidFeedData();

@@ -4,7 +4,7 @@ pragma solidity >=0.8.0;
 import {Script, console} from "forge-std/Script.sol";
 
 import {ERC20Mock} from "test/Mocks/ERC20Mock.sol";
-import {UniversalOracle} from "src/Oracle/UniversalOracle.sol";
+import {MerchantOracle} from "src/Oracle/MerchantOracle.sol";
 import {WrapFactoryV2} from "src/WrappedAssets/WrapFactoryV2.sol";
 import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
 import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
@@ -45,7 +45,7 @@ contract DeployStaging is Script {
             console.log("USDC Mock Address: %s", address(usdcMock));
 
             // 2. Deploy Oracle
-            UniversalOracle oracle = new UniversalOracle(OWNER);
+            MerchantOracle oracle = new MerchantOracle(OWNER);
             console.log("Oracle Address: %s", address(oracle));
             
             // 3. Deploy Merchant Controller
@@ -82,12 +82,12 @@ contract DeployStaging is Script {
             console.log("Merchant Controller Address: %s", address(merchantController));
 
             // 8. Initialize Oracle with fixed prices
-            UniversalOracle.Feed[] memory feeds = new UniversalOracle.Feed[](assets.length);
-            feeds[0] = UniversalOracle.Feed(UniversalOracle.FeedType.Manual, bytes31(uint248(112975 ether)));
-            feeds[1] = UniversalOracle.Feed(UniversalOracle.FeedType.Manual, bytes31(uint248(219 ether)));
-            feeds[2] = UniversalOracle.Feed(UniversalOracle.FeedType.Manual, bytes31(uint248(2.8 ether)));
-            feeds[3] = UniversalOracle.Feed(UniversalOracle.FeedType.Manual, bytes31(uint248(3.3 ether)));
-            feeds[4] = UniversalOracle.Feed(UniversalOracle.FeedType.Manual, bytes31(uint248(0.2 ether)));
+            MerchantOracle.Feed[] memory feeds = new MerchantOracle.Feed[](assets.length);
+            feeds[0] = MerchantOracle.Feed(MerchantOracle.FeedType.Manual, bytes31(uint248(112975 ether)));
+            feeds[1] = MerchantOracle.Feed(MerchantOracle.FeedType.Manual, bytes31(uint248(219 ether)));
+            feeds[2] = MerchantOracle.Feed(MerchantOracle.FeedType.Manual, bytes31(uint248(2.8 ether)));
+            feeds[3] = MerchantOracle.Feed(MerchantOracle.FeedType.Manual, bytes31(uint248(3.3 ether)));
+            feeds[4] = MerchantOracle.Feed(MerchantOracle.FeedType.Manual, bytes31(uint248(0.2 ether)));
 
             oracle.initialize(address(1), deployedAssets, feeds);
         }

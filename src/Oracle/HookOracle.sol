@@ -9,7 +9,7 @@ import {AccessControl} from
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 
-contract UniversalOracle is AccessControl, IJITOracle {
+contract HookOracle is AccessControl, IJITOracle {
     bytes32 public constant ORACLE_REPORTER_ROLE = keccak256("ORACLE_REPORTER_ROLE");
 
     uint256 public constant SCALE_FACTOR = 10 ** 12;

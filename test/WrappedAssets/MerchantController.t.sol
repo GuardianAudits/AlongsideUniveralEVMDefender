@@ -2,7 +2,7 @@
 pragma solidity ^0.8.20;
 
 import {UniversalTestsBase, console} from "test/UniversalTestsBase.sol";
-import {UniversalOracle} from "src/Oracle/UniversalOracle.sol";
+import {MerchantOracle} from "src/Oracle/MerchantOracle.sol";
 import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
 import {WrapFactoryV2} from "src/WrappedAssets/WrapFactoryV2.sol";
 import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";

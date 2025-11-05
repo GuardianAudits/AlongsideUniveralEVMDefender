@@ -1,6 +1,6 @@
 import {Test} from "forge-std/Test.sol";
 
-import {UniversalOracle} from "src/Oracle/UniversalOracle_new.sol";
+import {HookOracle} from "src/Oracle/HookOracle.sol";
 import {MockMerchantController} from "../mocks/MockMerchantController.sol";
 
 import {IJITOracle} from "src/Oracle/IJITOracle.sol";
@@ -17,7 +17,7 @@ contract UniversalDeployers is Test {
     }
 
     function deployUniversalOracle() internal {
-        UniversalOracle oracle = new UniversalOracle();
+        HookOracle oracle = new HookOracle();
         universalOracle = IJITOracle(address(oracle));
 
         oracle.grantRole(oracle.ORACLE_REPORTER_ROLE(), ORACLE_REPORTER_ADDRESS);

@@ -12,7 +12,7 @@ import {Initializable} from "openzeppelin-contracts/proxy/utils/Initializable.so
 import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
 import {NoncesUpgradeable} from "src/libs/NoncesUpgradeable.sol";
 import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
-import {UniversalOracle} from "src/Oracle/UniversalOracle.sol";
+import {MerchantOracle} from "src/Oracle/MerchantOracle.sol";
 
 contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpgradeable, Initializable {
     using MessageHashUtils for bytes32;
@@ -89,7 +89,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     bytes32 internal constant OPERATION_TYPE_HASH = keccak256(abi.encodePacked(OPERATION_TYPE, REQUEST_TYPE));
     bytes32 internal constant REQUEST_TYPE_HASH = keccak256(abi.encodePacked(REQUEST_TYPE));
 
-    UniversalOracle public oracle;
+    MerchantOracle public oracle;
     mapping(address => Epoch) public lastEpoch;
     mapping(address => uint256) public mintLimit;
     mapping(address => bool) public paused;
@@ -321,7 +321,7 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
 
     function _setOracle(address _oracle) internal {
         if (_oracle == address(0)) revert ZeroAddress();
-        oracle = UniversalOracle(_oracle);
+        oracle = MerchantOracle(_oracle);
         emit OracleSet(_oracle);
     }
 

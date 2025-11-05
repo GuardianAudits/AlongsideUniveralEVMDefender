@@ -8,7 +8,7 @@ import {IPermit2} from "permit2/src/interfaces/IPermit2.sol";
 import {ExclusiveDutchOrderReactor} from "UniswapX/src/reactors/ExclusiveDutchOrderReactor.sol";
 import {OrderQuoter} from "UniswapX/src/lens/OrderQuoter.sol";
 
-import {UniversalOracle} from "src/oracle/UniversalOracle.sol";
+import {MerchantOracle} from "src/Oracle/MerchantOracle.sol";
 import {MockImplementation} from "script/Mock/MockImplementation.sol";
 import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
 import {WrapFactoryV2} from "src/WrappedAssets/WrapFactoryV2.sol";
@@ -36,24 +36,24 @@ contract BaseDeployment is Script {
 
     function _deployOracle(Asset[] memory _assets, ExternalContracts memory externalContracts, address multisig)
         internal
-        returns (UniversalOracle oracle)
+        returns (MerchantOracle oracle)
     {
         uint256 length = _assets.length;
         address[] memory assetsAddresses = new address[](length);
-        UniversalOracle.Feed[] memory feeds = new UniversalOracle.Feed[](length);
+        MerchantOracle.Feed[] memory feeds = new MerchantOracle.Feed[](length);
 
         for (uint256 i; i < length; ++i) {
             assetsAddresses[i] = _assets[i].assetAddr;
-            feeds[i] = UniversalOracle.Feed({
+            feeds[i] = MerchantOracle.Feed({
                 feedType: _assets[i].feedType == FeedType.Chainlink
-                    ? UniversalOracle.FeedType.Chainlink
-                    : UniversalOracle.FeedType.Manual,
+                    ? MerchantOracle.FeedType.Chainlink
+                    : MerchantOracle.FeedType.Manual,
                 oracleData: _assets[i].feed
             });
         }
 
         vm.startBroadcast();
-        oracle = new UniversalOracle{salt: DEPLOY_SALT}(multisig);
+        oracle = new MerchantOracle{salt: DEPLOY_SALT}(multisig);
         oracle.initialize(externalContracts.sequencerUpTimeFeed, assetsAddresses, feeds);
         vm.stopBroadcast();
     }

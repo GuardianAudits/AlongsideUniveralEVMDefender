@@ -3,7 +3,7 @@ pragma solidity ^0.8.20;
 
 import {Script, console} from "forge-std/Script.sol";
 import "script/base/Types.sol";
-import {BaseDeployment, UniversalOracle, MerchantController, WrapFactoryV2} from "script/base/BaseDeployment.sol";
+import {BaseDeployment, MerchantOracle, MerchantController, WrapFactoryV2} from "script/base/BaseDeployment.sol";
 import {JsonParser} from "script/base/JsonParser.sol";
 import {Assertions} from "script/base/Assertions.sol";
 import {Logger} from "script/base/Logger.sol";
@@ -68,7 +68,7 @@ contract UpgradeUniversalScript is Script, BaseDeployment, JsonParser, Assertion
 
         // Deploy Oracle
         if (UPGRADE_ORACLE) {
-            UniversalOracle oracle = _deployOracle(assets, externalContracts, multisig);
+            MerchantOracle oracle = _deployOracle(assets, externalContracts, multisig);
             deployedUniversalContracts.oracle = address(oracle);
 
             console.log("New Oracle Deployed: %s", deployedUniversalContracts.oracle);
