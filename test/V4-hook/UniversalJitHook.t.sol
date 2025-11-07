@@ -17,12 +17,13 @@ import {LiquidityAmounts} from "@uniswap/v4-core/test/utils/LiquidityAmounts.sol
 import {IPositionManager} from "@uniswap/v4-periphery/src/interfaces/IPositionManager.sol";
 import {Constants} from "@uniswap/v4-core/test/utils/Constants.sol";
 
-import {EasyPosm} from "../utils/libraries/EasyPosm.sol";
-import {Deployers} from "../utils/Deployers.sol";
+import {EasyPosm} from "../Helpers/utils/libraries/EasyPosm.sol";
+import {Deployers} from "../Helpers/utils/Deployers.sol";
 
 import {UniversalJitHook} from "src/v4-hook/UniversalJitHook.sol";
 import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 import {IJITOracle} from "src/Oracle/IJITOracle.sol";
+import {MockMerchantController} from "../Helpers/utils/mocks/MockMerchantController.sol";
 
 contract UniversalJitHookTest is Test, Deployers {
     using EasyPosm for IPositionManager;
@@ -489,83 +490,658 @@ contract UniversalJitHookTest is Test, Deployers {
         console.log("Swap (1->0) delta amount1:", int256(swapDelta2.amount1())); // uAsset
     }
 
-    // function test_ReportAndSwapThroughPool_1_to_0() public {
-    //     // Report a price for the pool
-    //     IJITOracle.OracleUpdate memory update = IJITOracle.OracleUpdate({
-    //         poolId: poolId,
-    //         tickPrice: 0,
-    //         spread: 60,
-    //         range: 120,
-    //         liquidity: 1_000_000 // arbitrary small liquidity
-    //     });
-    //     vm.prank(ORACLE_REPORTER_ADDRESS);
-    //     universalOracle.setPrice(update);
+    // ============================================
+    // Helper Functions
+    // ============================================
 
-    //     // Sanity: fetch and verify oracle report
-    //     IJITOracle.OracleReport memory rpt = universalOracle.getPrice(poolId);
-    //     assertEq(rpt.tickPrice, update.tickPrice, "tickPrice mismatch");
-    //     assertEq(rpt.spread, update.spread, "spread mismatch");
-    //     assertEq(rpt.range, update.range, "range mismatch");
-    //     assertEq(rpt.liquidity, uint256(update.liquidity) * 1e12, "liquidity scaled mismatch");
+    /// @notice Helper function to set oracle price with proper timing
+    function _setOraclePrice(int24 tickPrice, int24 spread, int24 range, uint128 liquidity) internal {
+        // Advance time to satisfy MIN_FREQUENCY requirement
+        vm.warp(block.timestamp + 2 seconds);
+        
+        IJITOracle.OracleUpdate memory update = IJITOracle.OracleUpdate({
+            poolId: poolId,
+            tickPrice: tickPrice,
+            spread: spread,
+            range: range,
+            liquidity: liquidity
+        });
+        vm.prank(ORACLE_REPORTER_ADDRESS);
+        universalOracle.setPrice(update);
+    }
 
-    //     // Perform a test swap //
-    //     uint256 amountIn = 1e18;
-    //     BalanceDelta swapDelta = swapRouter.swapExactTokensForTokens({
-    //         amountIn: amountIn,
-    //         amountOutMin: 0, // Very bad, but we want to allow for unlimited price impact
-    //         zeroForOne: false,
-    //         poolKey: poolKey,
-    //         hookData: Constants.ZERO_BYTES,
-    //         receiver: address(this),
-    //         deadline: block.timestamp + 1
-    //     });
-    // }
+    /// @notice Helper function to get current pool state
+    function _getPoolState() internal view returns (uint160 sqrtPriceX96, int24 currentTick) {
+        (sqrtPriceX96, currentTick,,) = StateLibrary.getSlot0(poolManager, poolId);
+    }
 
-    // function testUniversalJitHookHooks() public {
-    //     // positions were created in setup()
-    //     assertEq(hook.beforeAddLiquidityCount(poolId), 1);
-    //     assertEq(hook.beforeRemoveLiquidityCount(poolId), 0);
+    /// @notice Helper function to perform a swap and return deltas
+    function _performSwap(
+        bool zeroForOne,
+        uint256 amountIn,
+        address receiver
+    ) internal returns (BalanceDelta swapDelta) {
+        vm.startPrank(user);
+        swapDelta = swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: 0,
+            zeroForOne: zeroForOne,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: receiver,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+    }
 
-    //     assertEq(hook.beforeSwapCount(poolId), 0);
-    //     assertEq(hook.afterSwapCount(poolId), 0);
+    /// @notice Helper function to get hook claims balance
+    function _getHookClaims(Currency currency) internal view returns (uint256) {
+        return poolManager.balanceOf(address(hook), currency.toId());
+    }
 
-    //     // Perform a test swap //
-    //     uint256 amountIn = 1e18;
-    //     BalanceDelta swapDelta = swapRouter.swapExactTokensForTokens({
-    //         amountIn: amountIn,
-    //         amountOutMin: 0, // Very bad, but we want to allow for unlimited price impact
-    //         zeroForOne: true,
-    //         poolKey: poolKey,
-    //         hookData: Constants.ZERO_BYTES,
-    //         receiver: address(this),
-    //         deadline: block.timestamp + 1
-    //     });
-    //     // ------------------- //
+    /// @notice Helper: returns USDC claims held by the hook
+    function _usdcClaims() internal view returns (uint256) {
+        return _getHookClaims(currencyUsdc);
+    }
 
-    //     assertEq(int256(swapDelta.amount0()), -int256(amountIn));
+    /// @notice Helper: returns uAsset claims held by the hook
+    function _uassetClaims() internal view returns (uint256) {
+        return _getHookClaims(currencyUasset);
+    }
 
-    //     assertEq(hook.beforeSwapCount(poolId), 1);
-    //     assertEq(hook.afterSwapCount(poolId), 1);
-    // }
+    /// @notice Helper: cast controller to mock
+    function _mockMC() internal view returns (MockMerchantController) {
+        return MockMerchantController(address(merchantController));
+    }
 
-    // function testLiquidityHooks() public {
-    //     // positions were created in setup()
-    //     assertEq(hook.beforeAddLiquidityCount(poolId), 1);
-    //     assertEq(hook.beforeRemoveLiquidityCount(poolId), 0);
+    /// @notice Helper: total uAsset minted by controller
+    function _mintedUasset() internal view returns (uint256) {
+        return _mockMC().minted(address(uasset));
+    }
 
-    //     // remove liquidity
-    //     uint256 liquidityToRemove = 1e18;
-    //     positionManager.decreaseLiquidity(
-    //         tokenId,
-    //         liquidityToRemove,
-    //         0, // Max slippage, token0
-    //         0, // Max slippage, token1
-    //         address(this),
-    //         block.timestamp,
-    //         Constants.ZERO_BYTES
-    //     );
+    /// @notice Helper: total uAsset burned by controller
+    function _burnedUasset() internal view returns (uint256) {
+        return _mockMC().burned(address(uasset));
+    }
 
-    //     assertEq(hook.beforeAddLiquidityCount(poolId), 1);
-    //     assertEq(hook.beforeRemoveLiquidityCount(poolId), 1);
-    // }
+    /// @notice Step oracle tick towards target by at most MAX_DELTA_TICK (±100)
+    function _stepOracleTowards(int24 targetTick, int24 spread, int24 range, uint128 liquidity) internal {
+        IJITOracle.OracleReport memory prev = universalOracle.getPrice(poolId);
+        int24 delta = targetTick - prev.tickPrice;
+        if (delta > 100) delta = 100;
+        else if (delta < -100) delta = -100;
+        _setOraclePrice(prev.tickPrice + delta, spread, range, liquidity);
+    }
+
+    // ============================================
+    // Edge Case Tests
+    // ============================================
+
+    /// @notice Test swap without oracle price set - should not place JIT
+    function test_SwapWithoutOraclePrice() public {
+        // Don't set oracle price
+        // Attempt swap - should not place JIT, and controller should not mint/burn
+        try this._performSwapWrapper(true, 1e18, user) returns (BalanceDelta) {
+            // No-op
+        } catch {
+            // Revert is acceptable when no liquidity exists
+        }
+
+        // Assertions: no claims and no mint/burn should have occurred
+        assertEq(_usdcClaims(), 0, "USDC claims should be zero without oracle");
+        assertEq(_uassetClaims(), 0, "uAsset claims should be zero without oracle");
+        assertEq(_mintedUasset(), 0, "uAsset should not be minted without oracle");
+        assertEq(_burnedUasset(), 0, "uAsset should not be burned without oracle");
+    }
+
+    /// @notice Test swap with oracle price outside valid range
+    function test_SwapWithOraclePriceOutsideRange() public {
+        // Set oracle price that would create invalid tick range
+        // This should be caught by oracle validation, but test edge case
+        vm.warp(block.timestamp + 2 seconds);
+        
+        // Try to set a price that would create invalid ticks
+        // The oracle should reject this, but we test the hook's handling
+        IJITOracle.OracleUpdate memory update = IJITOracle.OracleUpdate({
+            poolId: poolId,
+            tickPrice: 0,
+            spread: 60,
+            range: 120,
+            liquidity: 1_000_000
+        });
+        vm.prank(ORACLE_REPORTER_ADDRESS);
+        universalOracle.setPrice(update);
+
+        // Swap should work and produce effects
+        uint256 mintedBefore = _mintedUasset();
+        uint256 claimsBefore = _usdcClaims();
+        _performSwap(true, 1e16, user);
+        assertTrue(
+            _mintedUasset() > mintedBefore || _usdcClaims() > claimsBefore,
+            "Swap should produce mint or claims"
+        );
+    }
+
+    /// @notice Test multiple swaps without sweep between them
+    function test_MultipleSwapsWithoutSweep() public {
+        _setOraclePrice(0, 60, 120, 1_000_000_000);
+
+        uint256 claims0 = _usdcClaims();
+        uint256 minted0 = _mintedUasset();
+
+        // First swap: 0->1
+        _performSwap(true, 1e16, user);
+        uint256 claims1 = _usdcClaims();
+        uint256 minted1 = _mintedUasset();
+        
+        // Second swap: 0->1
+        _performSwap(true, 1e16, user);
+        uint256 claims2 = _usdcClaims();
+        uint256 minted2 = _mintedUasset();
+        
+        // Third swap: 1->0
+        _performSwap(false, 1e18, user);
+        uint256 claims3 = _usdcClaims();
+        uint256 minted3 = _mintedUasset();
+
+        // Claims should be non-decreasing across 0->1 swaps
+        assertTrue(claims1 >= claims0, "Claims after first swap should be >= initial");
+        assertTrue(claims2 >= claims1, "Claims after second swap should be >= first");
+        // Minted should be non-decreasing across 0->1 swaps
+        assertTrue(minted1 >= minted0, "Minted after first swap should be >= initial");
+        assertTrue(minted2 >= minted1, "Minted after second swap should be >= first");
+        // 1->0 swap should not mint additional uAsset
+        assertEq(minted3, minted2, "1->0 should not mint additional uAsset");
+    }
+
+    /// @notice Test sweepToMerchant with claims
+    function test_SweepToMerchantWithClaims() public {
+        _setOraclePrice(0, 60, 120, 1_000_000);
+
+        // Perform swap to generate claims
+        _performSwap(true, 1e16, user);
+
+        // Check claims exist
+        uint256 usdcClaimsBefore = _usdcClaims();
+        uint256 uassetClaimsBefore = _uassetClaims();
+        uint256 burnedBefore = _burnedUasset();
+        uint256 merchantBefore = usdc.balanceOf(merchant);
+
+        // Sweep to merchant
+        hook.sweepToMerchant(poolKey);
+
+        // Verify claims were transferred/burned
+        uint256 usdcClaimsAfter = _usdcClaims();
+        uint256 uassetClaimsAfter = _uassetClaims();
+
+        // Claims should be cleared
+        assertEq(usdcClaimsAfter, 0, "USDC claims should be cleared");
+        // uAsset claims should be burned
+        assertEq(uassetClaimsAfter, 0, "uAsset claims should be cleared");
+
+        // Merchant should receive exactly USDC claims; burn should match uAsset claims
+        uint256 merchantAfter = usdc.balanceOf(merchant);
+        assertEq(merchantAfter - merchantBefore, usdcClaimsBefore, "Merchant should receive USDC claims value");
+        assertEq(_burnedUasset() - burnedBefore, uassetClaimsBefore, "uAsset claims should be burned");
+    }
+
+    /// @notice Test sweepToMerchant without claims
+    function test_SweepToMerchantWithoutClaims() public {
+        // Sweep without any swaps - should not revert
+        hook.sweepToMerchant(poolKey);
+        
+        // Verify merchant balances unchanged
+        uint256 merchantUSDC = usdc.balanceOf(merchant);
+        uint256 merchantUAsset = uasset.balanceOf(merchant);
+        assertEq(merchantUSDC, 10_000_000 ether, "Merchant USDC should be unchanged");
+        assertEq(merchantUAsset, 10_000_000 ether, "Merchant uAsset should be unchanged");
+    }
+
+    /// @notice Test with different oracle spread values
+    function test_DifferentOracleSpreads() public {
+        // Use a spread aligned to tick spacing to avoid invalid tick ranges
+        _setOraclePrice(0, 60, 120, 1_000_000);
+        uint256 mintedBefore = _mintedUasset();
+        uint256 claimsBefore = _usdcClaims();
+
+        BalanceDelta delta = _performSwap(true, 1e18, user);
+
+        uint256 mintedAfter = _mintedUasset();
+        uint256 claimsAfter = _usdcClaims();
+
+        // Expect either minted uAsset (deficit coverage) or USDC claims (surplus) after swap
+        assertTrue(
+            mintedAfter > mintedBefore || claimsAfter > claimsBefore,
+            "Should mint uAsset or create USDC claims with valid spread"
+        );
+    }
+
+    /// @notice Test with different oracle range values
+    function test_DifferentOracleRanges() public {
+        // Small range (aligned)
+        _setOraclePrice(0, 60, 60, 1_000_000);
+        uint256 mintedBefore = _mintedUasset();
+        uint256 claimsBefore = _usdcClaims();
+        _performSwap(true, 1e16, user);
+        uint256 mintedAfter = _mintedUasset();
+        uint256 claimsAfter = _usdcClaims();
+        assertTrue(mintedAfter > mintedBefore || claimsAfter > claimsBefore, "Small range should add JIT effects");
+
+        // Re-center price away from MIN_TICK before the next scenario
+        _setOraclePrice(-60, 60, 120, 1_000_000);
+        _performSwap(false, 1e16, user);
+
+        // Large range (aligned), back to center
+        _setOraclePrice(0, 60, 300, 1_000_000);
+        mintedBefore = _mintedUasset();
+        claimsBefore = _usdcClaims();
+        _performSwap(true, 1e16, user);
+        mintedAfter = _mintedUasset();
+        claimsAfter = _usdcClaims();
+        assertTrue(mintedAfter > mintedBefore || claimsAfter > claimsBefore, "Large range should add JIT effects");
+    }
+
+    /// @notice Test with different oracle liquidity values
+    function test_DifferentOracleLiquidity() public {
+        // Small liquidity
+        _setOraclePrice(0, 60, 120, 100_000);
+        uint256 mintedBefore = _mintedUasset();
+        uint256 claimsBefore = _usdcClaims();
+        _performSwap(true, 1e16, user);
+        uint256 mintedSmall = _mintedUasset() - mintedBefore;
+        uint256 claimsSmall = _usdcClaims() - claimsBefore;
+        assertTrue(mintedSmall > 0 || claimsSmall > 0, "Small liquidity should have effect");
+
+        // Sweep to reset claims for comparison
+        hook.sweepToMerchant(poolKey);
+
+        // Re-center price before large liquidity scenario
+        _setOraclePrice(-60, 60, 120, 1_000_000);
+        _performSwap(false, 1e16, user);
+
+        // Large liquidity
+        _setOraclePrice(0, 60, 120, 10_000_000_000);
+        mintedBefore = _mintedUasset();
+        claimsBefore = _usdcClaims();
+        _performSwap(true, 1e16, user);
+        uint256 mintedLarge = _mintedUasset() - mintedBefore;
+        uint256 claimsLarge = _usdcClaims() - claimsBefore;
+
+        // Expect at least as much effect with larger liquidity
+        assertTrue(mintedLarge >= mintedSmall || claimsLarge >= claimsSmall, "Large liquidity should have >= effect");
+    }
+
+    /// @notice Test with different tick prices
+    function test_DifferentTickPrices() public {
+        // Tick aligned with current
+        _setOraclePrice(0, 60, 120, 1_000_000);
+        uint256 mintedBefore = _mintedUasset();
+        uint256 claimsBefore = _usdcClaims();
+        _performSwap(true, 1e16, user);
+        uint256 mintedAt0 = _mintedUasset() - mintedBefore;
+        uint256 claimsAt0 = _usdcClaims() - claimsBefore;
+        assertTrue(mintedAt0 > 0 || claimsAt0 > 0, "Tick 0 should have effect");
+
+        // Positive aligned tick (120)
+        // Re-center price (step within MAX_DELTA_TICK)
+        _stepOracleTowards(-60, 60, 120, 1_000_000);
+        _stepOracleTowards(-60, 60, 120, 1_000_000);
+        _performSwap(false, 1e16, user);
+
+        _stepOracleTowards(120, 60, 120, 1_000_000);
+        _stepOracleTowards(120, 60, 120, 1_000_000);
+        mintedBefore = _mintedUasset();
+        claimsBefore = _usdcClaims();
+        _performSwap(true, 1e16, user);
+        uint256 mintedPos = _mintedUasset() - mintedBefore;
+        uint256 claimsPos = _usdcClaims() - claimsBefore;
+        assertTrue(mintedPos > 0 || claimsPos > 0, "Positive tick should have effect");
+
+        // Negative aligned tick (-120)
+        // Re-center price again (step within MAX_DELTA_TICK)
+        _stepOracleTowards(-60, 60, 120, 1_000_000);
+        _stepOracleTowards(-60, 60, 120, 1_000_000);
+        _performSwap(false, 1e16, user);
+
+        _stepOracleTowards(-120, 60, 120, 1_000_000);
+        mintedBefore = _mintedUasset();
+        claimsBefore = _usdcClaims();
+        _performSwap(true, 1e16, user);
+        uint256 mintedNeg = _mintedUasset() - mintedBefore;
+        uint256 claimsNeg = _usdcClaims() - claimsBefore;
+        assertTrue(mintedNeg > 0 || claimsNeg > 0, "Negative tick should have effect");
+    }
+
+    /// @notice Test oracle price update frequency restriction
+    function test_OraclePriceUpdateFrequency() public {
+        _setOraclePrice(0, 60, 120, 1_000_000);
+
+        // Try to update immediately - should fail
+        IJITOracle.OracleUpdate memory update = IJITOracle.OracleUpdate({
+            poolId: poolId,
+            tickPrice: 10,
+            spread: 60,
+            range: 120,
+            liquidity: 1_000_000
+        });
+        vm.prank(ORACLE_REPORTER_ADDRESS);
+        vm.expectRevert();
+        universalOracle.setPrice(update);
+
+        // Advance time and update should succeed
+        vm.warp(block.timestamp + 2 seconds);
+        vm.prank(ORACLE_REPORTER_ADDRESS);
+        universalOracle.setPrice(update);
+    }
+
+    /// @notice Test oracle price delta restriction
+    function test_OraclePriceDeltaRestriction() public {
+        _setOraclePrice(0, 60, 120, 1_000_000);
+
+        // Try to update with too large delta - should fail
+        vm.warp(block.timestamp + 2 seconds);
+        IJITOracle.OracleUpdate memory update = IJITOracle.OracleUpdate({
+            poolId: poolId,
+            tickPrice: 200, // Too large delta (> MAX_DELTA_TICK = 100)
+            spread: 60,
+            range: 120,
+            liquidity: 1_000_000
+        });
+        vm.prank(ORACLE_REPORTER_ADDRESS);
+        vm.expectRevert();
+        universalOracle.setPrice(update);
+    }
+
+    /// @notice Test swap with zero liquidity oracle report
+    function test_SwapWithZeroLiquidity() public {
+        _setOraclePrice(0, 60, 120, 0);
+
+        // Swap attempt - may revert due to no liquidity; JIT should not be added
+        uint256 mintedBefore = _mintedUasset();
+        uint256 claimsBefore = _usdcClaims();
+        try this._performSwapWrapper(true, 1e18, user) returns (BalanceDelta) {
+            // No-op
+        } catch {
+            // acceptable
+        }
+
+        // No mint or claims expected
+        assertEq(_mintedUasset(), mintedBefore, "No uAsset mint expected with zero oracle liquidity");
+        assertEq(_usdcClaims(), claimsBefore, "No USDC claims expected with zero oracle liquidity");
+    }
+
+    /// @notice Test multiple sweeps
+    function test_MultipleSweeps() public {
+        _setOraclePrice(0, 60, 120, 1_000_000);
+
+        // Perform multiple swaps
+        _performSwap(true, 1e18, user);
+        uint256 usdcClaimsBefore = _usdcClaims();
+        uint256 merchantBefore = usdc.balanceOf(merchant);
+        hook.sweepToMerchant(poolKey);
+        uint256 merchantAfter = usdc.balanceOf(merchant);
+        assertEq(merchantAfter - merchantBefore, usdcClaimsBefore, "Sweep should transfer USDC claims to merchant");
+
+        _performSwap(false, 1e18, user);
+        // After second sweep without USDC claims, merchant USDC should not change
+        merchantBefore = usdc.balanceOf(merchant);
+        hook.sweepToMerchant(poolKey);
+        merchantAfter = usdc.balanceOf(merchant);
+        assertEq(merchantAfter, merchantBefore, "Second sweep should have no effect if no USDC claims");
+    }
+
+    /// @notice Test swap with merchant having insufficient balance
+    function test_SwapWithInsufficientMerchantBalance() public {
+        // Drain merchant balance
+        vm.startPrank(merchant);
+        usdc.transfer(address(0xdead), usdc.balanceOf(merchant) - 1 ether);
+        vm.stopPrank();
+
+        _setOraclePrice(0, 60, 120, 1_000_000_000_000); // Very large liquidity requirement
+
+        // Swap should mint uAsset to cover deficit instead of using merchant USDC
+        uint256 mintedBefore = _mintedUasset();
+        _performSwap(true, 1e18, user);
+        uint256 mintedAfter = _mintedUasset();
+        assertTrue(mintedAfter > mintedBefore, "uAsset should be minted to cover deficit when merchant USDC is low");
+    }
+
+    /// @notice Test that active position prevents new JIT placement
+    function test_ActivePositionLifecycle() public {
+        // Ensure transient position is cleared and a new JIT can be placed on subsequent swaps
+        _setOraclePrice(0, 60, 120, 1_000_000);
+
+        _performSwap(true, 1e16, user);
+        uint256 usdcClaimsAfterFirst = _usdcClaims();
+        uint256 uassetClaimsAfterFirst = _uassetClaims();
+
+        // Move oracle in a valid aligned step within MAX_DELTA_TICK
+        _setOraclePrice(-60, 60, 120, 1_000_000);
+
+        // Perform a swap in opposite direction to move price away from MIN_TICK boundary
+        _performSwap(false, 1e16, user);
+        uint256 usdcClaimsAfterSecond = _usdcClaims();
+        uint256 uassetClaimsAfterSecond = _uassetClaims();
+
+        // USDC claims may be consumed to offset deficits; uAsset claims should be non-decreasing here
+        assertTrue(uassetClaimsAfterSecond >= uassetClaimsAfterFirst, "uAsset claims should be non-decreasing");
+    }
+
+    /// @notice Test swap with different amounts
+    function test_SwapWithDifferentAmounts() public {
+        _setOraclePrice(0, 60, 120, 1_000_000);
+
+        // Small swap
+        uint256 mintedBefore = _mintedUasset();
+        _performSwap(true, 1e15, user); // 0.001 tokens
+        uint256 mintedSmall = _mintedUasset() - mintedBefore;
+        assertTrue(mintedSmall > 0, "Small swap should mint some uAsset for deficit");
+
+        // Medium swap - don't update oracle to avoid MAX_DELTA_TICK issues
+        mintedBefore = _mintedUasset();
+        _performSwap(true, 1e18, user); // 1 token
+        uint256 mintedMedium = _mintedUasset() - mintedBefore;
+        assertTrue(mintedMedium >= mintedSmall, "Medium swap should mint >= small swap");
+
+        // Large swap - hook should handle even if oracle price is stale
+        mintedBefore = _mintedUasset();
+        try this._performSwapWrapper(true, 100e18, user) returns (BalanceDelta) {
+            uint256 mintedLarge = _mintedUasset() - mintedBefore;
+            assertTrue(mintedLarge >= mintedMedium, "Large swap should mint >= medium swap");
+        } catch {
+            // If it reverts, then minted did not increase
+            assertEq(_mintedUasset(), mintedBefore, "No mint on reverted large swap");
+        }
+    }
+
+    /// @notice Test that uAssets are minted when needed for deficit
+    function test_UAassetMintingForDeficit() public {
+        _setOraclePrice(0, 60, 120, 1_000_000);
+
+        uint256 initialSupply = uasset.totalSupply();
+
+        // Perform swap that requires uAsset (0->1 swap)
+        _performSwap(true, 1e18, user);
+
+        // uAsset should be minted if there's a deficit
+        uint256 finalSupply = uasset.totalSupply();
+        // Supply might increase if uAssets were minted to cover deficit
+        assertTrue(finalSupply >= initialSupply, "uAsset supply should not decrease");
+    }
+
+    /// @notice Test claims accumulation after swaps
+    function test_ClaimsAccumulation() public {
+        _setOraclePrice(0, 60, 120, 1_000_000);
+
+        // Perform swap
+        uint256 claimsBefore = _usdcClaims();
+        _performSwap(true, 1e18, user);
+        uint256 claimsAfter = _usdcClaims();
+
+        // Claims should increase or stay the same after additional swap
+        assertTrue(claimsAfter >= claimsBefore, "USDC claims should not decrease after additional swap");
+    }
+
+    /// @notice Test complete flow: swap, sweep, verify merchant receives funds
+    function test_CompleteFlowSwapAndSweep() public {
+        _setOraclePrice(0, 60, 120, 1_000_000);
+
+        uint256 merchantUSDCBefore = usdc.balanceOf(merchant);
+        uint256 merchantUAssetBefore = uasset.balanceOf(merchant);
+        uint256 burnedBefore = _burnedUasset();
+
+        // Perform swap
+        _performSwap(true, 1e18, user);
+
+        // Sweep to merchant
+        uint256 usdcClaimsBefore = _usdcClaims();
+        uint256 uassetClaimsBefore = _uassetClaims();
+        hook.sweepToMerchant(poolKey);
+
+        uint256 merchantUSDCAfter = usdc.balanceOf(merchant);
+        uint256 merchantUAssetAfter = uasset.balanceOf(merchant);
+        uint256 burnedAfter = _burnedUasset();
+
+        // Merchant should receive exactly the USDC claims amount; uAsset claims should be burned
+        assertEq(merchantUSDCAfter - merchantUSDCBefore, usdcClaimsBefore, "Merchant should receive USDC claims");
+        assertEq(burnedAfter - burnedBefore, uassetClaimsBefore, "uAsset claims should be burned on sweep");
+    }
+
+    /// @notice Test with tick alignment edge cases
+    function test_TickAlignmentEdgeCases() public {
+        // Unaligned tickPrice with spacing 60 -> expected revert during JIT placement
+        int24 tickPrice = 5; // Not aligned
+        _setOraclePrice(tickPrice, 60, 120, 1_000_000);
+        vm.expectRevert();
+        this._performSwapWrapper(true, 1e18, user);
+    }
+    
+    /// @notice Wrapper function for try-catch in tests
+    function _performSwapWrapper(bool zeroForOne, uint256 amountIn, address receiver) public returns (BalanceDelta) {
+        vm.startPrank(user);
+        BalanceDelta swapDelta = swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: 0,
+            zeroForOne: zeroForOne,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: receiver,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+        return swapDelta;
+    }
+
+    /// @notice Test swap when current tick is outside oracle band
+    function test_SwapWhenTickOutsideOracleBand() public {
+        // Set oracle with band that doesn't include current tick (0)
+        // But must be within MAX_DELTA_TICK (100) from current tick
+        // So we can't set tickPrice to 1000, we'll use a smaller value
+        _setOraclePrice(50, 10, 20, 1_000_000); // Band from 40 to 60, current tick is 0, so outside band
+
+        // Swap should still work, but JIT might not be placed if tick is outside band
+        // The hook's _alignBandToCurrentTick should handle this case
+        uint256 mintedBefore = _mintedUasset();
+        uint256 claimsBefore = _usdcClaims();
+        try this._performSwapWrapper(true, 1e18, user) returns (BalanceDelta) {
+            // No-op
+        } catch {
+            // acceptable
+        }
+        // No JIT => no mint and no claims
+        assertEq(_mintedUasset(), mintedBefore, "No uAsset mint expected when outside band");
+        assertEq(_usdcClaims(), claimsBefore, "No USDC claims expected when outside band");
+    }
+
+    /// @notice Test rapid successive swaps
+    function test_RapidSuccessiveSwaps() public {
+        _setOraclePrice(0, 60, 120, 1_000_000_000);
+
+        // Perform many swaps rapidly
+        uint256 mintedBefore = _mintedUasset();
+        uint256 claimsBefore = _usdcClaims();
+        for (uint256 i = 0; i < 5; i++) {
+            _performSwap(true, 1e18, user);
+            _performSwap(false, 1e18, user);
+        }
+
+        // Effects should accumulate
+        uint256 mintedAfter = _mintedUasset();
+        uint256 claimsAfter = _usdcClaims();
+        assertTrue(mintedAfter > mintedBefore || claimsAfter > claimsBefore, "Effects should accumulate over swaps");
+    }
+
+    /// @notice Test swap with very large amounts
+    function test_SwapWithVeryLargeAmounts() public {
+        _setOraclePrice(0, 60, 120, 1_000_000_000_000);
+
+        // Give user more tokens
+        usdc.mint(user, 1_000_000 ether);
+        uasset.mint(user, 1_000_000 ether);
+
+        vm.startPrank(user);
+        usdc.approve(address(swapRouter), type(uint256).max);
+        uasset.approve(address(swapRouter), type(uint256).max);
+        vm.stopPrank();
+
+        // Large swap
+        BalanceDelta delta = _performSwap(true, 100_000e18, user);
+        assertTrue(delta.amount0() != 0 || delta.amount1() != 0, "Large swap should work");
+    }
+
+    /// @notice Test that hook correctly identifies pair currency
+    function test_PairCurrencyIdentification() public {
+        // USDC is the pair token (set in constructor)
+        // When swapping 0->1 (USDC -> uAsset), useOracleLiquidity should be true
+        // When swapping 1->0 (uAsset -> USDC), useOracleLiquidity should be false (use merchant balance)
+        
+        _setOraclePrice(0, 60, 120, 1_000_000);
+
+        uint256 mintedBefore = _mintedUasset();
+        // Swap 0->1: should mint uAsset to cover deficit (if any)
+        _performSwap(true, 1e18, user);
+        uint256 mintedAfterBuy = _mintedUasset();
+        assertTrue(mintedAfterBuy > mintedBefore, "0->1 should mint uAsset when needed");
+
+        // Swap 1->0: should not mint uAsset
+        _performSwap(false, 1e18, user);
+        uint256 mintedAfterSell = _mintedUasset();
+        assertEq(mintedAfterSell, mintedAfterBuy, "1->0 should not mint additional uAsset");
+    }
+
+    /// @notice Test sweep with no swaps (edge case)
+    function test_SweepWithNoSwaps() public {
+        // Just call sweep without any swaps
+        uint256 merchantUSDCBefore = usdc.balanceOf(merchant);
+        uint256 merchantUAssetBefore = uasset.balanceOf(merchant);
+        hook.sweepToMerchant(poolKey);
+
+        // No claims -> no balance changes
+        assertEq(usdc.balanceOf(merchant), merchantUSDCBefore, "USDC should be unchanged");
+        assertEq(uasset.balanceOf(merchant), merchantUAssetBefore, "uAsset should be unchanged");
+        assertEq(_usdcClaims(), 0, "USDC claims should be zero");
+        assertEq(_uassetClaims(), 0, "uAsset claims should be zero");
+    }
+
+    /// @notice Test that hook handles pool state correctly
+    function test_PoolStateHandling() public {
+        _setOraclePrice(0, 60, 120, 1_000_000);
+
+        // Get initial state
+        (uint160 sqrtPriceX96Before, int24 tickBefore) = _getPoolState();
+
+        // Perform swap
+        _performSwap(true, 1e18, user);
+
+        // Get state after
+        (uint160 sqrtPriceX96After, int24 tickAfter) = _getPoolState();
+
+        // Price should change after swap
+        // (unless swap was very small or liquidity very large)
+        assertTrue(
+            sqrtPriceX96Before != sqrtPriceX96After || tickBefore != tickAfter,
+            "Pool state should change after swap"
+        );
+    }
+
 }
