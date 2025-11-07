@@ -23,4 +23,8 @@ contract MockMerchantController is IMerchantController {
         MockERC20(uAsset).burn(from, amount);
         emit Burned(uAsset, amount);
     }
+
+    function assetsWhitelist(address asset) external view override returns (bool) {
+        return true;
+    }
 }

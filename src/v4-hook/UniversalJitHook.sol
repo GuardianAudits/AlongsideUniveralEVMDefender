@@ -34,6 +34,9 @@ contract UniversalJitHook is BaseHook {
     using BalanceDeltaLibrary for BalanceDelta;
     using SafeCast for int256;
 
+    error AssetNotAllowed();
+    error MerchantControllerNotSet();
+
     struct BeforeSwapCache {
         PoolId poolId;
         uint160 sqrtPriceX96;
@@ -78,7 +81,7 @@ contract UniversalJitHook is BaseHook {
 
     function getHookPermissions() public pure override returns (Hooks.Permissions memory) {
         return Hooks.Permissions({
-            beforeInitialize: false,
+            beforeInitialize: true,
             afterInitialize: false,
             beforeAddLiquidity: false,
             afterAddLiquidity: false,
@@ -93,6 +96,21 @@ contract UniversalJitHook is BaseHook {
             afterAddLiquidityReturnDelta: false,
             afterRemoveLiquidityReturnDelta: false
         });
+    }
+
+    function _beforeInitialize(address, PoolKey calldata key, uint160 sqrtPriceX96) internal override returns (bytes4) {
+        console.log("ENTERING BEFORE INITIALIZE HOOK");
+        console.log("Sqrt price X96:", sqrtPriceX96);
+
+        if (address(merchantController) == address(0)) revert MerchantControllerNotSet();
+
+        address wrappedAsset = _isPairCurrency(key.currency0) ? Currency.unwrap(key.currency1) : Currency.unwrap(key.currency0);
+
+        // Check if uAsset is whitelisted in MerchantController
+        bool isAllowed = merchantController.assetsWhitelist(wrappedAsset);
+        if (!isAllowed) revert AssetNotAllowed();
+
+        return (BaseHook.beforeInitialize.selector);
     }
 
     // ==========================
