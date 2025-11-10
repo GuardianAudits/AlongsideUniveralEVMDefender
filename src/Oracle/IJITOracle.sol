@@ -30,6 +30,7 @@ interface IJITOracle {
 
     error MaxDeltaTickExceeded();
     error PriceOutOfBounds();
+    error PriceFrequency();
     error SpreadTooLarge();
     error SpreadTooSmall();
     error StalePrice();

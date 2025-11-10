@@ -52,7 +52,7 @@ contract HookOracle is AccessControl, IJITOracle {
         console.log("Oracle round range:", round.range);
         console.log("Oracle round liquidity:", round.liquidity);
         console.log("Oracle round timestamp:", round.timestamp);
-        OracleReport memory report = getPrice(poolId);
+        report = getPrice(poolId);
 
         if (report.timestamp + STALE_THRESHOLD < block.timestamp) {
             revert StalePrice();
@@ -67,7 +67,7 @@ contract HookOracle is AccessControl, IJITOracle {
 
         // Check that at least MIN_FREQUENCY has passed since the last update
         if (block.timestamp - currentRound.timestamp < MIN_FREQUENCY) {
-            revert FrequencyTooShort();
+            revert PriceFrequency();
         }
 
         // Check that the delta between the current and last tick price is less than MAX_DELTA_TICK
