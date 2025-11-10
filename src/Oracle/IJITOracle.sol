@@ -28,11 +28,11 @@ interface IJITOracle {
         uint256 liquidity;
     }
 
-    error FrequencyTooShort();
     error MaxDeltaTickExceeded();
     error PriceOutOfBounds();
     error SpreadTooLarge();
     error SpreadTooSmall();
+    error StalePrice();
 
     function setPrice(OracleUpdate memory update) external;
 

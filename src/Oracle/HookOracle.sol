@@ -13,8 +13,9 @@ contract HookOracle is AccessControl, IJITOracle {
     bytes32 public constant ORACLE_REPORTER_ROLE = keccak256("ORACLE_REPORTER_ROLE");
 
     uint256 public constant SCALE_FACTOR = 10 ** 12;
-    uint256 public constant MIN_FREQUENCY = 1 seconds;
+    uint256 public constant MIN_FREQUENCY = 5 seconds;
     int24 public constant MAX_DELTA_TICK = 100;
+    uint256 public constant STALE_THRESHOLD = 30 seconds;
 
     mapping(PoolId => OracleRound) private oracleReports;
 
@@ -51,7 +52,13 @@ contract HookOracle is AccessControl, IJITOracle {
         console.log("Oracle round range:", round.range);
         console.log("Oracle round liquidity:", round.liquidity);
         console.log("Oracle round timestamp:", round.timestamp);
-        return getPrice(poolId);
+        OracleReport memory report = getPrice(poolId);
+
+        if (report.timestamp + STALE_THRESHOLD < block.timestamp) {
+            revert StalePrice();
+        }
+
+        return report;
     }
 
     function _setPrice(OracleUpdate memory update) internal {
