@@ -73,7 +73,6 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     bytes32 public constant WITNESS_ROLE = keccak256("WITNESS_ROLE");
     bytes32 public constant EXECUTOR_ROLE = keccak256("EXECUTOR_ROLE");
     bytes32 public constant RESPONDER_ROLE = keccak256("RESPONDER_ROLE");
-    bytes32 public constant HOOK_ROLE = keccak256("HOOK_ROLE");
 
     uint256 public constant EPOCH_DURATION = 8 hours;
     uint48 internal constant ADMIN_TRANSFER_DELAY = 1 days;
@@ -89,12 +88,19 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
     bytes32 internal constant OPERATION_TYPE_HASH = keccak256(abi.encodePacked(OPERATION_TYPE, REQUEST_TYPE));
     bytes32 internal constant REQUEST_TYPE_HASH = keccak256(abi.encodePacked(REQUEST_TYPE));
 
+    address public immutable HOOK_ADDRESS;
+
     MerchantOracle public oracle;
     mapping(address => Epoch) public lastEpoch;
     mapping(address => uint256) public mintLimit;
     mapping(address => bool) public paused;
     mapping(address => bool) public assetsWhitelist;
     uint256 public witnessThreshold;
+
+    modifier onlyHook() {
+        if (msg.sender != HOOK_ADDRESS) revert InvalidRole();
+        _;
+    }
 
     /**
      *
@@ -226,12 +232,12 @@ contract MerchantController is AccessControlDefaultAdminRules, EIP712, NoncesUpg
      *
      */
 
-     function mintFromHook(address asset, address to, uint256 amount) external onlyRole(HOOK_ROLE) {
+     function mintFromHook(address asset, address to, uint256 amount) external onlyHook {
         _checkWhitelistedAsset(asset);
         WrappedAssetV2(asset).mint(to, amount);
      }
 
-     function burnFromHook(address asset, address from, uint256 amount) external onlyRole(HOOK_ROLE) {
+     function burnFromHook(address asset, address from, uint256 amount) external onlyHook {
         _checkWhitelistedAsset(asset);
         WrappedAssetV2(asset).burn(from, amount);
      }
