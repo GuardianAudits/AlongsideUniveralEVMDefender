@@ -97,6 +97,8 @@ contract UniversalJitHookTest is Test, Deployers {
         poolKey = PoolKey(currencyUsdc, currencyUasset, 3000, 60, IHooks(hook));
         poolId = poolKey.toId();
         poolManager.initialize(poolKey, Constants.SQRT_PRICE_1_1);
+
+        vm.warp(block.timestamp + 1 days);
     }
 
     function test_ReportAndSwapThroughPool_0_to_1() public {
@@ -819,7 +821,7 @@ contract UniversalJitHookTest is Test, Deployers {
         // Try to update immediately - should fail
         IJITOracle.OracleUpdate memory update = IJITOracle.OracleUpdate({
             poolId: poolId,
-            tickPrice: 10,
+            tickPrice: 60,
             spread: 60,
             range: 120,
             liquidity: 1_000_000
@@ -842,7 +844,7 @@ contract UniversalJitHookTest is Test, Deployers {
         vm.warp(block.timestamp + 2 seconds);
         IJITOracle.OracleUpdate memory update = IJITOracle.OracleUpdate({
             poolId: poolId,
-            tickPrice: 200, // Too large delta (> MAX_DELTA_TICK = 100)
+            tickPrice: 180, // Too large delta (> MAX_DELTA_TICK = 100)
             spread: 60,
             range: 120,
             liquidity: 1_000_000

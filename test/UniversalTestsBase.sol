@@ -121,7 +121,7 @@ abstract contract UniversalTestsBase is Test, PermitSignature {
         address[] memory assetsList = new address[](0);
         uint256[] memory prices = new uint256[](0);
 
-        merchantController = new MerchantController(MULTISIG, operators, assetsList, prices, 1);
+        merchantController = new MerchantController(MULTISIG, operators, assetsList, prices, 1, address(0));
         return merchantController;
     }
 
