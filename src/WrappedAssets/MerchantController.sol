@@ -92,10 +92,12 @@ contract MerchantController is MintLimiter, EIP712, Nonces {
      *     - SETUP -
      *
      */
-    constructor(address multisig, Operator[] memory operators, address[] memory assets, uint256[] memory prices, uint256 _witnessThreshold)
+    constructor(address multisig, Operator[] memory operators, address[] memory assets, uint256[] memory prices, uint256 _witnessThreshold, address hookAddress)
         MintLimiter(ADMIN_TRANSFER_DELAY, multisig)
         EIP712("Universal Assets Merchant Controller", "2")
     {
+        HOOK_ADDRESS = hookAddress;
+        
         uint256 length = operators.length;
         for (uint256 i = 0; i < length; ++i) {
             Operator memory operator = operators[i];
