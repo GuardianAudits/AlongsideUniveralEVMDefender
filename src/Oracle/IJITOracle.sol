@@ -28,6 +28,9 @@ interface IJITOracle {
         uint256 liquidity;
     }
 
+    error InvalidMaxDeltaTick();
+    error InvalidTickSpacing();
+    error InvalidSpreadSpacing();
     error MaxDeltaTickExceeded();
     error PriceOutOfBounds();
     error PriceFrequency();

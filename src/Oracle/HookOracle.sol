@@ -7,19 +7,25 @@ import {IJITOracle, PoolId} from "./IJITOracle.sol";
 import {AccessControl} from
     "lib/uniswap-hooks/lib/v4-core/lib/openzeppelin-contracts/contracts/access/AccessControl.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
-import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 
 contract HookOracle is AccessControl, IJITOracle {
     bytes32 public constant ORACLE_REPORTER_ROLE = keccak256("ORACLE_REPORTER_ROLE");
 
     uint256 public constant SCALE_FACTOR = 10 ** 12;
     uint256 public constant MIN_FREQUENCY = 5 seconds;
-    int24 public constant MAX_DELTA_TICK = 100;
     uint256 public constant STALE_THRESHOLD = 30 seconds;
+    
+    int24 public immutable MAX_DELTA_TICK;
+    int24 public immutable TICK_SPACING;
 
     mapping(PoolId => OracleRound) private oracleReports;
 
-    constructor() {
+    constructor(int24 maxDeltaTick, int24 tickSpacing) {
+        if (maxDeltaTick % tickSpacing != 0) revert InvalidMaxDeltaTick();
+
+        MAX_DELTA_TICK = maxDeltaTick;
+        TICK_SPACING = tickSpacing;
+
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
     }
 
@@ -62,11 +68,17 @@ contract HookOracle is AccessControl, IJITOracle {
     }
 
     function _setPrice(OracleUpdate memory update) internal {
+        if (update.tickPrice % TICK_SPACING != 0) revert InvalidTickSpacing();
+        if (update.spread % TICK_SPACING != 0) revert InvalidSpreadSpacing();
+
         // Get the current oracle round
         OracleRound memory currentRound = oracleReports[update.poolId];
 
         // Check that at least MIN_FREQUENCY has passed since the last update
-        if (block.timestamp - currentRound.timestamp < MIN_FREQUENCY) {
+        console.log("Block timestamp:", block.timestamp);
+        console.log("Current round timestamp:", currentRound.timestamp);
+        console.log("MIN_FREQUENCY:", MIN_FREQUENCY);
+        if (block.timestamp < currentRound.timestamp + MIN_FREQUENCY) {
             revert PriceFrequency();
         }
 
