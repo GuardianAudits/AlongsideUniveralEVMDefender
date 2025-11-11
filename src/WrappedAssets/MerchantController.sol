@@ -82,11 +82,6 @@ contract MerchantController is MintLimiter, EIP712, Nonces {
 
     address public immutable HOOK_ADDRESS;
 
-    mapping(address => Epoch) public lastEpoch;
-    mapping(address => uint256) public mintLimit;
-    mapping(address => bool) public paused;
-    mapping(address => bool) public assetsWhitelist;
-
     modifier onlyHook() {
         if (msg.sender != HOOK_ADDRESS) revert InvalidRole();
         _;
@@ -143,12 +138,12 @@ contract MerchantController is MintLimiter, EIP712, Nonces {
      *
      */
     function adminMint(address asset, address to, uint256 amount) external onlyRole(DEFAULT_ADMIN_ROLE) {
-        _checkWhitelistedAsset(asset);
+        if (!_isAssetWhitelisted(asset)) revert AssetNotSupported();
         WrappedAssetV2(asset).mint(to, amount);
     }
 
     function adminBurn(address asset, address from, uint256 amount) external onlyRole(DEFAULT_ADMIN_ROLE) {
-        _checkWhitelistedAsset(asset);
+        if (!_isAssetWhitelisted(asset)) revert AssetNotSupported();
         WrappedAssetV2(asset).burn(from, amount);
     }
 
@@ -159,12 +154,17 @@ contract MerchantController is MintLimiter, EIP712, Nonces {
      */
 
      function mintFromHook(address asset, address to, uint256 amount) external onlyHook {
-        _checkWhitelistedAsset(asset);
+        // Calculate the value of the tokens to mint, this will revert if the asset is not whitelisted
+        uint104 value = calculateMintValue(asset, amount);
+
+        // Increase the minted amount for the actors invovlved
+        _increaseMintValue(HOOK_ADDRESS, value);
+
         WrappedAssetV2(asset).mint(to, amount);
      }
 
      function burnFromHook(address asset, address from, uint256 amount) external onlyHook {
-        _checkWhitelistedAsset(asset);
+        // TODO: can we remove from to restrict burning only from the hook?
         WrappedAssetV2(asset).burn(from, amount);
      }
 
@@ -233,12 +233,12 @@ contract MerchantController is MintLimiter, EIP712, Nonces {
         if (witnessLength != WITNESS_THRESHOLD) revert InvalidWitnessCount();
         if (operationsLength == 0) revert NoOperations();
 
-        _checkRoleAndPaused(merchant, MERCHANT_ROLE);
+        _checkRole(MERCHANT_ROLE, merchant);
         _useUnorderedNonce(merchant, nonce);
 
         for (uint256 i = 0; i < witnessSig.length; ++i) {
             address witness = digest.recover(witnessSig[i]);
-            _checkRoleAndPaused(witness, WITNESS_ROLE);
+            _checkRole(WITNESS_ROLE, witness);
             _useUnorderedNonce(witness, nonce); // Ensure uniqueness of witnesses
             witnesses[i] = witness;
         }
@@ -257,15 +257,6 @@ contract MerchantController is MintLimiter, EIP712, Nonces {
      */
     function _validateOperation(Operation memory op) internal view {
         if (op.amount == 0) revert ZeroAmount();
-        _checkWhitelistedAsset(op.asset);
-    }
-
-    function _checkRoleAndPaused(address account, bytes32 role) internal view {
-        _checkRole(role, account);
-    }
-
-    function _checkWhitelistedAsset(address asset) internal view {
-        if (!assetsWhitelist[asset]) revert AssetNotSupported();
     }
 
     function _hashOperation(Operation memory op) internal view returns (bytes32) {

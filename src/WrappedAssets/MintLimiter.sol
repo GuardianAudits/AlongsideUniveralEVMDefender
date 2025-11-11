@@ -160,4 +160,8 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
             actor.epoch.minted = newMinted;
         }
     }
+
+    function _isAssetWhitelisted(address asset) internal view returns (bool) {
+        return assetPrices[asset] != 0;
+    }
 }
