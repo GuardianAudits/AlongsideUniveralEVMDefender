@@ -68,16 +68,13 @@ contract HookOracle is AccessControl, IJITOracle {
     }
 
     constructor(address hookAddress, int24 maxDeltaTick, uint24 tickSpacing) {
-        if (_checkTick(maxDeltaTick)) revert InvalidMaxDeltaTick();
-
         HOOK_ADDRESS = hookAddress;
-
-        MAX_DELTA_TICK = maxDeltaTick;
 
         // We can typecast safely since TICK_SPACING should always be positive
         // forge-lint: disable-next-line(unsafe-typecast)
         TICK_SPACING_I = int24(tickSpacing);
         TICK_SPACING_U = tickSpacing;
+        MAX_DELTA_TICK = maxDeltaTick;
 
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
     }
