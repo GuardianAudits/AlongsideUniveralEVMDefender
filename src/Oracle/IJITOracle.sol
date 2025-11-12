@@ -8,8 +8,8 @@ interface IJITOracle {
     struct OracleReport {
         int24 buyTick;
         int24 sellTick;
-        int24 spread;
-        int24 range;
+        uint16 buyRange;
+        uint16 sellRange;
         uint256 timestamp;
         uint256 liquidity;
     }
@@ -17,5 +17,5 @@ interface IJITOracle {
     // NOTE: This function must implement all the security checks and revert if the price is considered unsafe
     function safeGetPrice(PoolId poolId) external view returns (OracleReport memory report);
 
-    function correctPriceAfterSwap(PoolId poolId) external;
+    function updateRoundAfterSwap(PoolId poolId, uint256 usedLiquidity, int24 currentTick, bool zeroForOne) external;
 }

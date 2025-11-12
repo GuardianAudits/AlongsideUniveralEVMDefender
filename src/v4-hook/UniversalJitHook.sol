@@ -60,7 +60,7 @@ contract UniversalJitHook is BaseHook {
     int24 internal constant MAX_TICK = 887272;
     int24 internal constant MIN_TICK = -887272;
 
-    Currency public immutable pairToken;
+    Currency public immutable PAIR_TOKEN;
     address public immutable MERCHANT;
 
     IJITOracle public oracle;
@@ -81,12 +81,12 @@ contract UniversalJitHook is BaseHook {
         IPoolManager _poolManager,
         IJITOracle _oracle,
         IMerchantController _merchantController,
-        IERC20 _pairToken,
+        IERC20 pairToken,
         address _merchant
     ) BaseHook(_poolManager) {
         oracle = _oracle;
         merchantController = _merchantController;
-        pairToken = Currency.wrap(address(_pairToken));
+        PAIR_TOKEN = Currency.wrap(address(pairToken));
         MERCHANT = _merchant;
     }
 
@@ -109,7 +109,7 @@ contract UniversalJitHook is BaseHook {
         });
     }
 
-    function _beforeInitialize(address, PoolKey calldata key, uint160 sqrtPriceX96) internal override returns (bytes4) {
+    function _beforeInitialize(address, PoolKey calldata key, uint160 sqrtPriceX96) internal view override returns (bytes4) {
         console.log("ENTERING BEFORE INITIALIZE HOOK");
         console.log("Sqrt price X96:", sqrtPriceX96);
 
@@ -149,12 +149,8 @@ contract UniversalJitHook is BaseHook {
             return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
         }
 
-        // Get the current tick and sqrt price X96
-        (,int24 currentTick,,) = StateLibrary.getSlot0(poolManager, poolId);
-        console.log("Current tick: %s", currentTick);
-        
         // Compute the range and liquidity based on oracle and current pool status
-        (int24 tickLower, int24 tickUpper, uint256 liquidity) = _clampReport(key, report, currentTick, key.tickSpacing, swapParams.zeroForOne);
+        (int24 tickLower, int24 tickUpper, uint256 liquidity) = _computeReport(key, report, swapParams.zeroForOne);
         if (liquidity == 0) return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
 
         // Create the JIT position
@@ -181,21 +177,24 @@ contract UniversalJitHook is BaseHook {
         TransientPosition.save(key.toId(), params, addDelta);
     }
 
-    function _clampReport(PoolKey calldata key, IJITOracle.OracleReport memory report, int24 currentTick, int24 tickSpacing, bool zeroForOne) internal pure returns (int24, int24, uint256) {        
+    function _computeReport(PoolKey calldata key, IJITOracle.OracleReport memory report, bool zeroForOne) internal view returns (int24, int24, uint256) {    
+        (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, key.toId());
+        console.log("Current tick: %s", currentTick);
+
         // Bear in mind tickUpper must be greater than tickLower
         // If zero for one tick will decrease
         if (zeroForOne) {
             // If the user is buying uAssets use the oracle liquidity, if selling use the balance of the pair token
-            uint256 liquidity = key.currency0 == pairToken ? report.liquidity : key.currency1.balanceOf(MERCHANT);
+            uint256 liquidity = key.currency0 == PAIR_TOKEN ? report.liquidity : key.currency1.balanceOf(MERCHANT);
 
             // Calculate the range according to the oracle report
             int24 tickUpper = report.buyTick;
-            int24 tickLower = tickUpper - report.buyRange;
+            int24 tickLower = tickUpper - int24(uint24(report.buyRange));
 
             // Check if the current tick is below the tick upper
             if (currentTick < tickUpper) {
                 // If so, calculate the lowest nearest usable tick below the current tick
-                tickUpper = TickAlignment.nearestUsableTickLower(currentTick, tickSpacing);
+                tickUpper = TickAlignment.nearestUsableTickLower(currentTick, key.tickSpacing);
 
                 // If the new tick upper is below the tick lower the current tick is outside the oracle range, return 0 and skip JIT liquidity
                 if (tickUpper <= tickLower) {
@@ -204,7 +203,7 @@ contract UniversalJitHook is BaseHook {
                     // TODO: Check this, should not underflow as already checked
                     uint24 newRange;
                     unchecked {
-                        newRange = tickUpper - tickLower;
+                        newRange = uint24(tickUpper - tickLower);
                     }
                     liquidity = _clampLiquidity(liquidity, report.sellRange, newRange);
                 }
@@ -217,16 +216,16 @@ contract UniversalJitHook is BaseHook {
             return (tickLower, tickUpper, liquidity);
         } else {
             // If the user is selling uAssets use the oracle liquidity, if buying use the balance of the pair token
-            uint256 liquidity = key.currency1 == pairToken ? report.liquidity : key.currency0.balanceOf(MERCHANT);
+            uint256 liquidity = key.currency1 == PAIR_TOKEN ? report.liquidity : key.currency0.balanceOf(MERCHANT);
 
             // Calculate the range according to the oracle report
             int24 tickLower = report.sellTick;
-            int24 tickUpper = tickLower + report.sellRange;
+            int24 tickUpper = tickLower + int24(uint24(report.sellRange));
 
             // Check if the current tick is above the tick upper
             if (currentTick > tickUpper) {
                 // If so, calculate the lowest nearest usable tick above the current tick
-                tickLower = TickAlignment.nearestUsableTickUpper(currentTick, tickSpacing);
+                tickLower = TickAlignment.nearestUsableTickUpper(currentTick, key.tickSpacing);
 
                 // If the new tick lower is above the tick upper the current tick is outside the oracle range, return 0 and skip JIT liquidity
                 if (tickLower >= tickUpper) {
@@ -235,7 +234,7 @@ contract UniversalJitHook is BaseHook {
                     // TODO: Check this, should not underflow as already checked
                     uint24 newRange;
                     unchecked {
-                        newRange = tickUpper - tickLower;
+                        newRange = uint24(tickUpper - tickLower);
                     }
                     liquidity = _clampLiquidity(liquidity, report.sellRange, newRange);
                 }
@@ -243,6 +242,9 @@ contract UniversalJitHook is BaseHook {
                 // Otherwise, return the tick upper and lower
                 return (tickLower, tickUpper, liquidity);
             }
+
+            // Otherwise, if the current tick is below the reported sell tick, return as reported
+            return (tickLower, tickUpper, liquidity);
         }
     }
 
@@ -253,7 +255,7 @@ contract UniversalJitHook is BaseHook {
     // =========================
     // ===== AFTER SWAP (JIT) ==
     // =========================
-    function _afterSwap(address sender, PoolKey calldata key, SwapParams calldata, BalanceDelta, bytes calldata)
+    function _afterSwap(address sender, PoolKey calldata key, SwapParams calldata params, BalanceDelta, bytes calldata)
         internal
         override
         returns (bytes4, int128)
@@ -290,7 +292,7 @@ contract UniversalJitHook is BaseHook {
             poolId,
             (settledWrapped > 0) ? settledWrapped : takenWrapped,
             currentTick,
-            swapParams.zeroForOne
+            params.zeroForOne
         );
 
         return (BaseHook.afterSwap.selector, 0);
@@ -301,30 +303,10 @@ contract UniversalJitHook is BaseHook {
         return params.liquidityDelta != 0;
     }
 
-    function _alignBandToCurrentTick(
-        int24 currentTick,
-        int24 spacing,
-        int24 rawLower,
-        int24 rawUpper,
-        bool zeroForOne
-    ) internal pure returns (bool active, int24 tickLower, int24 tickUpper) {
-        if (zeroForOne) {
-            int24 usableTick = TickAlignment.nearestUsableTickLower(currentTick, spacing);
-            if (usableTick <= rawLower) return (false, 0, 0);
-            tickLower = rawLower;
-            tickUpper = usableTick >= rawUpper ? rawUpper : usableTick;
-            return (true, tickLower, tickUpper);
-        } else {
-            int24 usableTick = TickAlignment.nearestUsableTickUpper(currentTick, spacing);
-            if (usableTick >= rawUpper) return (false, 0, 0);
-            tickLower = usableTick <= rawLower ? rawLower : usableTick;
-            tickUpper = rawUpper;
-            return (true, tickLower, tickUpper);
-        }
-    }
+
 
     function _isPairCurrency(Currency currency) internal view returns (bool) {
-        return Currency.unwrap(currency) == Currency.unwrap(pairToken);
+        return Currency.unwrap(currency) == Currency.unwrap(PAIR_TOKEN);
     }
 
     // ==============================================
@@ -366,7 +348,7 @@ contract UniversalJitHook is BaseHook {
     // ==============================
 
     /// @dev Settle deficits prioritizing claims and ERC20 balance of PoolManager
-    function _settleDeficits(PoolKey calldata key, int128 net0, int24 currentTick, bool zeroForOne) internal returns (uint256 settledPair, uint256 settledWrapped) {
+    function _settleDeficits(PoolKey calldata key, int128 net0, int128 net1) internal returns (uint256 settledPair, uint256 settledWrapped) {
         bool pairIs0 = _isPairCurrency(key.currency0);
         Currency pairCurrency = pairIs0 ? key.currency0 : key.currency1; // USDC
         Currency wrappedCurrency = pairIs0 ? key.currency1 : key.currency0; // uAsset;
@@ -444,14 +426,6 @@ contract UniversalJitHook is BaseHook {
         return m < c ? m : c;
     }
 
-    function _getGlobalBalance(Currency currency, uint256 extBalance) internal view returns (uint256) {
-        address token = Currency.unwrap(currency);
-        uint256 claims = poolManager.balanceOf(address(this), currency.toId());
-        uint256 pmBal = IERC20(token).balanceOf(address(poolManager));
-        uint256 usableClaims = claims < pmBal ? claims : pmBal;
-    
-        return extBalance + usableClaims; 
-    }
 
     function _calculateLiquidityDelta(bool zeroForOne, int24 tickLower, int24 tickUpper, uint256 liquidity)
         internal
