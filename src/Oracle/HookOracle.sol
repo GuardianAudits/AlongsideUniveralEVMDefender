@@ -9,19 +9,49 @@ import {AccessControl} from
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 
 contract HookOracle is AccessControl, IJITOracle {
+    /* ---- Type Declarations ---- */
+    struct OracleUpdate {
+        PoolId poolId;
+        int24 buyTick;
+        int24 sellTick;
+        uint12 buyRange;
+        uint12 sellRange;
+        uint128 liquidity;
+    }
+
+    struct OracleRound {
+        int24 buyTick;
+        int24 sellTick;
+        uint12 buyRange;
+        uint12 sellRange;
+        uint128 liquidity;
+        uint56 timestamp;
+    }
+
+    /* ---- Constants ---- */
     bytes32 public constant ORACLE_REPORTER_ROLE = keccak256("ORACLE_REPORTER_ROLE");
 
     uint256 public constant SCALE_FACTOR = 10 ** 12;
     uint256 public constant MIN_FREQUENCY = 5 seconds;
     uint256 public constant STALE_THRESHOLD = 30 seconds;
+
+    address public immutable HOOK_ADDRESS;
     
     int24 public immutable MAX_DELTA_TICK;
     int24 public immutable TICK_SPACING;
 
+    /* ---- State Variables ---- */
     mapping(PoolId => OracleRound) private oracleReports;
 
-    constructor(int24 maxDeltaTick, int24 tickSpacing) {
+    /* ---- Modifiers ---- */
+    modifier onlyHook() {
+        if (msg.sender != HOOK_ADDRESS) revert NotHook();
+    }
+
+    constructor(address hookAddress, int24 maxDeltaTick, int24 tickSpacing) {
         if (maxDeltaTick % tickSpacing != 0) revert InvalidMaxDeltaTick();
+
+        HOOK_ADDRESS = hookAddress;
 
         MAX_DELTA_TICK = maxDeltaTick;
         TICK_SPACING = tickSpacing;
@@ -38,6 +68,9 @@ contract HookOracle is AccessControl, IJITOracle {
         for (uint256 i = 0; i < length; i++) {
             _setPrice(updates[i]);
         }
+    }
+
+    function correctPriceAfterSwap(PoolId poolId) external onlyHook() {
     }
 
     function getPrice(PoolId poolId) public view returns (OracleReport memory) {
@@ -68,6 +101,9 @@ contract HookOracle is AccessControl, IJITOracle {
     }
 
     function _setPrice(OracleUpdate memory update) internal {
+        // NOTE: Buy/Sell is considered  by zeroForOne, not uAsset-Pair
+        if (update.buyTick > update.sellTick) revert InvalidBuyTick();
+
         if (update.tickPrice % TICK_SPACING != 0) revert InvalidTickSpacing();
         if (update.spread % TICK_SPACING != 0) revert InvalidSpreadSpacing();
 
@@ -108,6 +144,8 @@ contract HookOracle is AccessControl, IJITOracle {
             timestamp: uint56(block.timestamp),
             liquidity: update.liquidity
         });
+
+        emit PriceUpdated(update);
     }
 
     function _abs(int24 value) private pure returns (int24) {
