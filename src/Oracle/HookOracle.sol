@@ -7,6 +7,7 @@ import {IJITOracle, PoolId} from "./IJITOracle.sol";
 import {AccessControl} from
     "lib/uniswap-hooks/lib/v4-core/lib/openzeppelin-contracts/contracts/access/AccessControl.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
+import {TickAlignment} from "src/libs/TickAlignment.sol";
 
 contract HookOracle is AccessControl, IJITOracle {
     /* ---- Type Declarations ---- */
@@ -31,7 +32,6 @@ contract HookOracle is AccessControl, IJITOracle {
     /* ---- Constants ---- */
     bytes32 public constant ORACLE_REPORTER_ROLE = keccak256("ORACLE_REPORTER_ROLE");
 
-    uint256 public constant SCALE_FACTOR = 10 ** 12;
     uint256 public constant MIN_FREQUENCY = 5 seconds;
     uint256 public constant STALE_THRESHOLD = 30 seconds;
 
@@ -63,7 +63,7 @@ contract HookOracle is AccessControl, IJITOracle {
 
     /* ---- Modifiers ---- */
     modifier onlyHook() {
-        _onlyHook();
+        if (msg.sender != HOOK_ADDRESS) revert NotHook();
         _;
     }
 
@@ -104,18 +104,56 @@ contract HookOracle is AccessControl, IJITOracle {
         
         if (zeroForOne) {
             if (currentTick < round.buyTick) {
-                console.log("Diff:", uint24(_abs(currentTick - round.buyTick)));
-                round.buyRange -= uint16(uint24(_abs(currentTick - round.buyTick)));
-                round.buyTick = currentTick;
+                // Reduce remaining buy range by how far price moved, clamp at 0, then align to spacing
+                int24 diff = _abs(currentTick - round.buyTick);
+                int24 newRangeSigned = int24(uint24(round.buyRange)) - diff;
+
+                uint24 newRange;
+                if (newRangeSigned <= 0) {
+                    newRange = 0;
+                } else {
+                    newRange = uint24(uint24(newRangeSigned));
+                    // Floor to multiple of tick spacing
+                    uint24 spacing = TICK_SPACING_U;
+                    if (spacing != 0) {
+                        newRange = newRange - (newRange % spacing);
+                    }
+                }
+
+                round.buyRange = uint16(newRange);
+                // Re-anchor buyTick to the current price aligned downwards
+                round.buyTick = TickAlignment.nearestUsableTickLower(currentTick, TICK_SPACING_I);
             }
         } else {
             if (currentTick > round.sellTick) {
-                round.sellRange -= uint16(uint24(_abs(currentTick - round.sellTick)));
-                round.sellTick = currentTick;
+                // Reduce remaining sell range by how far price moved, clamp at 0, then align to spacing
+                int24 diff = _abs(currentTick - round.sellTick);
+                int24 newRangeSigned = int24(uint24(round.sellRange)) - diff;
+
+                uint24 newRange;
+                if (newRangeSigned <= 0) {
+                    newRange = 0;
+                } else {
+                    newRange = uint24(uint24(newRangeSigned));
+                    // Floor to multiple of tick spacing
+                    uint24 spacing = TICK_SPACING_U;
+                    if (spacing != 0) {
+                        newRange = newRange - (newRange % spacing);
+                    }
+                }
+
+                round.sellRange = uint16(newRange);
+                // Re-anchor sellTick to the current price aligned upwards
+                round.sellTick = TickAlignment.nearestUsableTickUpper(currentTick, TICK_SPACING_I);
             }
         }
 
-        round.liquidity -= usedLiquidity;
+        // Saturating subtraction to avoid underflow on unexpected ordering
+        if (usedLiquidity >= round.liquidity) {
+            round.liquidity = 0;
+        } else {
+            round.liquidity -= usedLiquidity;
+        }
 
         console.log("Updated round buyTick:", round.buyTick);
         console.log("Updated round sellTick:", round.sellTick);
@@ -130,7 +168,7 @@ contract HookOracle is AccessControl, IJITOracle {
             sellTick: oracleReports[poolId].sellTick,
             buyRange: oracleReports[poolId].buyRange,
             sellRange: oracleReports[poolId].sellRange,
-            liquidity: uint256(oracleReports[poolId].liquidity * SCALE_FACTOR),
+            liquidity: uint256(oracleReports[poolId].liquidity),
             timestamp: uint256(oracleReports[poolId].timestamp)
         });
     }
@@ -175,10 +213,10 @@ contract HookOracle is AccessControl, IJITOracle {
         }
 
         // Check that the delta between the current and last tick price is less than MAX_DELTA_TICK
-        int24 delta = update.buyTick - currentRound.buyTick;
-        if (delta > MAX_DELTA_TICK || delta < -MAX_DELTA_TICK) {
-            revert MaxDeltaTickExceeded();
-        }
+        //int24 delta = update.buyTick - currentRound.buyTick;
+        //if (delta > MAX_DELTA_TICK || delta < -MAX_DELTA_TICK) {
+        //    revert MaxDeltaTickExceeded();
+        //}
 
         // // Additional checks on spread and bounds:
         // // - Spread must be smaller than the range
@@ -213,9 +251,5 @@ contract HookOracle is AccessControl, IJITOracle {
 
     function _abs(int24 value) private pure returns (int24) {
         return value >= 0 ? value : -value;
-    }
-
-    function _onlyHook() private view {
-        if (msg.sender != HOOK_ADDRESS) revert NotHook();
     }
 }

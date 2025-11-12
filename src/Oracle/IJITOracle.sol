@@ -8,8 +8,8 @@ interface IJITOracle {
     struct OracleReport {
         int24 buyTick;
         int24 sellTick;
-        uint16 buyRange;
-        uint16 sellRange;
+        uint24 buyRange;
+        uint24 sellRange;
         uint256 timestamp;
         uint256 liquidity;
     }

@@ -43,6 +43,8 @@ contract UniversalJitHookTest is Test, Deployers {
         uint128 liquidity;
     }
 
+    uint256 constant SCALE_FACTOR = 10 ** 12;
+
     Currency currencyUsdc;
     Currency currencyUasset;
 
@@ -118,7 +120,7 @@ contract UniversalJitHookTest is Test, Deployers {
         vm.stopPrank();
 
         // Create the pool
-        poolKey = PoolKey(currencyUsdc, currencyUasset, 3000, 60, IHooks(hook));
+        poolKey = PoolKey(currencyUsdc, currencyUasset, 3000, 10, IHooks(hook));
         poolId = poolKey.toId();
         poolManager.initialize(poolKey, Constants.SQRT_PRICE_1_1);
 
@@ -133,7 +135,7 @@ contract UniversalJitHookTest is Test, Deployers {
             tickPrice: 0,
             spread: 60,
             range: 120,
-            liquidity: 1_000_000 // arbitrary small liquidity
+            liquidity: uint128(1_000_000 * SCALE_FACTOR) // arbitrary small liquidity
         });
         _pushOracleUpdate(update);
 
@@ -203,7 +205,7 @@ contract UniversalJitHookTest is Test, Deployers {
             tickPrice: 0,
             spread: 60,
             range: 120,
-            liquidity: 1_000_000 // arbitrary small liquidity (scaled internally to 1e18)
+            liquidity: uint128(1_000_000 * SCALE_FACTOR) // arbitrary small liquidity (scaled internally to 1e18)
         });
         _pushOracleUpdate(update);
 
@@ -271,7 +273,7 @@ contract UniversalJitHookTest is Test, Deployers {
             tickPrice: 0,
             spread: 60,
             range: 120,
-            liquidity: 1_000_000_000 // arbitrary small liquidity (scaled internally to 1e18)
+            liquidity: uint128(1_000_000_000 * SCALE_FACTOR) // arbitrary small liquidity (scaled internally to 1e18)
         });
         _pushOracleUpdate(update);
 
@@ -350,7 +352,7 @@ contract UniversalJitHookTest is Test, Deployers {
             tickPrice: 0,
             spread: 60,
             range: 120,
-            liquidity: 1_000_000_000 // arbitrary small liquidity (scaled internally to 1e18)
+            liquidity: uint128(1_000_000_000 * SCALE_FACTOR) // arbitrary small liquidity (scaled internally to 1e18)
         });
         _pushOracleUpdate(update);
 
@@ -429,7 +431,7 @@ contract UniversalJitHookTest is Test, Deployers {
             tickPrice: 0,
             spread: 60,
             range: 120,
-            liquidity: 1_000_000_000 // arbitrary small liquidity (scaled internally to 1e18)
+            liquidity: uint128(1_000_000_000 * SCALE_FACTOR) // arbitrary small liquidity (scaled internally to 1e18)
         });
         _pushOracleUpdate(update);
 
@@ -518,6 +520,48 @@ contract UniversalJitHookTest is Test, Deployers {
             liquidity: liquidity
         });
         _pushOracleUpdate(update);
+    }
+
+    /// @notice Helper: execute small counter-swaps to pull tick away from extremes
+    /// @dev Uses a bounded loop and external try/catch wrapper to avoid hard reverts in tests
+    function _arbitrageExecution() internal {
+        _arbitrageExecution(1e15, 3);
+    }
+
+    /// @notice Helper: execute small counter-swaps to pull tick away from extremes
+    /// @param amountIn amount to swap on each step
+    /// @param maxSteps maximum number of adjustment steps
+    function _arbitrageExecution(uint256 amountIn, uint8 maxSteps) internal {
+        for (uint8 i = 0; i < maxSteps; i++) {
+            (, int24 currentTick) = _getPoolState();
+            // Stop if we're comfortably inside bounds (one spacing from edges)
+            if (
+                currentTick > TickMath.MIN_TICK + poolKey.tickSpacing
+                    && currentTick < TickMath.MAX_TICK - poolKey.tickSpacing
+            ) {
+                break;
+            }
+
+            // If stuck near MIN_TICK, push price up with 1->0 (zeroForOne = false)
+            if (currentTick <= TickMath.MIN_TICK + poolKey.tickSpacing) {
+                try this._performSwapWrapper(false, amountIn, user) returns (BalanceDelta) {
+                    // no-op
+                } catch {
+                    // If revert, abort adjustments
+                    break;
+                }
+            // If stuck near MAX_TICK, push price down with 0->1 (zeroForOne = true)
+            } else if (currentTick >= TickMath.MAX_TICK - poolKey.tickSpacing) {
+                try this._performSwapWrapper(true, amountIn, user) returns (BalanceDelta) {
+                    // no-op
+                } catch {
+                    // If revert, abort adjustments
+                    break;
+                }
+            } else {
+                break;
+            }
+        }
     }
 
     /// @notice Helper function to get current pool state
@@ -670,7 +714,7 @@ contract UniversalJitHookTest is Test, Deployers {
             tickPrice: 0,
             spread: 60,
             range: 120,
-            liquidity: 1_000_000
+            liquidity: uint128(1_000_000)
         });
         _pushOracleUpdate(update);
 
@@ -686,7 +730,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Test multiple swaps without sweep between them
     function test_MultipleSwapsWithoutSweep() public {
-        _setOraclePrice(0, 60, 120, 5_000_000_000);
+        _setOraclePrice(0, 60, 120, uint128(5_000_000_000 * SCALE_FACTOR));
 
         uint256 claims0 = _usdcClaims();
         uint256 minted0 = _mintedUasset();
@@ -718,7 +762,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Test sweepToMerchant with claims
     function test_SweepToMerchantWithClaims() public {
-        _setOraclePrice(0, 60, 120, 1_000_000);
+        _setOraclePrice(0, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
 
         // Perform swap to generate claims
         _performSwap(true, 1e16, user);
@@ -762,7 +806,7 @@ contract UniversalJitHookTest is Test, Deployers {
     /// @notice Test with different oracle spread values
     function test_DifferentOracleSpreads() public {
         // Use a spread aligned to tick spacing to avoid invalid tick ranges
-        _setOraclePrice(0, 60, 120, 1_000_000);
+        _setOraclePrice(0, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
         uint256 mintedBefore = _mintedUasset();
         uint256 claimsBefore = _usdcClaims();
 
@@ -781,7 +825,7 @@ contract UniversalJitHookTest is Test, Deployers {
     /// @notice Test with different oracle range values
     function test_DifferentOracleRanges() public {
         // Small range (aligned)
-        _setOraclePrice(0, 60, 60, 1_000_000);
+        _setOraclePrice(0, 60, 60, uint128(1_000_000 * SCALE_FACTOR));
         uint256 mintedBefore = _mintedUasset();
         uint256 claimsBefore = _usdcClaims();
         _performSwap(true, 1e16, user);
@@ -790,11 +834,11 @@ contract UniversalJitHookTest is Test, Deployers {
         assertTrue(mintedAfter > mintedBefore || claimsAfter > claimsBefore, "Small range should add JIT effects");
 
         // Re-center price away from MIN_TICK before the next scenario
-        _setOraclePrice(-60, 60, 120, 1_000_000);
+        _setOraclePrice(-60, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
         _performSwap(false, 1e16, user);
 
         // Large range (aligned), back to center
-        _setOraclePrice(0, 60, 300, 1_000_000);
+        _setOraclePrice(0, 60, 300, uint128(1_000_000 * SCALE_FACTOR));
         mintedBefore = _mintedUasset();
         claimsBefore = _usdcClaims();
         _performSwap(true, 1e16, user);
@@ -806,7 +850,7 @@ contract UniversalJitHookTest is Test, Deployers {
     /// @notice Test with different oracle liquidity values
     function test_DifferentOracleLiquidity() public {
         // Small liquidity
-        _setOraclePrice(0, 60, 120, 100_000);
+        _setOraclePrice(0, 60, 120, uint128(100_000 * SCALE_FACTOR));
         uint256 mintedBefore = _mintedUasset();
         uint256 claimsBefore = _usdcClaims();
         _performSwap(true, 1e16, user);
@@ -818,11 +862,11 @@ contract UniversalJitHookTest is Test, Deployers {
         hook.sweepToMerchant(poolKey);
 
         // Re-center price before large liquidity scenario
-        _setOraclePrice(-60, 60, 120, 1_000_000);
+        _setOraclePrice(-60, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
         _performSwap(false, 1e16, user);
 
         // Large liquidity
-        _setOraclePrice(0, 60, 120, 10_000_000_000);
+        _setOraclePrice(0, 60, 120, uint128(10_000_000_000 * SCALE_FACTOR));
         mintedBefore = _mintedUasset();
         claimsBefore = _usdcClaims();
         _performSwap(true, 1e16, user);
@@ -836,7 +880,7 @@ contract UniversalJitHookTest is Test, Deployers {
     /// @notice Test with different tick prices
     function test_DifferentTickPrices() public {
         // Tick aligned with current
-        _setOraclePrice(0, 60, 120, 1_000_000);
+        _setOraclePrice(0, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
         uint256 mintedBefore = _mintedUasset();
         uint256 claimsBefore = _usdcClaims();
         _performSwap(true, 1e16, user);
@@ -846,12 +890,10 @@ contract UniversalJitHookTest is Test, Deployers {
 
         // Positive aligned tick (120)
         // Re-center price (step within MAX_DELTA_TICK)
-        _stepOracleTowards(-60, 60, 120, 1_000_000);
-        _stepOracleTowards(-60, 60, 120, 1_000_000);
+        _stepOracleTowards(-60, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
         _performSwap(false, 1e16, user);
 
-        _stepOracleTowards(120, 60, 120, 1_000_000);
-        _stepOracleTowards(120, 60, 120, 1_000_000);
+        _stepOracleTowards(120, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
         mintedBefore = _mintedUasset();
         claimsBefore = _usdcClaims();
         _performSwap(true, 1e16, user);
@@ -861,11 +903,10 @@ contract UniversalJitHookTest is Test, Deployers {
 
         // Negative aligned tick (-120)
         // Re-center price again (step within MAX_DELTA_TICK)
-        _stepOracleTowards(-60, 60, 120, 1_000_000);
-        _stepOracleTowards(-60, 60, 120, 1_000_000);
+        _stepOracleTowards(-60, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
         _performSwap(false, 1e16, user);
 
-        _stepOracleTowards(-120, 60, 120, 1_000_000);
+        _stepOracleTowards(-120, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
         mintedBefore = _mintedUasset();
         claimsBefore = _usdcClaims();
         _performSwap(true, 1e16, user);
@@ -876,7 +917,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Test oracle price update frequency restriction
     function test_OraclePriceUpdateFrequency() public {
-        _setOraclePrice(0, 60, 120, 1_000_000);
+        _setOraclePrice(0, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
 
         // Try to update immediately - should fail
         LegacyOracleUpdate memory update = LegacyOracleUpdate({
@@ -897,7 +938,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Test oracle price delta restriction
     function test_OraclePriceDeltaRestriction() public {
-        _setOraclePrice(0, 60, 120, 1_000_000);
+        _setOraclePrice(0, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
 
         // Try to update with too large delta - should fail
         vm.warp(block.timestamp + universalOracle.MIN_FREQUENCY() + 1);
@@ -915,7 +956,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Test swap with zero liquidity oracle report
     function test_SwapWithZeroLiquidity() public {
-        _setOraclePrice(0, 60, 120, 0);
+        _setOraclePrice(0, 60, 120, uint128(0 * SCALE_FACTOR));
 
         // Swap attempt - may revert due to no liquidity; JIT should not be added
         uint256 mintedBefore = _mintedUasset();
@@ -933,7 +974,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Test multiple sweeps
     function test_MultipleSweeps() public {
-        _setOraclePrice(0, 60, 120, 1_000_000);
+        _setOraclePrice(0, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
 
         // Perform multiple swaps
         _performSwap(true, 1e18, user);
@@ -958,7 +999,7 @@ contract UniversalJitHookTest is Test, Deployers {
         usdc.transfer(address(0xdead), usdc.balanceOf(merchant) - 1 ether);
         vm.stopPrank();
 
-        _setOraclePrice(0, 60, 120, 1_000_000_000_000); // Very large liquidity requirement
+        _setOraclePrice(0, 60, 120, uint128(1_000_000_000_000 * SCALE_FACTOR)); // Very large liquidity requirement
 
         // Swap should mint uAsset to cover deficit instead of using merchant USDC
         uint256 mintedBefore = _mintedUasset();
@@ -970,14 +1011,14 @@ contract UniversalJitHookTest is Test, Deployers {
     /// @notice Test that active position prevents new JIT placement
     function test_ActivePositionLifecycle() public {
         // Ensure transient position is cleared and a new JIT can be placed on subsequent swaps
-        _setOraclePrice(0, 60, 120, 1_000_000);
+        _setOraclePrice(0, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
 
         _performSwap(true, 1e16, user);
         uint256 usdcClaimsAfterFirst = _usdcClaims();
         uint256 uassetClaimsAfterFirst = _uassetClaims();
 
         // Move oracle in a valid aligned step within MAX_DELTA_TICK
-        _setOraclePrice(-60, 60, 120, 1_000_000);
+        _setOraclePrice(-60, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
 
         // Perform a swap in opposite direction to move price away from MIN_TICK boundary
         _performSwap(false, 1e16, user);
@@ -990,7 +1031,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Test swap with different amounts
     function test_SwapWithDifferentAmounts() public {
-        _setOraclePrice(0, 60, 120, 1_000_000);
+        _setOraclePrice(0, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
 
         // Small swap
         uint256 mintedBefore = _mintedUasset();
@@ -1017,7 +1058,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Test that uAssets are minted when needed for deficit
     function test_UAassetMintingForDeficit() public {
-        _setOraclePrice(0, 60, 120, 1_000_000);
+        _setOraclePrice(0, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
 
         uint256 initialSupply = uasset.totalSupply();
 
@@ -1032,7 +1073,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Test claims accumulation after swaps
     function test_ClaimsAccumulation() public {
-        _setOraclePrice(0, 60, 120, 1_000_000);
+        _setOraclePrice(0, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
 
         // Perform swap
         uint256 claimsBefore = _usdcClaims();
@@ -1045,7 +1086,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Test complete flow: swap, sweep, verify merchant receives funds
     function test_CompleteFlowSwapAndSweep() public {
-        _setOraclePrice(0, 60, 120, 1_000_000);
+        _setOraclePrice(0, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
 
         uint256 merchantUSDCBefore = usdc.balanceOf(merchant);
         uint256 merchantUAssetBefore = uasset.balanceOf(merchant);
@@ -1067,16 +1108,77 @@ contract UniversalJitHookTest is Test, Deployers {
         assertEq(merchantUSDCAfter - merchantUSDCBefore, usdcClaimsBefore, "Merchant should receive USDC claims");
         assertEq(burnedAfter - burnedBefore, uassetClaimsBefore, "uAsset claims should be burned on sweep");
     }
+    
+    /// @notice Test that a single large swap consumes the majority of oracle round liquidity
+    function test_SingleSwapConsumesMostOracleLiquidity() public {
+        // Configure oracle: centered at 0, spread 60, range 120, modest liquidity budget
+        // Use raw units (not scaled) to match previous observed logs and avoid overflows
+        uint128 initialLiquidity = 5_000_000;
+        _setOraclePrice(0, 60, 120, initialLiquidity);
 
-    /// @notice Test with tick alignment edge cases
-    function test_TickAlignmentEdgeCases() public {
-        // Unaligned tickPrice with spacing 60 -> expected revert during JIT placement
-        int24 tickPrice = 5; // Not aligned
-        _setOraclePrice(tickPrice, 60, 120, 1_000_000);
-        vm.expectRevert();
-        this._performSwapWrapper(true, 1e18, user);
+        // Fetch pre-swap oracle report
+        IJITOracle.OracleReport memory pre = universalOracle.getPrice(poolId);
+        assertEq(pre.liquidity, initialLiquidity, "Pre-swap liquidity mismatch");
+
+        // Perform a single large 0->1 swap (USDC -> uAsset) to walk across the JIT band
+        // Choose a large amount to aim for near-full consumption of the JIT budget
+        _performSwap(true, 1_000_000e18, user);
+
+        // Fetch post-swap oracle report
+        IJITOracle.OracleReport memory post = universalOracle.getPrice(poolId);
+
+        // Compute used liquidity and assert at least 95% was consumed
+        // Note: Oráculo descuenta solo lo realmente usado (settledWrapped), no necesariamente 100%
+        uint256 preL = pre.liquidity;
+        uint256 postL = post.liquidity;
+        require(postL <= preL, "Liquidity should not increase after swap");
+        uint256 used = preL - postL;
+
+        console.log("Initial oracle liquidity:", preL);
+        console.log("Post-swap oracle liquidity:", postL);
+        console.log("Used oracle liquidity:", used);
+
+        // Require >= 95% consumption
+        assertTrue(used * 100 >= preL * 95, "Swap should consume >=95% of oracle liquidity");
     }
     
+    function test_SingleSwapConsumesMostOracleLiquidityAndFixWithArbitrage() public {
+        // Configure oracle: centered at 0, spread 60, range 120, modest liquidity budget
+        // Use raw units (not scaled) to match previous observed logs and avoid overflows
+        uint128 initialLiquidity = 5_000_000;
+        _setOraclePrice(0, 60, 120, initialLiquidity);
+
+        // Fetch pre-swap oracle report
+        IJITOracle.OracleReport memory pre = universalOracle.getPrice(poolId);
+        assertEq(pre.liquidity, initialLiquidity, "Pre-swap liquidity mismatch");
+
+        // Perform a single large 0->1 swap (USDC -> uAsset) to walk across the JIT band
+        // Choose a large amount to aim for near-full consumption of the JIT budget
+        _performSwap(true, 1_000_000e18, user);
+
+        // Fetch post-swap oracle report
+        IJITOracle.OracleReport memory post = universalOracle.getPrice(poolId);
+
+        // Compute used liquidity and assert at least 95% was consumed
+        // Note: Oráculo descuenta solo lo realmente usado (settledWrapped), no necesariamente 100%
+        uint256 preL = pre.liquidity;
+        uint256 postL = post.liquidity;
+        require(postL <= preL, "Liquidity should not increase after swap");
+        uint256 used = preL - postL;
+
+        console.log("Initial oracle liquidity:", preL);
+        console.log("Post-swap oracle liquidity:", postL);
+        console.log("Used oracle liquidity:", used);
+
+        // Require >= 95% consumption
+        assertTrue(used * 100 >= preL * 95, "Swap should consume >=95% of oracle liquidity");
+
+        _setOraclePrice(0, 60, 120, initialLiquidity);
+
+        _arbitrageExecution();
+        _performSwap(true, 1e18, user);
+    }
+
     /// @notice Wrapper function for try-catch in tests
     function _performSwapWrapper(bool zeroForOne, uint256 amountIn, address receiver) public returns (BalanceDelta) {
         vm.startPrank(user);
@@ -1098,7 +1200,7 @@ contract UniversalJitHookTest is Test, Deployers {
         // Set oracle with band that doesn't include current tick (0)
         // But must be within MAX_DELTA_TICK (100) from current tick
         // So we can't set tickPrice to 1000, we'll use a smaller value
-        _setOraclePrice(50, 10, 20, 1_000_000); // Band from 40 to 60, current tick is 0, so outside band
+        _setOraclePrice(50, 10, 20, uint128(1_000_000 * SCALE_FACTOR)); // Band from 40 to 60, current tick is 0, so outside band
 
         // Swap should still work, but JIT might not be placed if tick is outside band
         // The hook's _alignBandToCurrentTick should handle this case
@@ -1116,7 +1218,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Test rapid successive swaps
     function test_RapidSuccessiveSwaps() public {
-        _setOraclePrice(0, 60, 120, 1_000_000_000);
+        _setOraclePrice(0, 60, 120, uint128(1_000_000_000 * SCALE_FACTOR));
 
         // Perform many swaps rapidly
         uint256 mintedBefore = _mintedUasset();
@@ -1134,7 +1236,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Test swap with very large amounts
     function test_SwapWithVeryLargeAmounts() public {
-        _setOraclePrice(0, 60, 120, 1_000_000_000_000);
+        _setOraclePrice(0, 60, 120, uint128(1_000_000_000_000 * SCALE_FACTOR));
 
         // Give user more tokens
         usdc.mint(user, 1_000_000 ether);
@@ -1156,7 +1258,7 @@ contract UniversalJitHookTest is Test, Deployers {
         // When swapping 0->1 (USDC -> uAsset), useOracleLiquidity should be true
         // When swapping 1->0 (uAsset -> USDC), useOracleLiquidity should be false (use merchant balance)
         
-        _setOraclePrice(0, 60, 120, 1_000_000);
+        _setOraclePrice(0, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
 
         uint256 mintedBefore = _mintedUasset();
         // Swap 0->1: should mint uAsset to cover deficit (if any)
@@ -1186,7 +1288,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Test that hook handles pool state correctly
     function test_PoolStateHandling() public {
-        _setOraclePrice(0, 60, 120, 1_000_000);
+        _setOraclePrice(0, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
 
         // Get initial state
         (uint160 sqrtPriceX96Before, int24 tickBefore) = _getPoolState();

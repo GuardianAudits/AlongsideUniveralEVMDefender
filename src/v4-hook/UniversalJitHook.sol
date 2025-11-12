@@ -150,7 +150,7 @@ contract UniversalJitHook is BaseHook {
 
     function _createJitPosition(PoolKey calldata key, bool zeroForOne, int24 tickLower, int24 tickUpper, uint256 liquidity) internal {
         uint128 liquidityDelta = _calculateLiquidityDelta(zeroForOne, tickLower, tickUpper, liquidity);
-        console.log("Liquidity delta: %s", liquidity);
+        console.log("Liquidity delta: %s", liquidityDelta);
 
         ModifyLiquidityParams memory mlParams = ModifyLiquidityParams({
             tickLower: tickLower,

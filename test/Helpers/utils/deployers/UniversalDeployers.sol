@@ -10,7 +10,7 @@ import {IJITOracle} from "src/Oracle/IJITOracle.sol";
 import {IMerchantController} from "src/interfaces/IMerchantController.sol";
 
 contract UniversalDeployers is Test {
-    int24 public constant TICK_SPACING = 60;
+    int24 public constant TICK_SPACING = 10;
     int24 public constant MAX_DELTA_TICK = 120;
 
     address public immutable ORACLE_REPORTER_ADDRESS;
