@@ -14,18 +14,18 @@ contract HookOracle is AccessControl, IJITOracle {
         PoolId poolId;
         int24 buyTick;
         int24 sellTick;
-        uint12 buyRange;
-        uint12 sellRange;
+        uint16 buyRange;
+        uint16 sellRange;
         uint128 liquidity;
     }
 
     struct OracleRound {
         int24 buyTick;
         int24 sellTick;
-        uint12 buyRange;
-        uint12 sellRange;
+        uint16 buyRange;
+        uint16 sellRange;
         uint128 liquidity;
-        uint56 timestamp;
+        uint48 timestamp;
     }
 
     /* ---- Constants ---- */
@@ -46,6 +46,7 @@ contract HookOracle is AccessControl, IJITOracle {
     /* ---- Modifiers ---- */
     modifier onlyHook() {
         if (msg.sender != HOOK_ADDRESS) revert NotHook();
+        _;
     }
 
     constructor(address hookAddress, int24 maxDeltaTick, int24 tickSpacing) {
@@ -70,7 +71,21 @@ contract HookOracle is AccessControl, IJITOracle {
         }
     }
 
-    function correctPriceAfterSwap(PoolId poolId) external onlyHook() {
+    function updateRoundAfterSwap(PoolId poolId, uint256 usedLiquidity, int24 currentTick, bool zeroForOne) external onlyHook() {
+        OracleRound storage round = oracleReports[poolId];
+        if (zeroForOne) {
+            round.liquidity -= usedLiquidity;
+            if (currentTick < round.buyTick) {
+                round.buyRange -= _abs(currentTick - round.buyTick);
+                round.buyTick = currentTick;
+            }
+        } else {
+            round.liquidity += usedLiquidity;
+            if (currentTick > round.sellTick) {
+                round.sellRange -= _abs(currentTick - round.sellTick);
+                round.sellTick = currentTick;
+            }
+        }
     }
 
     function getPrice(PoolId poolId) public view returns (OracleReport memory) {
@@ -141,7 +156,7 @@ contract HookOracle is AccessControl, IJITOracle {
             tickPrice: update.tickPrice,
             spread: update.spread,
             range: update.range,
-            timestamp: uint56(block.timestamp),
+            timestamp: uint48(block.timestamp),
             liquidity: update.liquidity
         });
 
