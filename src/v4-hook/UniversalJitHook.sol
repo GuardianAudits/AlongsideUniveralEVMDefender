@@ -141,54 +141,114 @@ contract UniversalJitHook is BaseHook {
         
         // Get the oracle report
         IJITOracle.OracleReport memory report;
-        try oracle.safeGetPrice(cache.poolId) returns (IJITOracle.OracleReport memory _report) {
+        try oracle.safeGetPrice(poolId) returns (IJITOracle.OracleReport memory _report) {
             report = _report;
-            console.log("Oracle tick:", report.tickPrice);
-            console.log("Oracle spread:", report.spread);
-            console.log("Oracle range:", report.range);
+            // TODO: Console log to debug oracle report
         } catch {
-            return false;
+            // If the oracle report is not available, return a zero delta and skip JIT
+            return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
         }
 
         // Get the current tick and sqrt price X96
-        (uint160 sqrtPriceX96, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, poolId);
+        (,int24 currentTick,,) = StateLibrary.getSlot0(poolManager, poolId);
         console.log("Current tick: %s", currentTick);
-        console.log("Sqrt price X96: %s", sqrtPriceX96);
+        
+        // Compute the range and liquidity based on oracle and current pool status
+        (int24 tickLower, int24 tickUpper, uint256 liquidity) = _clampReport(key, report, currentTick, key.tickSpacing, swapParams.zeroForOne);
+        if (liquidity == 0) return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
 
-        // Compute the range based on oracle and current pool status
-
-        BeforeSwapCache memory cache;
-        cache.poolId = key.toId();
-        cache.zeroForOne = swapParams.zeroForOne;
-        cache.inputCurrency = cache.zeroForOne ? key.currency0 : key.currency1;
-        cache.tickSpacing = key.tickSpacing;
-
-        (cache.sqrtPriceX96, cache.currentTick,,) = StateLibrary.getSlot0(poolManager, cache.poolId);
-        console.log("Current tick: %s", cache.currentTick);
-        console.log("Sqrt price X96: %s", cache.sqrtPriceX96);
-
-        if (!_tryPlaceJitPosition(key, cache)) {
-            return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
-        }
+        // Create the JIT position
+        _createJitPosition(key, swapParams.zeroForOne, tickLower, tickUpper, liquidity);
 
         return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
     }
 
-    function _clampRange(IJITOracle.OracleReport memory report, int24 currentTick, int24 tickSpacing, bool zeroForOne) internal pure returns (int24 tickLower, int24 tickUpper) {
+    function _createJitPosition(PoolKey calldata key, bool zeroForOne, int24 tickLower, int24 tickUpper, uint256 liquidity) internal {
+        uint128 liquidityDelta = _calculateLiquidityDelta(zeroForOne, tickLower, tickUpper, liquidity);
+        console.log("Liquidity delta: %s", liquidity);
+
+        ModifyLiquidityParams memory params = ModifyLiquidityParams({
+            tickLower: tickLower,
+            tickUpper: tickUpper,
+            liquidityDelta: int256(uint256(liquidityDelta)),
+            salt: 0
+        });
+
+        (BalanceDelta addDelta,) = poolManager.modifyLiquidity(key, params, bytes(""));
+        console.log("JIT add - callerDelta0:", addDelta.amount0());
+        console.log("JIT add - callerDelta1:", addDelta.amount1());
+
+        TransientPosition.save(key.toId(), params, addDelta);
+    }
+
+    function _clampReport(PoolKey calldata key, IJITOracle.OracleReport memory report, int24 currentTick, int24 tickSpacing, bool zeroForOne) internal pure returns (int24, int24, uint256) {        
         // Bear in mind tickUpper must be greater than tickLower
         // If zero for one tick will decrease
         if (zeroForOne) {
-            tickUpper = report.buyTick < currentTick ? report.buyTick : TickAlignment.nearestUsableTickLower(currentTick, tickSpacing);
-            tickLower = tickUpper - report.buyRange;
-        } else {
-            tickLower = report.sellTick > currentTick ? report.sellTick : TickAlignment.nearestUsableTickUpper(currentTick, tickSpacing);
-            tickUpper = tickLower + report.sellRange;
-        }
+            // If the user is buying uAssets use the oracle liquidity, if selling use the balance of the pair token
+            uint256 liquidity = key.currency0 == pairToken ? report.liquidity : key.currency1.balanceOf(MERCHANT);
 
-        // If one for zero tick will increase
+            // Calculate the range according to the oracle report
+            int24 tickUpper = report.buyTick;
+            int24 tickLower = tickUpper - report.buyRange;
+
+            // Check if the current tick is below the tick upper
+            if (currentTick < tickUpper) {
+                // If so, calculate the lowest nearest usable tick below the current tick
+                tickUpper = TickAlignment.nearestUsableTickLower(currentTick, tickSpacing);
+
+                // If the new tick upper is below the tick lower the current tick is outside the oracle range, return 0 and skip JIT liquidity
+                if (tickUpper <= tickLower) {
+                    return (0,0,0);
+                } else {
+                    // TODO: Check this, should not underflow as already checked
+                    uint24 newRange;
+                    unchecked {
+                        newRange = tickUpper - tickLower;
+                    }
+                    liquidity = _clampLiquidity(liquidity, report.sellRange, newRange);
+                }
+
+                // Otherwise, return the tick upper and lower
+                return (tickLower, tickUpper, liquidity);
+            }
+
+            // Otherwise, if the current tick is above the reported buy tick, return as reported
+            return (tickLower, tickUpper, liquidity);
+        } else {
+            // If the user is selling uAssets use the oracle liquidity, if buying use the balance of the pair token
+            uint256 liquidity = key.currency1 == pairToken ? report.liquidity : key.currency0.balanceOf(MERCHANT);
+
+            // Calculate the range according to the oracle report
+            int24 tickLower = report.sellTick;
+            int24 tickUpper = tickLower + report.sellRange;
+
+            // Check if the current tick is above the tick upper
+            if (currentTick > tickUpper) {
+                // If so, calculate the lowest nearest usable tick above the current tick
+                tickLower = TickAlignment.nearestUsableTickUpper(currentTick, tickSpacing);
+
+                // If the new tick lower is above the tick upper the current tick is outside the oracle range, return 0 and skip JIT liquidity
+                if (tickLower >= tickUpper) {
+                    return (0,0,0);
+                } else {
+                    // TODO: Check this, should not underflow as already checked
+                    uint24 newRange;
+                    unchecked {
+                        newRange = tickUpper - tickLower;
+                    }
+                    liquidity = _clampLiquidity(liquidity, report.sellRange, newRange);
+                }
+
+                // Otherwise, return the tick upper and lower
+                return (tickLower, tickUpper, liquidity);
+            }
+        }
     }
 
-    function clampLiquidity(uint256 )
+    function _clampLiquidity(uint256 liquidity, uint24 originalRange, uint24 newRange) internal pure returns (uint256) {
+        return (liquidity * newRange) / originalRange;
+    }
 
     // =========================
     // ===== AFTER SWAP (JIT) ==
@@ -232,77 +292,6 @@ contract UniversalJitHook is BaseHook {
         return params.liquidityDelta != 0;
     }
 
-    function _tryPlaceJitPosition(PoolKey calldata key, BeforeSwapCache memory cache) internal returns (bool) {
-        IJITOracle.OracleReport memory report;
-        try oracle.safeGetPrice(cache.poolId) returns (IJITOracle.OracleReport memory _report) {
-            report = _report;
-            console.log("Oracle tick:", report.tickPrice);
-            console.log("Oracle spread:", report.spread);
-            console.log("Oracle range:", report.range);
-        } catch {
-            return false;
-        }
-
-        (int24 baseLower, int24 baseUpper) = _oracleBand(report, cache.zeroForOne);
-        JitBuildInput memory buildInput = JitBuildInput({
-            zeroForOne: cache.zeroForOne,
-            useOracleLiquidity: _isPairCurrency(cache.inputCurrency),
-            tickSpacing: cache.tickSpacing,
-            currentTick: cache.currentTick,
-            sqrtPriceX96: cache.sqrtPriceX96,
-            baseLower: baseLower,
-            baseUpper: baseUpper,
-            oracleLiquidity: report.liquidity
-        });
-
-        (bool shouldAdd, ModifyLiquidityParams memory params) = _buildJitPosition(buildInput);
-        if (!shouldAdd) return false;
-
-        (BalanceDelta addDelta,) = poolManager.modifyLiquidity(key, params, bytes(""));
-        console.log("JIT add - callerDelta0:", addDelta.amount0());
-        console.log("JIT add - callerDelta1:", addDelta.amount1());
-
-        TransientPosition.save(cache.poolId, params, addDelta);
-        return true;
-    }
-
-    function _buildJitPosition(JitBuildInput memory input)
-        internal
-        view
-        returns (bool ready, ModifyLiquidityParams memory params)
-    {
-        (bool active, int24 tickLower, int24 tickUpper) = _alignBandToCurrentTick(
-            input.currentTick, input.tickSpacing, input.baseLower, input.baseUpper, input.zeroForOne
-        );
-        if (!active) return (false, params);
-
-        uint256 liquidity =
-            _liquidityTarget(input.useOracleLiquidity, tickLower, tickUpper, input.sqrtPriceX96, input.oracleLiquidity);
-        if (liquidity == 0) return (false, params);
-
-        params = ModifyLiquidityParams({
-            tickLower: tickLower,
-            tickUpper: tickUpper,
-            liquidityDelta: int256(liquidity),
-            salt: 0
-        });
-        return (true, params);
-    }
-
-    function _oracleBand(IJITOracle.OracleReport memory report, bool zeroForOne)
-        internal
-        pure
-        returns (int24 tickLower, int24 tickUpper)
-    {
-        if (zeroForOne) {
-            tickUpper = report.tickPrice - report.spread;
-            tickLower = tickUpper - report.range;
-        } else {
-            tickLower = report.tickPrice + report.spread;
-            tickUpper = tickLower + report.range;
-        }
-    }
-
     function _alignBandToCurrentTick(
         int24 currentTick,
         int24 spacing,
@@ -323,20 +312,6 @@ contract UniversalJitHook is BaseHook {
             tickUpper = rawUpper;
             return (true, tickLower, tickUpper);
         }
-    }
-
-    function _liquidityTarget(
-        bool useOracleLiquidity,
-        int24 tickLower,
-        int24 tickUpper,
-        uint160 sqrtPriceX96,
-        uint256 oracleLiquidity
-    ) internal view returns (uint256) {
-        if (useOracleLiquidity) return oracleLiquidity;
-
-        uint256 balance = _getGlobalBalance(pairToken, pairToken.balanceOf(MERCHANT));
-        if (balance == 0) return 0;
-        return _getLiquidityFromBalance(balance, sqrtPriceX96, tickUpper, tickLower);
     }
 
     function _isPairCurrency(Currency currency) internal view returns (bool) {
@@ -469,23 +444,17 @@ contract UniversalJitHook is BaseHook {
         return extBalance + usableClaims; 
     }
 
-    function _getLiquidityFromBalance(uint256 balance, uint160 sqrtPriceX96, int24 tickA, int24 tickB)
+    function _calculateLiquidityDelta(bool zeroForOne, int24 tickLower, int24 tickUpper, uint256 liquidity)
         internal
         pure
-        returns (uint128 liquidity)
+        returns (uint128)
     {
-        int24 lower = tickA < tickB ? tickA : tickB;
-        int24 upper = tickA < tickB ? tickB : tickA;
-        uint160 sqrtPriceLowerX96 = TickMath.getSqrtPriceAtTick(lower);
-        uint160 sqrtPriceUpperX96 = TickMath.getSqrtPriceAtTick(upper);
+        uint160 sqrtPriceLowerX96 = TickMath.getSqrtPriceAtTick(tickLower);
+        uint160 sqrtPriceUpperX96 = TickMath.getSqrtPriceAtTick(tickUpper);
 
-        console.log("Sqrt price X96: %s", sqrtPriceX96);
         console.log("Sqrt price lower X96: %s", sqrtPriceLowerX96);
         console.log("Sqrt price upper X96: %s", sqrtPriceUpperX96);
 
-        liquidity =
-            LiquidityAmounts.getLiquidityForAmounts(sqrtPriceX96, sqrtPriceLowerX96, sqrtPriceUpperX96, balance, 0);
-
-        console.log("Liquidity: %s", liquidity);
+        return zeroForOne ? LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity) : LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity);
     }
 }
