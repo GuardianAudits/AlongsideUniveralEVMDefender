@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.26;
+
 import {Test} from "forge-std/Test.sol";
 
 import {HookOracle} from "src/Oracle/HookOracle.sol";
@@ -12,21 +15,25 @@ contract UniversalDeployers is Test {
 
     address public immutable ORACLE_REPORTER_ADDRESS;
 
-    IJITOracle universalOracle;
+    HookOracle universalOracle;
     IMerchantController merchantController;
 
     constructor() {
         ORACLE_REPORTER_ADDRESS = makeAddr("ORACLE_REPORTER");
     }
 
-    function deployUniversalOracle() internal {
-        HookOracle oracle = new HookOracle(MAX_DELTA_TICK, TICK_SPACING);
-        universalOracle = IJITOracle(address(oracle));
+    function deployUniversalOracle(address hookAddress) internal {
+        HookOracle oracle = new HookOracle(hookAddress, MAX_DELTA_TICK, uint24(uint24(TICK_SPACING)));
+        universalOracle = oracle;
 
         oracle.grantRole(oracle.ORACLE_REPORTER_ROLE(), ORACLE_REPORTER_ADDRESS);
     }
 
     function deployMerchantController() internal {
         merchantController = IMerchantController(address(new MockMerchantController()));
+    }
+
+    function _oracleInterface() internal view returns (IJITOracle) {
+        return IJITOracle(address(universalOracle));
     }
 }
