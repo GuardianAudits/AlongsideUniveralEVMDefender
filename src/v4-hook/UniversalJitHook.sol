@@ -66,6 +66,17 @@ contract UniversalJitHook is BaseHook {
     IJITOracle public oracle;
     IMerchantController public merchantController;
 
+    /* ---- Errors ---- */
+    error InvalidMaxDeltaTick();
+    error InvalidTickSpacing();
+    error InvalidSpreadSpacing();
+    error MaxDeltaTickExceeded();
+    error PriceOutOfBounds();
+    error PriceFrequency();
+    error SpreadTooLarge();
+    error SpreadTooSmall();
+    error StalePrice();
+
     constructor(
         IPoolManager _poolManager,
         IJITOracle _oracle,
@@ -122,14 +133,35 @@ contract UniversalJitHook is BaseHook {
         returns (bytes4, BeforeSwapDelta, uint24)
     {
         console.log("ENTERING BEFORE SWAP HOOK");
+
+        PoolId poolId = key.toId();
+
+        // Check that a liquidity position is not already active    
+        if (_hasActivePosition(poolId)) return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
         
+        // Get the oracle report
+        IJITOracle.OracleReport memory report;
+        try oracle.safeGetPrice(cache.poolId) returns (IJITOracle.OracleReport memory _report) {
+            report = _report;
+            console.log("Oracle tick:", report.tickPrice);
+            console.log("Oracle spread:", report.spread);
+            console.log("Oracle range:", report.range);
+        } catch {
+            return false;
+        }
+
+        // Get the current tick and sqrt price X96
+        (uint160 sqrtPriceX96, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, poolId);
+        console.log("Current tick: %s", currentTick);
+        console.log("Sqrt price X96: %s", sqrtPriceX96);
+
+        // Compute the range based on oracle and current pool status
+
         BeforeSwapCache memory cache;
         cache.poolId = key.toId();
         cache.zeroForOne = swapParams.zeroForOne;
         cache.inputCurrency = cache.zeroForOne ? key.currency0 : key.currency1;
         cache.tickSpacing = key.tickSpacing;
-
-        if (_hasActivePosition(cache.poolId)) return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
 
         (cache.sqrtPriceX96, cache.currentTick,,) = StateLibrary.getSlot0(poolManager, cache.poolId);
         console.log("Current tick: %s", cache.currentTick);
@@ -141,6 +173,22 @@ contract UniversalJitHook is BaseHook {
 
         return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
     }
+
+    function _clampRange(IJITOracle.OracleReport memory report, int24 currentTick, int24 tickSpacing, bool zeroForOne) internal pure returns (int24 tickLower, int24 tickUpper) {
+        // Bear in mind tickUpper must be greater than tickLower
+        // If zero for one tick will decrease
+        if (zeroForOne) {
+            tickUpper = report.buyTick < currentTick ? report.buyTick : TickAlignment.nearestUsableTickLower(currentTick, tickSpacing);
+            tickLower = tickUpper - report.buyRange;
+        } else {
+            tickLower = report.sellTick > currentTick ? report.sellTick : TickAlignment.nearestUsableTickUpper(currentTick, tickSpacing);
+            tickUpper = tickLower + report.sellRange;
+        }
+
+        // If one for zero tick will increase
+    }
+
+    function clampLiquidity(uint256 )
 
     // =========================
     // ===== AFTER SWAP (JIT) ==

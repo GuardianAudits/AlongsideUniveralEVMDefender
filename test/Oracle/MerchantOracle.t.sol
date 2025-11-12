@@ -23,7 +23,7 @@ contract MerchantControllerPriceFeedTests is Test {
         uint256[] memory prices = new uint256[](1);
         prices[0] = 150 ether;
 
-        controller = new MerchantController(multisig, operators, assets, prices, 1);
+        controller = new MerchantController(multisig, operators, assets, prices, 1, address(0));
 
         vm.prank(multisig);
         controller.grantRole(controller.MINT_LIMIT_ORACLE_UPDATER_ROLE(), multisig);

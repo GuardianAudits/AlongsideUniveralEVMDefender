@@ -7,6 +7,9 @@ import {IJITOracle} from "src/Oracle/IJITOracle.sol";
 import {IMerchantController} from "src/interfaces/IMerchantController.sol";
 
 contract UniversalDeployers is Test {
+    int24 public constant TICK_SPACING = 60;
+    int24 public constant MAX_DELTA_TICK = 120;
+
     address public immutable ORACLE_REPORTER_ADDRESS;
 
     IJITOracle universalOracle;
@@ -17,7 +20,7 @@ contract UniversalDeployers is Test {
     }
 
     function deployUniversalOracle() internal {
-        HookOracle oracle = new HookOracle();
+        HookOracle oracle = new HookOracle(MAX_DELTA_TICK, TICK_SPACING);
         universalOracle = IJITOracle(address(oracle));
 
         oracle.grantRole(oracle.ORACLE_REPORTER_ROLE(), ORACLE_REPORTER_ADDRESS);
