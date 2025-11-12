@@ -188,7 +188,9 @@ contract UniversalJitHook is BaseHook {
         // If one for zero tick will increase
     }
 
-    function clampLiquidity(uint256 )
+    function clampLiquidity() {
+
+    }
 
     // =========================
     // ===== AFTER SWAP (JIT) ==
@@ -219,10 +221,19 @@ contract UniversalJitHook is BaseHook {
         console.log("NET delta1:", net1);
 
         // 1) Cover deficits prioritizing claims and ERC20 balance of PM (INVENTORY)
-        _settleDeficits(key, net0, net1);
+        (, uint256 settledWrapped) = _settleDeficits(key, net0, net1);
 
         // 2) Positive net -> claims (mint claims to hook on behalf of MERCHANT)
-        _takeSurplusToClaims(key, net0, net1);
+        (, uint256 takenWrapped) = _takeSurplusToClaims(key, net0, net1);
+
+        // 3) Update oracle round (0->1 need to settle, 1->0 need to take)
+        (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, poolId);
+        oracle.updateRoundAfterSwap(
+            poolId,
+            (settledWrapped > 0) ? settledWrapped : takenWrapped,
+            currentTick,
+            swapParams.zeroForOne
+        );
 
         return (BaseHook.afterSwap.selector, 0);
     }
@@ -382,17 +393,17 @@ contract UniversalJitHook is BaseHook {
     // ==============================
 
     /// @dev Settle deficits prioritizing claims and ERC20 balance of PoolManager
-    function _settleDeficits(PoolKey calldata key, int128 net0, int128 net1) internal {
+    function _settleDeficits(PoolKey calldata key, int128 net0, int24 currentTick, bool zeroForOne) internal returns (uint256 settledPair, uint256 settledWrapped) {
         bool pairIs0 = _isPairCurrency(key.currency0);
         Currency pairCurrency = pairIs0 ? key.currency0 : key.currency1; // USDC
-        Currency wrappedCurrency = pairIs0 ? key.currency1 : key.currency0; // uAsset
+        Currency wrappedCurrency = pairIs0 ? key.currency1 : key.currency0; // uAsset;
 
         // Pair (USDC)
         if (pairIs0 ? (net0 < 0) : (net1 < 0)) {
-            uint256 deficitPair = uint256(uint128(-(pairIs0 ? net0 : net1)));
-            uint256 used = _offsetWithClaimsAndInventory(pairCurrency, deficitPair);
-            uint256 remain = deficitPair - used;
-            console.log("(USDC) Pair deficit:", deficitPair);
+            settledPair = uint256(uint128(-(pairIs0 ? net0 : net1)));
+            uint256 used = _offsetWithClaimsAndInventory(pairCurrency, settledPair);
+            uint256 remain = settledPair - used;
+            console.log("(USDC) Pair deficit:", settledPair);
             console.log("(USDC) Offset-used:", used);
             console.log("(USDC) Remain:", remain);
             if (remain > 0) {
@@ -402,7 +413,7 @@ contract UniversalJitHook is BaseHook {
 
         // Wrapped (uAsset)
         if (pairIs0 ? (net1 < 0) : (net0 < 0)) {
-            uint256 deficitWrapped = uint256(uint128(-(pairIs0 ? net1 : net0)));
+            settledWrapped = uint256(uint128(-(pairIs0 ? net1 : net0)));
             uint256 used = _offsetWithClaimsAndInventory(wrappedCurrency, deficitWrapped);
             uint256 remain = deficitWrapped - used;
             console.log("(uAsset) Wrapped deficit:", deficitWrapped);
@@ -419,17 +430,17 @@ contract UniversalJitHook is BaseHook {
     }
 
     /// @dev Take surplus to claims
-    function _takeSurplusToClaims(PoolKey calldata key, int128 net0, int128 net1) internal {
+    function _takeSurplusToClaims(PoolKey calldata key, int128 net0, int128 net1) internal returns (uint256 takenPair, uint256 takenWrapped) {
         if (net0 > 0) {
-            uint256 amt = uint256(uint128(net0));
-            console.log("Take claims c0 on net:", amt);
-            key.currency0.take(poolManager, address(this), amt, true);
+            takenPair = uint256(uint128(net0));
+            console.log("Take claims c0 on net:", takenPair);
+            key.currency0.take(poolManager, address(this), takenPair, true);
         }
 
         if (net1 > 0) {
-            uint256 amt = uint256(uint128(net1));
-            console.log("Take claims c1 on net:", amt);
-            key.currency1.take(poolManager, address(this), amt, true);
+            takenWrapped = uint256(uint128(net1));
+            console.log("Take claims c1 on net:", takenWrapped);
+            key.currency1.take(poolManager, address(this), takenWrapped, true);
         }
     }
 
