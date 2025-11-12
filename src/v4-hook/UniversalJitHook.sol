@@ -274,16 +274,10 @@ contract UniversalJitHook is BaseHook {
         (, uint256 settledWrapped) = _settleDeficits(key, net0, net1);
 
         // 2) Positive net -> claims (mint claims to hook on behalf of MERCHANT)
-        (, uint256 takenWrapped) = _takeSurplusToClaims(key, net0, net1);
+        _takeSurplusToClaims(key, net0, net1);
 
-        // 3) Update oracle round (0->1 need to settle, 1->0 need to take)
-        (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, poolId);
-        oracle.updateRoundAfterSwap(
-            poolId,
-            (settledWrapped > 0) ? settledWrapped : takenWrapped,
-            currentTick,
-            params.zeroForOne
-        );
+        // 3) Update oracle round
+        _updateOracleRound(key, params.zeroForOne, settledWrapped);
 
         return (BaseHook.afterSwap.selector, 0);
     }
@@ -292,8 +286,6 @@ contract UniversalJitHook is BaseHook {
         (ModifyLiquidityParams memory params,) = TransientPosition.read(poolId);
         return params.liquidityDelta != 0;
     }
-
-
 
     function _isPairCurrency(Currency currency) internal view returns (bool) {
         return Currency.unwrap(currency) == Currency.unwrap(PAIR_TOKEN);
@@ -336,6 +328,12 @@ contract UniversalJitHook is BaseHook {
     // ==============================
     // ===== Internal Functions =====
     // ==============================
+
+    /// @dev Update the oracle round
+    function _updateOracleRound(PoolKey calldata key, bool zeroForOne, uint256 settledWrapped) internal {
+        (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, key.toId());
+        oracle.updateRoundAfterSwap(key.toId(), uint128(settledWrapped), currentTick, zeroForOne);
+    }
 
     /// @dev Settle deficits prioritizing claims and ERC20 balance of PoolManager
     function _settleDeficits(PoolKey calldata key, int128 net0, int128 net1) internal returns (uint256 settledPair, uint256 settledWrapped) {
