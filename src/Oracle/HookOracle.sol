@@ -38,24 +38,46 @@ contract HookOracle is AccessControl, IJITOracle {
     address public immutable HOOK_ADDRESS;
     
     int24 public immutable MAX_DELTA_TICK;
-    int24 public immutable TICK_SPACING;
+
+    int24 private immutable TICK_SPACING_I;
+    uint24 private immutable TICK_SPACING_U;
+    
+    /* ---- Errors ---- */
+    error InvalidMaxDeltaTick();
+    error InvalidTickSpacing();
+    error MaxDeltaTickExceeded();
+    error NotHook();
+    error PriceOutOfBounds();
+    error PriceFrequency();
+    error SpreadTooLarge();
+    error SpreadTooSmall();
+    error StalePrice();
+
+    error InvalidBuyTick();
+    error InvalidSellTick();
+    error InvalidBuyRange();
+    error InvalidSellRange();
 
     /* ---- State Variables ---- */
     mapping(PoolId => OracleRound) private oracleReports;
 
     /* ---- Modifiers ---- */
     modifier onlyHook() {
-        if (msg.sender != HOOK_ADDRESS) revert NotHook();
+        _onlyHook();
         _;
     }
 
-    constructor(address hookAddress, int24 maxDeltaTick, int24 tickSpacing) {
-        if (maxDeltaTick % tickSpacing != 0) revert InvalidMaxDeltaTick();
+    constructor(address hookAddress, int24 maxDeltaTick, uint24 tickSpacing) {
+        if (_checkTick(maxDeltaTick)) revert InvalidMaxDeltaTick();
 
         HOOK_ADDRESS = hookAddress;
 
         MAX_DELTA_TICK = maxDeltaTick;
-        TICK_SPACING = tickSpacing;
+
+        // We can typecast safely since TICK_SPACING should always be positive
+        // forge-lint: disable-next-line(unsafe-typecast)
+        TICK_SPACING_I = int24(tickSpacing);
+        TICK_SPACING_U = tickSpacing;
 
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
     }
@@ -71,18 +93,17 @@ contract HookOracle is AccessControl, IJITOracle {
         }
     }
 
-    function updateRoundAfterSwap(PoolId poolId, uint256 usedLiquidity, int24 currentTick, bool zeroForOne) external onlyHook() {
+    function updateRoundAfterSwap(PoolId poolId, uint128 usedLiquidity, int24 currentTick, bool zeroForOne) external onlyHook() {
         OracleRound storage round = oracleReports[poolId];
         if (zeroForOne) {
             round.liquidity -= usedLiquidity;
             if (currentTick < round.buyTick) {
-                round.buyRange -= _abs(currentTick - round.buyTick);
+                round.buyRange -= uint16(uint24(_abs(currentTick - round.buyTick)));
                 round.buyTick = currentTick;
             }
         } else {
-            round.liquidity += usedLiquidity;
             if (currentTick > round.sellTick) {
-                round.sellRange -= _abs(currentTick - round.sellTick);
+                round.sellRange -= uint16(uint24(_abs(currentTick - round.sellTick)));
                 round.sellTick = currentTick;
             }
         }
@@ -90,20 +111,22 @@ contract HookOracle is AccessControl, IJITOracle {
 
     function getPrice(PoolId poolId) public view returns (OracleReport memory) {
         return OracleReport({
-            tickPrice: oracleReports[poolId].tickPrice,
-            spread: oracleReports[poolId].spread,
-            range: oracleReports[poolId].range,
-            timestamp: uint256(oracleReports[poolId].timestamp),
-            liquidity: uint256(oracleReports[poolId].liquidity * SCALE_FACTOR)
+            buyTick: oracleReports[poolId].buyTick,
+            sellTick: oracleReports[poolId].sellTick,
+            buyRange: oracleReports[poolId].buyRange,
+            sellRange: oracleReports[poolId].sellRange,
+            liquidity: oracleReports[poolId].liquidity,
+            timestamp: uint256(oracleReports[poolId].timestamp)
         });
     }
 
     function safeGetPrice(PoolId poolId) external view returns (OracleReport memory report) {
         console.log("Oracle safeGetPrice called with poolId:", uint256(PoolId.unwrap(poolId)));
         OracleRound memory round = oracleReports[poolId];
-        console.log("Oracle round tickPrice:", round.tickPrice);
-        console.log("Oracle round spread:", round.spread);
-        console.log("Oracle round range:", round.range);
+        console.log("Oracle round buyTick:", round.buyTick);
+        console.log("Oracle round sellTick:", round.sellTick);
+        console.log("Oracle round buyRange:", round.buyRange);
+        console.log("Oracle round sellRange:", round.sellRange);
         console.log("Oracle round liquidity:", round.liquidity);
         console.log("Oracle round timestamp:", round.timestamp);
         report = getPrice(poolId);
@@ -119,8 +142,11 @@ contract HookOracle is AccessControl, IJITOracle {
         // NOTE: Buy/Sell is considered  by zeroForOne, not uAsset-Pair
         if (update.buyTick > update.sellTick) revert InvalidBuyTick();
 
-        if (update.tickPrice % TICK_SPACING != 0) revert InvalidTickSpacing();
-        if (update.spread % TICK_SPACING != 0) revert InvalidSpreadSpacing();
+        if (!_checkTick(update.buyTick)) revert InvalidBuyTick();
+        if (!_checkTick(update.sellTick)) revert InvalidSellTick();
+
+        if (!_checkRange(update.buyRange)) revert InvalidBuyRange();
+        if (!_checkRange(update.sellRange)) revert InvalidSellRange();
 
         // Get the current oracle round
         OracleRound memory currentRound = oracleReports[update.poolId];
@@ -134,36 +160,47 @@ contract HookOracle is AccessControl, IJITOracle {
         }
 
         // Check that the delta between the current and last tick price is less than MAX_DELTA_TICK
-        int24 delta = update.tickPrice - currentRound.tickPrice;
+        int24 delta = update.buyTick - currentRound.buyTick;
         if (delta > MAX_DELTA_TICK || delta < -MAX_DELTA_TICK) {
             revert MaxDeltaTickExceeded();
         }
 
-        // Additional checks on spread and bounds:
-        // - Spread must be smaller than the range
-        // - Spread must be smaller than
-        // - tickPrice +/- spread within pool bounds
-        int24 absSpread = _abs(update.spread);
-        int24 absRange = _abs(update.range);
-        if (absSpread > absRange) revert SpreadTooSmall();
-        if (absSpread > TickMath.MAX_TICK) revert SpreadTooLarge();
+        // // Additional checks on spread and bounds:
+        // // - Spread must be smaller than the range
+        // // - Spread must be smaller than
+        // // - tickPrice +/- spread within pool bounds
+        // int24 absSpread = _abs(update.spread);
+        // int24 absRange = _abs(update.range);
+        // if (absSpread > absRange) revert SpreadTooSmall();
+        // if (absSpread > TickMath.MAX_TICK) revert SpreadTooLarge();
 
-        int24 lower = update.tickPrice - absSpread;
-        int24 upper = update.tickPrice + absSpread;
-        if (lower < TickMath.MIN_TICK || upper > TickMath.MAX_TICK) revert PriceOutOfBounds();
+        // int24 lower = update.tickPrice - absSpread;
+        // int24 upper = update.tickPrice + absSpread;
+        // if (lower < TickMath.MIN_TICK || upper > TickMath.MAX_TICK) revert PriceOutOfBounds();
 
         oracleReports[update.poolId] = OracleRound({
-            tickPrice: update.tickPrice,
-            spread: update.spread,
-            range: update.range,
-            timestamp: uint48(block.timestamp),
-            liquidity: update.liquidity
+            buyTick: update.buyTick,
+            sellTick: update.sellTick,
+            buyRange: update.buyRange,
+            sellRange: update.sellRange,
+            liquidity: update.liquidity,
+            timestamp: uint48(block.timestamp)
         });
+    }
 
-        emit PriceUpdated(update);
+    function _checkRange(uint16 range) private view returns (bool) {
+        return range != 0 && range % TICK_SPACING_U == 0;
+    }
+
+    function _checkTick(int24 tick) private view returns (bool) {
+        return tick % TICK_SPACING_I == 0 && tick <= TickMath.MAX_TICK && tick >= TickMath.MIN_TICK;
     }
 
     function _abs(int24 value) private pure returns (int24) {
         return value >= 0 ? value : -value;
+    }
+
+    function _onlyHook() private view {
+        if (msg.sender != HOOK_ADDRESS) revert NotHook();
     }
 }

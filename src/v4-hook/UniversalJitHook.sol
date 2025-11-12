@@ -66,17 +66,6 @@ contract UniversalJitHook is BaseHook {
     IJITOracle public oracle;
     IMerchantController public merchantController;
 
-    /* ---- Errors ---- */
-    error InvalidMaxDeltaTick();
-    error InvalidTickSpacing();
-    error InvalidSpreadSpacing();
-    error MaxDeltaTickExceeded();
-    error PriceOutOfBounds();
-    error PriceFrequency();
-    error SpreadTooLarge();
-    error SpreadTooSmall();
-    error StalePrice();
-
     constructor(
         IPoolManager _poolManager,
         IJITOracle _oracle,
@@ -163,18 +152,18 @@ contract UniversalJitHook is BaseHook {
         uint128 liquidityDelta = _calculateLiquidityDelta(zeroForOne, tickLower, tickUpper, liquidity);
         console.log("Liquidity delta: %s", liquidity);
 
-        ModifyLiquidityParams memory params = ModifyLiquidityParams({
+        ModifyLiquidityParams memory mlParams = ModifyLiquidityParams({
             tickLower: tickLower,
             tickUpper: tickUpper,
             liquidityDelta: int256(uint256(liquidityDelta)),
             salt: 0
         });
 
-        (BalanceDelta addDelta,) = poolManager.modifyLiquidity(key, params, bytes(""));
+        (BalanceDelta addDelta,) = poolManager.modifyLiquidity(key, mlParams, bytes(""));
         console.log("JIT add - callerDelta0:", addDelta.amount0());
         console.log("JIT add - callerDelta1:", addDelta.amount1());
 
-        TransientPosition.save(key.toId(), params, addDelta);
+        TransientPosition.save(key.toId(), mlParams, addDelta);
     }
 
     function _computeReport(PoolKey calldata key, IJITOracle.OracleReport memory report, bool zeroForOne) internal view returns (int24, int24, uint256) {    
@@ -263,6 +252,7 @@ contract UniversalJitHook is BaseHook {
         console.log("ENTERING AFTER SWAP HOOK");
         console.log("Sender:", sender);
 
+        // Read the position from transient storage and return if there is no JIT position
         PoolId poolId = key.toId();
         (ModifyLiquidityParams memory mlParams, BalanceDelta addDelta) = TransientPosition.read(poolId);
         if (mlParams.liquidityDelta == 0) return (BaseHook.afterSwap.selector, 0);

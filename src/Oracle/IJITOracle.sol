@@ -17,5 +17,5 @@ interface IJITOracle {
     // NOTE: This function must implement all the security checks and revert if the price is considered unsafe
     function safeGetPrice(PoolId poolId) external view returns (OracleReport memory report);
 
-    function updateRoundAfterSwap(PoolId poolId, uint256 usedLiquidity, int24 currentTick, bool zeroForOne) external;
+    function updateRoundAfterSwap(PoolId poolId, uint128 usedLiquidity, int24 currentTick, bool zeroForOne) external;
 }
