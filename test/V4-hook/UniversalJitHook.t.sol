@@ -1416,7 +1416,7 @@ contract UniversalJitHookTest is Test, Deployers {
         // Setup oracle JIT: band centered at 0 with spread 60, range 120 and ample liquidity
         // Ensure enough time has passed for first oracle update (MIN_FREQUENCY = 5s)
         vm.warp(block.timestamp + 6 seconds);
-        _setOraclePrice(0, 60, 120, 5_000_000);
+        _setOraclePrice(0, 60, 120, uint128(5_000_000 * SCALE_FACTOR));
 
         // Track attacker balances and pool state
         uint256 attackerPreUSDC = usdc.balanceOf(user);
@@ -1464,9 +1464,12 @@ contract UniversalJitHookTest is Test, Deployers {
             console.log("BASELINE AVG PRICE: no uAsset gained, skipping calc");
         }
 
-        console.log("AVERAGE PRICE USING ATTACK PATH:", (attackerUSDCSpent * 1e18) / attackerUAssetGained);
-        console.log("AVERAGE PRICE USING BASELINE PATH:", (baselineUSDCSpent * 1e18) / baselineUAssetGained);
+        uint256 attackerAvgPriceWad = (attackerUSDCSpent * 1e18) / attackerUAssetGained;
+        uint256 baselineAvgPriceWad = (baselineUSDCSpent * 1e18) / baselineUAssetGained;
+
+        console.log("AVERAGE PRICE USING ATTACK PATH:", attackerAvgPriceWad);
+        console.log("AVERAGE PRICE USING BASELINE PATH:", baselineAvgPriceWad);
+    
+        assertTrue(attackerAvgPriceWad > baselineAvgPriceWad, "Attack path should be more expensive than baseline path to be considered as mitigated");
     }
-
-
 }
