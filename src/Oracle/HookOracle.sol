@@ -96,7 +96,6 @@ contract HookOracle is AccessControl, IJITOracle {
     function updateRoundAfterSwap(PoolId poolId, uint128 usedLiquidity, int24 currentTick, bool zeroForOne) external onlyHook() {
         OracleRound storage round = oracleReports[poolId];
         if (zeroForOne) {
-            round.liquidity -= usedLiquidity;
             if (currentTick < round.buyTick) {
                 round.buyRange -= uint16(uint24(_abs(currentTick - round.buyTick)));
                 round.buyTick = currentTick;
@@ -107,6 +106,8 @@ contract HookOracle is AccessControl, IJITOracle {
                 round.sellTick = currentTick;
             }
         }
+
+        round.liquidity -= usedLiquidity;
     }
 
     function getPrice(PoolId poolId) public view returns (OracleReport memory) {
