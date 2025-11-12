@@ -586,7 +586,7 @@ contract UniversalJitHookTest is Test, Deployers {
     }
 
     function _pushOracleUpdate(LegacyOracleUpdate memory update) internal {
-        _pushOracleUpdate(update);
+        _toOracleUpdate(update);
     }
 
     function _toOracleUpdate(LegacyOracleUpdate memory update) internal pure returns (HookOracle.OracleUpdate memory) {
