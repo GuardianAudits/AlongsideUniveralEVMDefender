@@ -414,9 +414,9 @@ contract UniversalJitHook is BaseHook {
         // Wrapped (uAsset)
         if (pairIs0 ? (net1 < 0) : (net0 < 0)) {
             settledWrapped = uint256(uint128(-(pairIs0 ? net1 : net0)));
-            uint256 used = _offsetWithClaimsAndInventory(wrappedCurrency, deficitWrapped);
-            uint256 remain = deficitWrapped - used;
-            console.log("(uAsset) Wrapped deficit:", deficitWrapped);
+            uint256 used = _offsetWithClaimsAndInventory(wrappedCurrency, settledWrapped);
+            uint256 remain = settledWrapped - used;
+            console.log("(uAsset) Wrapped deficit:", settledWrapped);
             console.log("(uAsset) Offset-used:", used);
             console.log("(uAsset) Remain:", remain);
             if (remain > 0) {
