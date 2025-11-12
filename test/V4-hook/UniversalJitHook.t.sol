@@ -586,7 +586,9 @@ contract UniversalJitHookTest is Test, Deployers {
     }
 
     function _pushOracleUpdate(LegacyOracleUpdate memory update) internal {
-        _toOracleUpdate(update);
+        HookOracle.OracleUpdate memory oracleUpdate = _toOracleUpdate(update);
+        vm.prank(ORACLE_REPORTER_ADDRESS);
+        universalOracle.setPrice(oracleUpdate);
     }
 
     function _toOracleUpdate(LegacyOracleUpdate memory update) internal pure returns (HookOracle.OracleUpdate memory) {
@@ -684,7 +686,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Test multiple swaps without sweep between them
     function test_MultipleSwapsWithoutSweep() public {
-        _setOraclePrice(0, 60, 120, 1_000_000_000);
+        _setOraclePrice(0, 60, 120, 5_000_000_000);
 
         uint256 claims0 = _usdcClaims();
         uint256 minted0 = _mintedUasset();

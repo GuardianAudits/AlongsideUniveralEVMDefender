@@ -92,8 +92,19 @@ contract HookOracle is AccessControl, IJITOracle {
 
     function updateRoundAfterSwap(PoolId poolId, uint128 usedLiquidity, int24 currentTick, bool zeroForOne) external onlyHook() {
         OracleRound storage round = oracleReports[poolId];
+        console.log("Updating oracle round for poolId:", uint256(PoolId.unwrap(poolId)));
+        console.log("Current tick:", currentTick);
+        console.log("Zero for one:", zeroForOne);
+        console.log("Used liquidity:", usedLiquidity);
+        console.log("Current round buyTick:", round.buyTick);
+        console.log("Current round sellTick:", round.sellTick);
+        console.log("Current round buyRange:", round.buyRange);
+        console.log("Current round sellRange:", round.sellRange);
+        console.log("Current round liquidity:", round.liquidity);
+        
         if (zeroForOne) {
             if (currentTick < round.buyTick) {
+                console.log("Diff:", uint24(_abs(currentTick - round.buyTick)));
                 round.buyRange -= uint16(uint24(_abs(currentTick - round.buyTick)));
                 round.buyTick = currentTick;
             }
@@ -105,6 +116,12 @@ contract HookOracle is AccessControl, IJITOracle {
         }
 
         round.liquidity -= usedLiquidity;
+
+        console.log("Updated round buyTick:", round.buyTick);
+        console.log("Updated round sellTick:", round.sellTick);
+        console.log("Updated round buyRange:", round.buyRange);
+        console.log("Updated round sellRange:", round.sellRange);
+        console.log("Updated round liquidity:", round.liquidity);
     }
 
     function getPrice(PoolId poolId) public view returns (OracleReport memory) {
@@ -113,7 +130,7 @@ contract HookOracle is AccessControl, IJITOracle {
             sellTick: oracleReports[poolId].sellTick,
             buyRange: oracleReports[poolId].buyRange,
             sellRange: oracleReports[poolId].sellRange,
-            liquidity: oracleReports[poolId].liquidity,
+            liquidity: uint256(oracleReports[poolId].liquidity * SCALE_FACTOR),
             timestamp: uint256(oracleReports[poolId].timestamp)
         });
     }
