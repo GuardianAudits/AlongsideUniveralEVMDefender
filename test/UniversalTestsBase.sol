@@ -149,7 +149,7 @@ abstract contract UniversalTestsBase is Test, PermitSignature {
     function _setAssetWhitelist(address asset, bool allowed) internal {
         stdstore
             .target(address(merchantController))
-            .sig("assetsWhitelist(address)")
+            .sig("_isAssetWhitelisted(address)")
             .with_key(asset)
             .checked_write(allowed ? uint256(1) : uint256(0));
     }

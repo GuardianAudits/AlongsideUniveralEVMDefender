@@ -25,8 +25,9 @@ contract MerchantControllerPriceFeedTests is Test {
 
         controller = new MerchantController(multisig, operators, assets, prices, 1, address(0));
 
-        vm.prank(multisig);
+        vm.startPrank(multisig);
         controller.grantRole(controller.MINT_LIMIT_ORACLE_UPDATER_ROLE(), multisig);
+        vm.stopPrank();
     }
 
     function testInitialPriceUsedForMintValue() public {
