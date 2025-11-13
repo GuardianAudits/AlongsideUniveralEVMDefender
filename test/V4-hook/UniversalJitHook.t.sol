@@ -1506,7 +1506,7 @@ contract UniversalJitHookTest is Test, Deployers {
         uint256 iterations = 3;
 
         // Snapshot state to compare attack vs baseline fairly
-        uint256 snap = vm.snapshotState();
+        uint256 snap = vm.snapshot();
 
         // Attack scenario
         (uint256 attackerUSDCSpent, uint256 attackerUAssetGained) = _runAttackLoop(iterations, buyAmountIn, rewindAmountIn);
@@ -1524,7 +1524,7 @@ contract UniversalJitHookTest is Test, Deployers {
         // -------------------------------
         // Baseline path: same number of buys, without tiny LP or rewind
         // -------------------------------
-        bool ok = vm.revertToState(snap);
+        bool ok = vm.revertTo(snap);
         require(ok, "snapshot revert failed");
 
         (uint256 baselineUSDCSpent, uint256 baselineUAssetGained) = _runBaselineBuys(iterations, buyAmountIn);
