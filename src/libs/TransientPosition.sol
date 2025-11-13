@@ -71,4 +71,9 @@ library TransientPosition {
             tstore(add(slot, 2), 0)
         }
     }
+
+    function hasActivePosition(PoolId poolId) internal view returns (bool) {
+        (ModifyLiquidityParams memory params,) = read(poolId);
+        return params.liquidityDelta != 0;
+    }
 }

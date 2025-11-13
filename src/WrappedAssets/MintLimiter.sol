@@ -97,6 +97,10 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
         return assetPrices[asset];
     }
 
+    function isAssetWhitelisted(address asset) external view returns (bool) {
+        return _isAssetWhitelisted(asset);
+    }
+
     /* ==============================
      *   Public view functions
      * ============================== */

@@ -24,7 +24,7 @@ contract MockMerchantController is IMerchantController {
         emit Burned(uAsset, amount);
     }
 
-    function assetsWhitelist(address asset) external view override returns (bool) {
+    function isAssetWhitelisted(address asset) external view override returns (bool) {
         return true;
     }
 }

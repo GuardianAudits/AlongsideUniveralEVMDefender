@@ -19,43 +19,25 @@ import {LiquidityAmounts} from "@uniswap/v4-core/test/utils/LiquidityAmounts.sol
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 
-import {IJITOracle} from "src/oracle/IJITOracle.sol";
-import {IMerchantController} from "src/interfaces/IMerchantController.sol";
+import {IMinimalJITOracle, OracleReport} from "./interfaces/IMinimalJITOracle.sol";
+import {IMinimalMerchantController} from "./interfaces/IMinimalMerchantController.sol";
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 import {TransientPosition} from "src/libs/TransientPosition.sol";
 import {TickAlignment} from "src/libs/TickAlignment.sol";
 
-contract UniversalJitHook is BaseHook {
+import {Ownable} from "solady/auth/Ownable.sol";
+
+contract UniversalJitHook is BaseHook, Ownable {
     using PoolIdLibrary for PoolKey;
     using CurrencySettler for Currency;
     using CurrencyLibrary for Currency;
     using BalanceDeltaLibrary for BalanceDelta;
-    using SafeCast for int256;
 
     error AssetNotAllowed();
-    error MerchantControllerNotSet();
-
-    struct BeforeSwapCache {
-        PoolId poolId;
-        uint160 sqrtPriceX96;
-        int24 currentTick;
-        bool zeroForOne;
-        Currency inputCurrency;
-        int24 tickSpacing;
-    }
-
-    struct JitBuildInput {
-        bool zeroForOne;
-        bool useOracleLiquidity;
-        int24 tickSpacing;
-        int24 currentTick;
-        uint160 sqrtPriceX96;
-        int24 baseLower;
-        int24 baseUpper;
-        uint256 oracleLiquidity;
-    }
+    error PairCurrencyNotAllowed();
+    error ZeroAddress();
 
     int24 internal constant MAX_TICK = 887272;
     int24 internal constant MIN_TICK = -887272;
@@ -63,19 +45,30 @@ contract UniversalJitHook is BaseHook {
     Currency public immutable PAIR_TOKEN;
     address public immutable MERCHANT;
 
-    IJITOracle public oracle;
-    IMerchantController public merchantController;
+    IMinimalJITOracle public oracle;
+    IMinimalMerchantController public merchantController;
 
     constructor(
         IPoolManager _poolManager,
-        IJITOracle _oracle,
-        IMerchantController _merchantController,
-        IERC20 pairToken,
+        IMinimalJITOracle _oracle,
+        IMinimalMerchantController _merchantController,
+        IERC20 _pairToken,
         address _merchant
     ) BaseHook(_poolManager) {
+        // Initialize owner
+        _initializeOwner(msg.sender);
+
+        // Check for zero addresses
+        if (address(_poolManager) == address(0)) revert ZeroAddress();
+        if (address(_oracle) == address(0)) revert ZeroAddress();
+        if (address(_merchantController) == address(0)) revert ZeroAddress();
+        if (address(_pairToken) == address(0)) revert ZeroAddress();
+        if (_merchant == address(0)) revert ZeroAddress();
+
+        // Initialize other state
         oracle = _oracle;
         merchantController = _merchantController;
-        PAIR_TOKEN = Currency.wrap(address(pairToken));
+        PAIR_TOKEN = Currency.wrap(address(_pairToken));
         MERCHANT = _merchant;
     }
 
@@ -98,25 +91,23 @@ contract UniversalJitHook is BaseHook {
         });
     }
 
-    function _beforeInitialize(address, PoolKey calldata key, uint160 sqrtPriceX96) internal view override returns (bytes4) {
-        console.log("ENTERING BEFORE INITIALIZE HOOK");
-        console.log("Sqrt price X96:", sqrtPriceX96);
-
-        if (address(merchantController) == address(0)) revert MerchantControllerNotSet();
-
-        address wrappedAsset = _isPairCurrency(key.currency0) ? Currency.unwrap(key.currency1) : Currency.unwrap(key.currency0);
-
-        // Check if uAsset is whitelisted in MerchantController
-        bool isAllowed = merchantController.assetsWhitelist(wrappedAsset);
-        if (!isAllowed) revert AssetNotAllowed();
+    // ===================================
+    // ===== HOOK INTERNAL FUNCTIONS =====
+    // ===================================
+    function _beforeInitialize(address, PoolKey calldata key, uint160) internal view override onlyOwner returns (bytes4) {
+        // Check that at least one currency is PairCurrency and that the other is whitelisted as uAsset in MerchantController
+        if (_isPairCurrency(key.currency0)) {
+            if (!merchantController.isAssetWhitelisted(address(Currency.unwrap(key.currency1)))) revert AssetNotAllowed();
+        } else if (_isPairCurrency(key.currency1)) {
+            if (!merchantController.isAssetWhitelisted(address(Currency.unwrap(key.currency0)))) revert AssetNotAllowed();
+        } else {
+            revert PairCurrencyNotAllowed();
+        }   
 
         return (BaseHook.beforeInitialize.selector);
     }
-
-    // ==========================
-    // ==== BEFORE SWAP (JIT) ===
-    // ==========================
-    function _beforeSwap(address, PoolKey calldata key, SwapParams calldata swapParams, bytes calldata)
+    
+     function _beforeSwap(address, PoolKey calldata key, SwapParams calldata swapParams, bytes calldata)
         internal
         override
         returns (bytes4, BeforeSwapDelta, uint24)
@@ -126,11 +117,11 @@ contract UniversalJitHook is BaseHook {
         PoolId poolId = key.toId();
 
         // Check that a liquidity position is not already active    
-        if (_hasActivePosition(poolId)) return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
+        if (TransientPosition.hasActivePosition(poolId)) return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
         
         // Get the oracle report
-        IJITOracle.OracleReport memory report;
-        try oracle.safeGetPrice(poolId) returns (IJITOracle.OracleReport memory _report) {
+        OracleReport memory report;
+        try oracle.safeGetPrice(poolId) returns (OracleReport memory _report) {
             report = _report;
             // TODO: Console log to debug oracle report
         } catch {
@@ -148,9 +139,6 @@ contract UniversalJitHook is BaseHook {
         return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
     }
 
-    // =========================
-    // ===== AFTER SWAP (JIT) ==
-    // =========================
     function _afterSwap(address sender, PoolKey calldata key, SwapParams calldata params, BalanceDelta, bytes calldata)
         internal
         override
@@ -196,7 +184,7 @@ contract UniversalJitHook is BaseHook {
         poolManager.unlock(abi.encode(key));
     }
 
-    function unlockCallback(bytes calldata data) external onlyPoolManager returns (bytes memory) {
+    function unlockCallback(bytes calldata data) external onlyPoolManager {
         PoolKey memory key = abi.decode(data, (PoolKey));
 
         bool pairIs0 = _isPairCurrency(key.currency0);
@@ -209,7 +197,7 @@ contract UniversalJitHook is BaseHook {
             console.log("Burning wrapped claims:", wrappedClaims);
             poolManager.burn(address(this), wrappedCurrency.toId(), wrappedClaims);
             wrappedCurrency.take(poolManager, address(this), wrappedClaims, false);
-            merchantController.burn(Currency.unwrap(wrappedCurrency), address(this), wrappedClaims);
+            merchantController.burnFromHook(Currency.unwrap(wrappedCurrency), address(this), wrappedClaims);
         }
 
         // Move USDC claims to MERCHANT
@@ -219,15 +207,12 @@ contract UniversalJitHook is BaseHook {
             poolManager.burn(address(this), pairCurrency.toId(), pairClaims);
             pairCurrency.take(poolManager, MERCHANT, pairClaims, false);
         }
-
-        return "";
     }
 
     // ==============================
-    // ===== Internal Functions =====
+    // ====== Private Functions =====
     // ==============================
-
-    function _createJitPosition(PoolKey calldata key, bool zeroForOne, int24 tickLower, int24 tickUpper, uint256 liquidity) internal {
+    function _createJitPosition(PoolKey calldata key, bool zeroForOne, int24 tickLower, int24 tickUpper, uint256 liquidity) private {
         uint128 liquidityDelta = _calculateLiquidityDelta(zeroForOne, tickLower, tickUpper, liquidity);
         console.log("Liquidity delta: %s", liquidityDelta);
 
@@ -244,8 +229,89 @@ contract UniversalJitHook is BaseHook {
 
         TransientPosition.save(key.toId(), mlParams, addDelta);
     }
+    
 
-    function _computeReport(PoolKey calldata key, IJITOracle.OracleReport memory report, bool zeroForOne) internal view returns (int24, int24, uint256) {    
+    /// @dev Update the oracle round
+    function _updateOracleRound(PoolKey calldata key, bool zeroForOne, uint256 settledWrapped) private {
+        (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, key.toId());
+        oracle.updateRoundAfterSwap(key.toId(), uint128(settledWrapped), currentTick, zeroForOne);
+    }
+
+    /// @dev Settle deficits prioritizing claims and ERC20 balance of PoolManager
+    function _settleDeficits(PoolKey calldata key, int128 net0, int128 net1) private returns (uint256 settledPair, uint256 settledWrapped) {
+        bool pairIs0 = _isPairCurrency(key.currency0);
+        Currency pairCurrency = pairIs0 ? key.currency0 : key.currency1; // USDC
+        Currency wrappedCurrency = pairIs0 ? key.currency1 : key.currency0; // uAsset;
+
+        // Pair (USDC)
+        if (pairIs0 ? (net0 < 0) : (net1 < 0)) {
+            settledPair = uint256(uint128(-(pairIs0 ? net0 : net1)));
+            uint256 used = _offsetWithClaimsAndInventory(pairCurrency, settledPair);
+            uint256 remain = settledPair - used;
+            console.log("(USDC) Pair deficit:", settledPair);
+            console.log("(USDC) Offset-used:", used);
+            console.log("(USDC) Remain:", remain);
+            if (remain > 0) {
+                pairCurrency.settle(poolManager, MERCHANT, remain, false);
+            }
+        }
+
+        // Wrapped (uAsset)
+        if (pairIs0 ? (net1 < 0) : (net0 < 0)) {
+            settledWrapped = uint256(uint128(-(pairIs0 ? net1 : net0)));
+            uint256 used = _offsetWithClaimsAndInventory(wrappedCurrency, settledWrapped);
+            uint256 remain = settledWrapped - used;
+            console.log("(uAsset) Wrapped deficit:", settledWrapped);
+            console.log("(uAsset) Offset-used:", used);
+            console.log("(uAsset) Remain:", remain);
+            if (remain > 0) {
+                console.log("Mint + settle wrapped remain:", remain);
+                address w = Currency.unwrap(wrappedCurrency);
+                merchantController.mintFromHook(w, address(this), remain);
+                IERC20(w).approve(address(poolManager), remain);
+                wrappedCurrency.settle(poolManager, address(this), remain, false);
+            }
+        }
+    }
+
+    /// @dev Take surplus to claims
+    function _takeSurplusToClaims(PoolKey calldata key, int128 net0, int128 net1) private returns (uint256 takenPair, uint256 takenWrapped) {
+        if (net0 > 0) {
+            takenPair = uint256(uint128(net0));
+            console.log("Take claims c0 on net:", takenPair);
+            key.currency0.take(poolManager, address(this), takenPair, true);
+        }
+
+        if (net1 > 0) {
+            takenWrapped = uint256(uint128(net1));
+            console.log("Take claims c1 on net:", takenWrapped);
+            key.currency1.take(poolManager, address(this), takenWrapped, true);
+        }
+    }
+
+    /// @dev Offset with claims and ERC20 balance of PoolManager
+    function _offsetWithClaimsAndInventory(Currency currency, uint256 needed) private returns (uint256 used) {
+        if (needed == 0) return 0;
+
+        // Claims from hook for that currency
+        uint256 claims = poolManager.balanceOf(address(this), currency.toId());
+        if (claims == 0) return 0;
+
+        // Real ERC20 balance in the PoolManager (what can actually be "withdrawn")
+        address token = Currency.unwrap(currency);
+        uint256 pmBal = IERC20(token).balanceOf(address(poolManager)); // TODO: Check if this is necessary as claims should be 1:1 with the token
+        if (pmBal == 0) return 0;
+
+        uint256 useAmt = _min3(needed, claims, pmBal);
+        if (useAmt == 0) return 0;
+
+        console.log("Offset with claims + PM inventory:", useAmt);
+        poolManager.burn(address(this), currency.toId(), useAmt);
+
+        return useAmt;
+    }
+
+    function _computeReport(PoolKey calldata key, OracleReport memory report, bool zeroForOne) internal view returns (int24, int24, uint256) {    
         (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, key.toId());
         console.log("Current tick: %s", currentTick);
 
@@ -316,107 +382,12 @@ contract UniversalJitHook is BaseHook {
         }
     }
 
-    function _clampLiquidity(uint256 liquidity, uint24 originalRange, uint24 newRange) internal pure returns (uint256) {
-        return (liquidity * newRange) / originalRange;
-    }
-    
-    function _hasActivePosition(PoolId poolId) internal view returns (bool) {
-        (ModifyLiquidityParams memory params,) = TransientPosition.read(poolId);
-        return params.liquidityDelta != 0;
-    }
-
-    function _isPairCurrency(Currency currency) internal view returns (bool) {
+    function _isPairCurrency(Currency currency) private view returns (bool) {
         return Currency.unwrap(currency) == Currency.unwrap(PAIR_TOKEN);
     }
 
-    /// @dev Update the oracle round
-    function _updateOracleRound(PoolKey calldata key, bool zeroForOne, uint256 settledWrapped) internal {
-        (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, key.toId());
-        oracle.updateRoundAfterSwap(key.toId(), uint128(settledWrapped), currentTick, zeroForOne);
-    }
-
-    /// @dev Settle deficits prioritizing claims and ERC20 balance of PoolManager
-    function _settleDeficits(PoolKey calldata key, int128 net0, int128 net1) internal returns (uint256 settledPair, uint256 settledWrapped) {
-        bool pairIs0 = _isPairCurrency(key.currency0);
-        Currency pairCurrency = pairIs0 ? key.currency0 : key.currency1; // USDC
-        Currency wrappedCurrency = pairIs0 ? key.currency1 : key.currency0; // uAsset;
-
-        // Pair (USDC)
-        if (pairIs0 ? (net0 < 0) : (net1 < 0)) {
-            settledPair = uint256(uint128(-(pairIs0 ? net0 : net1)));
-            uint256 used = _offsetWithClaimsAndInventory(pairCurrency, settledPair);
-            uint256 remain = settledPair - used;
-            console.log("(USDC) Pair deficit:", settledPair);
-            console.log("(USDC) Offset-used:", used);
-            console.log("(USDC) Remain:", remain);
-            if (remain > 0) {
-                pairCurrency.settle(poolManager, MERCHANT, remain, false);
-            }
-        }
-
-        // Wrapped (uAsset)
-        if (pairIs0 ? (net1 < 0) : (net0 < 0)) {
-            settledWrapped = uint256(uint128(-(pairIs0 ? net1 : net0)));
-            uint256 used = _offsetWithClaimsAndInventory(wrappedCurrency, settledWrapped);
-            uint256 remain = settledWrapped - used;
-            console.log("(uAsset) Wrapped deficit:", settledWrapped);
-            console.log("(uAsset) Offset-used:", used);
-            console.log("(uAsset) Remain:", remain);
-            if (remain > 0) {
-                console.log("Mint + settle wrapped remain:", remain);
-                address w = Currency.unwrap(wrappedCurrency);
-                merchantController.mint(w, address(this), remain);
-                IERC20(w).approve(address(poolManager), remain);
-                wrappedCurrency.settle(poolManager, address(this), remain, false);
-            }
-        }
-    }
-
-    /// @dev Take surplus to claims
-    function _takeSurplusToClaims(PoolKey calldata key, int128 net0, int128 net1) internal returns (uint256 takenPair, uint256 takenWrapped) {
-        if (net0 > 0) {
-            takenPair = uint256(uint128(net0));
-            console.log("Take claims c0 on net:", takenPair);
-            key.currency0.take(poolManager, address(this), takenPair, true);
-        }
-
-        if (net1 > 0) {
-            takenWrapped = uint256(uint128(net1));
-            console.log("Take claims c1 on net:", takenWrapped);
-            key.currency1.take(poolManager, address(this), takenWrapped, true);
-        }
-    }
-
-    /// @dev Offset with claims and ERC20 balance of PoolManager
-    function _offsetWithClaimsAndInventory(Currency currency, uint256 needed) internal returns (uint256 used) {
-        if (needed == 0) return 0;
-
-        // Claims from hook for that currency
-        uint256 claims = poolManager.balanceOf(address(this), currency.toId());
-        if (claims == 0) return 0;
-
-        // Real ERC20 balance in the PoolManager (what can actually be "withdrawn")
-        address token = Currency.unwrap(currency);
-        uint256 pmBal = IERC20(token).balanceOf(address(poolManager)); // TODO: Check if this is necessary as claims should be 1:1 with the token
-        if (pmBal == 0) return 0;
-
-        uint256 useAmt = _min3(needed, claims, pmBal);
-        if (useAmt == 0) return 0;
-
-        console.log("Offset with claims + PM inventory:", useAmt);
-        poolManager.burn(address(this), currency.toId(), useAmt);
-
-        return useAmt;
-    }
-
-    function _min3(uint256 a, uint256 b, uint256 c) private pure returns (uint256) {
-        uint256 m = a < b ? a : b;
-        return m < c ? m : c;
-    }
-
-
     function _calculateLiquidityDelta(bool zeroForOne, int24 tickLower, int24 tickUpper, uint256 liquidity)
-        internal
+        private
         pure
         returns (uint128)
     {
@@ -428,4 +399,14 @@ contract UniversalJitHook is BaseHook {
 
         return zeroForOne ? LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity) : LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity);
     }
+
+    function _clampLiquidity(uint256 liquidity, uint24 originalRange, uint24 newRange) internal pure returns (uint256) {
+        return (liquidity * newRange) / originalRange;
+    }
+
+    function _min3(uint256 a, uint256 b, uint256 c) private pure returns (uint256) {
+        uint256 m = a < b ? a : b;
+        return m < c ? m : c;
+    }
+
 }
