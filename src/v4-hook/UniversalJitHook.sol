@@ -148,6 +148,85 @@ contract UniversalJitHook is BaseHook {
         return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
     }
 
+    // =========================
+    // ===== AFTER SWAP (JIT) ==
+    // =========================
+    function _afterSwap(address sender, PoolKey calldata key, SwapParams calldata params, BalanceDelta, bytes calldata)
+        internal
+        override
+        returns (bytes4, int128)
+    {
+        console.log("ENTERING AFTER SWAP HOOK");
+        console.log("Sender:", sender);
+
+        // Read the position from transient storage and return if there is no JIT position
+        PoolId poolId = key.toId();
+        (ModifyLiquidityParams memory mlParams, BalanceDelta addDelta) = TransientPosition.read(poolId);
+        if (mlParams.liquidityDelta == 0) return (BaseHook.afterSwap.selector, 0);
+
+        // Remove JIT
+        mlParams.liquidityDelta = -mlParams.liquidityDelta;
+        (BalanceDelta exitDelta,) = poolManager.modifyLiquidity(key, mlParams, bytes(""));
+        TransientPosition.clear(poolId);
+
+        console.log("JIT remove - exitDelta0:", exitDelta.amount0());
+        console.log("JIT remove - exitDelta1:", exitDelta.amount1());
+
+        int128 net0 = addDelta.amount0() + exitDelta.amount0();
+        int128 net1 = addDelta.amount1() + exitDelta.amount1();
+        console.log("NET delta0:", net0);
+        console.log("NET delta1:", net1);
+
+        // 1) Cover deficits prioritizing claims and ERC20 balance of PM (INVENTORY)
+        (, uint256 settledWrapped) = _settleDeficits(key, net0, net1);
+
+        // 2) Positive net -> claims (mint claims to hook on behalf of MERCHANT)
+        _takeSurplusToClaims(key, net0, net1);
+
+        // 3) Update oracle round
+        _updateOracleRound(key, params.zeroForOne, settledWrapped);
+
+        return (BaseHook.afterSwap.selector, 0);
+    }
+
+    // ==============================================
+    // ========== Post-swap sweeping (TX 2) =========
+    // ==============================================
+    function sweepToMerchant(PoolKey calldata key) external {
+        poolManager.unlock(abi.encode(key));
+    }
+
+    function unlockCallback(bytes calldata data) external onlyPoolManager returns (bytes memory) {
+        PoolKey memory key = abi.decode(data, (PoolKey));
+
+        bool pairIs0 = _isPairCurrency(key.currency0);
+        Currency pairCurrency = pairIs0 ? key.currency0 : key.currency1; // USDC
+        Currency wrappedCurrency = pairIs0 ? key.currency1 : key.currency0; // uAsset
+
+        // Burn wrapped claims (take to hook and burn)
+        uint256 wrappedClaims = poolManager.balanceOf(address(this), wrappedCurrency.toId());
+        if (wrappedClaims > 0) {
+            console.log("Burning wrapped claims:", wrappedClaims);
+            poolManager.burn(address(this), wrappedCurrency.toId(), wrappedClaims);
+            wrappedCurrency.take(poolManager, address(this), wrappedClaims, false);
+            merchantController.burn(Currency.unwrap(wrappedCurrency), address(this), wrappedClaims);
+        }
+
+        // Move USDC claims to MERCHANT
+        uint256 pairClaims = poolManager.balanceOf(address(this), pairCurrency.toId());
+        if (pairClaims > 0) {
+            console.log("Burning USDC claims and transferring to merchant:", pairClaims);
+            poolManager.burn(address(this), pairCurrency.toId(), pairClaims);
+            pairCurrency.take(poolManager, MERCHANT, pairClaims, false);
+        }
+
+        return "";
+    }
+
+    // ==============================
+    // ===== Internal Functions =====
+    // ==============================
+
     function _createJitPosition(PoolKey calldata key, bool zeroForOne, int24 tickLower, int24 tickUpper, uint256 liquidity) internal {
         uint128 liquidityDelta = _calculateLiquidityDelta(zeroForOne, tickLower, tickUpper, liquidity);
         console.log("Liquidity delta: %s", liquidityDelta);
@@ -240,48 +319,7 @@ contract UniversalJitHook is BaseHook {
     function _clampLiquidity(uint256 liquidity, uint24 originalRange, uint24 newRange) internal pure returns (uint256) {
         return (liquidity * newRange) / originalRange;
     }
-
-    // =========================
-    // ===== AFTER SWAP (JIT) ==
-    // =========================
-    function _afterSwap(address sender, PoolKey calldata key, SwapParams calldata params, BalanceDelta, bytes calldata)
-        internal
-        override
-        returns (bytes4, int128)
-    {
-        console.log("ENTERING AFTER SWAP HOOK");
-        console.log("Sender:", sender);
-
-        // Read the position from transient storage and return if there is no JIT position
-        PoolId poolId = key.toId();
-        (ModifyLiquidityParams memory mlParams, BalanceDelta addDelta) = TransientPosition.read(poolId);
-        if (mlParams.liquidityDelta == 0) return (BaseHook.afterSwap.selector, 0);
-
-        // Remove JIT
-        mlParams.liquidityDelta = -mlParams.liquidityDelta;
-        (BalanceDelta exitDelta,) = poolManager.modifyLiquidity(key, mlParams, bytes(""));
-        TransientPosition.clear(poolId);
-
-        console.log("JIT remove - exitDelta0:", exitDelta.amount0());
-        console.log("JIT remove - exitDelta1:", exitDelta.amount1());
-
-        int128 net0 = addDelta.amount0() + exitDelta.amount0();
-        int128 net1 = addDelta.amount1() + exitDelta.amount1();
-        console.log("NET delta0:", net0);
-        console.log("NET delta1:", net1);
-
-        // 1) Cover deficits prioritizing claims and ERC20 balance of PM (INVENTORY)
-        (, uint256 settledWrapped) = _settleDeficits(key, net0, net1);
-
-        // 2) Positive net -> claims (mint claims to hook on behalf of MERCHANT)
-        _takeSurplusToClaims(key, net0, net1);
-
-        // 3) Update oracle round
-        _updateOracleRound(key, params.zeroForOne, settledWrapped);
-
-        return (BaseHook.afterSwap.selector, 0);
-    }
-
+    
     function _hasActivePosition(PoolId poolId) internal view returns (bool) {
         (ModifyLiquidityParams memory params,) = TransientPosition.read(poolId);
         return params.liquidityDelta != 0;
@@ -290,44 +328,6 @@ contract UniversalJitHook is BaseHook {
     function _isPairCurrency(Currency currency) internal view returns (bool) {
         return Currency.unwrap(currency) == Currency.unwrap(PAIR_TOKEN);
     }
-
-    // ==============================================
-    // ========== Post-swap sweeping (TX 2) =========
-    // ==============================================
-    function sweepToMerchant(PoolKey calldata key) external {
-        poolManager.unlock(abi.encode(key));
-    }
-
-    function unlockCallback(bytes calldata data) external onlyPoolManager returns (bytes memory) {
-        PoolKey memory key = abi.decode(data, (PoolKey));
-
-        bool pairIs0 = _isPairCurrency(key.currency0);
-        Currency pairCurrency = pairIs0 ? key.currency0 : key.currency1; // USDC
-        Currency wrappedCurrency = pairIs0 ? key.currency1 : key.currency0; // uAsset
-
-        // Burn wrapped claims (take to hook and burn)
-        uint256 wrappedClaims = poolManager.balanceOf(address(this), wrappedCurrency.toId());
-        if (wrappedClaims > 0) {
-            console.log("Burning wrapped claims:", wrappedClaims);
-            poolManager.burn(address(this), wrappedCurrency.toId(), wrappedClaims);
-            wrappedCurrency.take(poolManager, address(this), wrappedClaims, false);
-            merchantController.burn(Currency.unwrap(wrappedCurrency), address(this), wrappedClaims);
-        }
-
-        // Move USDC claims to MERCHANT
-        uint256 pairClaims = poolManager.balanceOf(address(this), pairCurrency.toId());
-        if (pairClaims > 0) {
-            console.log("Burning USDC claims and transferring to merchant:", pairClaims);
-            poolManager.burn(address(this), pairCurrency.toId(), pairClaims);
-            pairCurrency.take(poolManager, MERCHANT, pairClaims, false);
-        }
-
-        return "";
-    }
-
-    // ==============================
-    // ===== Internal Functions =====
-    // ==============================
 
     /// @dev Update the oracle round
     function _updateOracleRound(PoolKey calldata key, bool zeroForOne, uint256 settledWrapped) internal {

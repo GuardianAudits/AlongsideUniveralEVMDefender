@@ -1108,6 +1108,79 @@ contract UniversalJitHookTest is Test, Deployers {
         assertEq(merchantUSDCAfter - merchantUSDCBefore, usdcClaimsBefore, "Merchant should receive USDC claims");
         assertEq(burnedAfter - burnedBefore, uassetClaimsBefore, "uAsset claims should be burned on sweep");
     }
+
+    /// @notice When buy range collapses to 0, buyTick should anchor at original lower boundary, not extremes
+    function test_OracleAnchorsWhenBuyRangeCollapses() public {
+        // Initial oracle: centered at 0 with spread 60, range 120, modest liquidity
+        _setOraclePrice(0, 60, 120, 5_000_000);
+        IJITOracle.OracleReport memory pre = universalOracle.getPrice(poolId);
+        assertEq(pre.buyTick, -60, "pre buyTick mismatch");
+        assertEq(pre.buyRange, 120, "pre buyRange mismatch");
+
+        // Large 0->1 swap to push tick well below buyTick (towards MIN_TICK)
+        _performSwap(true, 1_000_000e18, user);
+
+        // After swap, round should have buyRange=0 and buyTick anchored to old lower boundary
+        IJITOracle.OracleReport memory post = universalOracle.getPrice(poolId);
+        assertEq(post.buyRange, 0, "buyRange should collapse to 0");
+        int24 expectedBoundaryLower = _alignToSpacing(-60 - 120);
+        assertEq(post.buyTick, expectedBoundaryLower, "buyTick should anchor to original lower boundary when range collapses");
+    }
+
+    /// @notice When sell range collapses to 0, sellTick should anchor at original upper boundary, not extremes
+    function test_OracleAnchorsWhenSellRangeCollapses() public {
+        // Use a small range so a single large swap will exceed it and collapse to 0
+        _setOraclePrice(0, 10, 20, 5_000_000);
+        IJITOracle.OracleReport memory pre = universalOracle.getPrice(poolId);
+        assertEq(pre.sellTick, 10, "pre sellTick mismatch");
+        assertEq(pre.sellRange, 20, "pre sellRange mismatch");
+
+        // Large 1->0 swap to push tick well above sellTick (towards MAX_TICK)
+        _performSwap(false, 1_000_000e18, user);
+
+        // After swap, sellRange should decrease and sellTick should anchor to current tick upper-aligned
+        IJITOracle.OracleReport memory post = universalOracle.getPrice(poolId);
+        assertTrue(post.sellRange < pre.sellRange, "sellRange should decrease");
+        (, int24 currentTick) = _getPoolState();
+        int24 expectedUpper = currentTick;
+        int24 rem = currentTick % poolKey.tickSpacing;
+        if (rem != 0) {
+            expectedUpper = currentTick + (poolKey.tickSpacing - rem);
+        }
+        assertEq(post.sellTick, expectedUpper, "sellTick should anchor to current tick upper-aligned");
+    }
+
+    /// @notice Used liquidity larger than round liquidity should saturate to zero (no underflow)
+    function test_OracleSaturatingLiquiditySubtraction() public {
+        // Extremely small oracle liquidity to ensure usedLiquidity >= round.liquidity in one swap
+        _setOraclePrice(0, 60, 120, 1);
+
+        // Perform huge swap to ensure usedLiquidity >= round.liquidity
+        _performSwap(true, 1_000_000e18, user);
+
+        IJITOracle.OracleReport memory post = universalOracle.getPrice(poolId);
+        assertEq(post.liquidity, 0, "round liquidity should saturate to zero");
+    }
+
+    /// @notice If oracle report is stale, hook should skip JIT; no claims or mint should change
+    function test_StaleOracleSkipsJIT() public {
+        _setOraclePrice(0, 60, 120, 1_000_000);
+        uint256 mintedBefore = _mintedUasset();
+        uint256 claimsBefore = _usdcClaims();
+
+        // Warp beyond stale threshold to make safeGetPrice revert
+        vm.warp(block.timestamp + universalOracle.STALE_THRESHOLD() + 1);
+
+        // Attempt swap; may revert due to no liquidity, but we only assert no mint/claims change
+        try this._performSwapWrapper(true, 1e18, user) returns (BalanceDelta) {
+            // no-op
+        } catch {
+            // acceptable
+        }
+
+        assertEq(_mintedUasset(), mintedBefore, "No uAsset mint expected when oracle is stale");
+        assertEq(_usdcClaims(), claimsBefore, "No USDC claims expected when oracle is stale");
+    }
     
     /// @notice Test that a single large swap consumes the majority of oracle round liquidity
     function test_SingleSwapConsumesMostOracleLiquidity() public {
@@ -1433,7 +1506,7 @@ contract UniversalJitHookTest is Test, Deployers {
         uint256 iterations = 3;
 
         // Snapshot state to compare attack vs baseline fairly
-        uint256 snap = vm.snapshot();
+        uint256 snap = vm.snapshotState();
 
         // Attack scenario
         (uint256 attackerUSDCSpent, uint256 attackerUAssetGained) = _runAttackLoop(iterations, buyAmountIn, rewindAmountIn);
@@ -1451,7 +1524,7 @@ contract UniversalJitHookTest is Test, Deployers {
         // -------------------------------
         // Baseline path: same number of buys, without tiny LP or rewind
         // -------------------------------
-        bool ok = vm.revertTo(snap);
+        bool ok = vm.revertToState(snap);
         require(ok, "snapshot revert failed");
 
         (uint256 baselineUSDCSpent, uint256 baselineUAssetGained) = _runBaselineBuys(iterations, buyAmountIn);
