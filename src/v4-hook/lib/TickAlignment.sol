@@ -51,8 +51,9 @@ library TickAlignment {
             return tick;
         }
 
-        // Round down to the nearest aligned tick
-        return tick - remainder;
+        // Round down to the nearest aligned tick (floor division semantics for negatives)
+        // Example: tick = -61, spacing = 10, remainder = -1 -> lower = -70
+        return remainder > 0 ? (tick - remainder) : (tick - (remainder + tickSpacing));
     }
 
     /**
@@ -73,7 +74,8 @@ library TickAlignment {
         }
 
         // Round up to the nearest aligned tick
-        return tick + (tickSpacing - remainder);
+        // Example: tick = -61, spacing = 10, remainder = -1 -> upper = -60
+        return remainder > 0 ? (tick + (tickSpacing - remainder)) : (tick - remainder);
     }
 
     /**
