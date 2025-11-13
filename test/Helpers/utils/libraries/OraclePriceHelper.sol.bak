@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.26;
+
+/*
+ * Test helper to push oracle prices using a human-friendly "USDC per 1 uAsset" quote.
+ *
+ * - Accepts a PoolKey (so it works no matter if USDC is currency0 or currency1).
+ * - Computes tick from a USDC/uAsset price with proper decimals handling.
+ * - SCALE: the oracle will internally scale liquidity by 1e12; here you pass the "base units"
+ *   (e.g., 1_000_000 -> oracle stores 1_000_000 * 1e12).
+ *
+ * Assumptions:
+ * - The Uniswap V4 core libraries are available in your test environment.
+ */
+
+import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
+import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
+import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
+import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
+import {IJITOracle} from "src/oracle/IJITOracle.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
+
+interface IERC20Metadata is IERC20 {
+    function decimals() external view returns (uint8);
+}
+
+library OraclePriceHelper {
+    using PoolIdLibrary for PoolKey;
+
+    uint256 private constant WAD = 1e18;
+
+    /// @notice Babylonian integer sqrt.
+    function _sqrt(uint256 x) internal pure returns (uint256) {
+        if (x == 0) return 0;
+        // First guess
+        uint256 z = (x + 1) >> 1;
+        uint256 y = x;
+        while (z < y) {
+            y = z;
+            z = (x / z + z) >> 1;
+        }
+        return y;
+    }
+
+    /// @notice Compute sqrtPriceX96 from a rational (num/den) representing price1/price0.
+    /// @dev sqrtPriceX96 = floor( sqrt( (num/den) * 2^192 ) )
+    function _sqrtPriceX96FromFraction(uint256 num, uint256 den) internal pure returns (uint160) {
+        require(den != 0, "den=0");
+        // (num << 192) / den  with full precision
+        uint256 ratioX192 = Math.mulDiv(num, uint256(1) << 192, den);
+        uint256 sqrtX96 = _sqrt(ratioX192);
+        require(sqrtX96 <= type(uint160).max, "sqrt overflow");
+        // Clamp within v3/v4 bounds just in case
+        if (sqrtX96 < uint256(TickMath.MIN_SQRT_PRICE)) {
+            return TickMath.MIN_SQRT_PRICE;
+        }
+        if (sqrtX96 > uint256(TickMath.MAX_SQRT_PRICE)) {
+            return TickMath.MAX_SQRT_PRICE;
+        }
+        return uint160(sqrtX96);
+    }
+
+    /// @notice Compute tick from a human price "USDC per 1 unit of the *other* token", using provided decimals.
+    /// @param key PoolKey
+    /// @param usdcToken The USDC ERC20 address (the reference token)
+    /// @param usdcPerUAssetWad Price given as USDC per 1 uAsset, scaled by 1e18 (WAD).
+    /// @param dec0 decimals of currency0
+    /// @param dec1 decimals of currency1
+    function tickFromUSDCPriceWithDecimals(
+        PoolKey memory key,
+        IERC20 usdcToken,
+        uint256 usdcPerUAssetWad,
+        uint8 dec0,
+        uint8 dec1
+    ) internal pure returns (int24) {
+        // Price convention inside Uniswap: price1/price0 (token1 per token0), in raw units.
+        // We receive P = USDC/uAsset (WAD-scaled).
+        // Cases:
+        //  - If token1 == USDC, then price1/price0 = USDC/uAsset = P.
+        //  - If token0 == USDC, then price1/price0 = uAsset/USDC = 1/P.
+
+        bool usdcIs1 = (Currency.unwrap(key.currency1) == address(usdcToken));
+
+        // Build num/den for price1/price0, including decimals and WAD.
+        // Use: price1/price0_raw = P * 10^dec1 / 10^dec0  (when USDC is token1)
+        // or  = (1/P) * 10^dec1 / 10^dec0               (when USDC is token0)
+        uint256 pow10dec0 = 10 ** dec0;
+        uint256 pow10dec1 = 10 ** dec1;
+
+        uint256 num;
+        uint256 den;
+
+        if (usdcIs1) {
+            // price1/price0 = (USDC/uAsset)
+            // num/den = (P * 10^dec1) / (10^dec0)
+            // P is WAD-scaled, so multiply numerator by P and divide by WAD.
+            // To keep precision: ratioX192 uses mulDiv later; here we keep it as a fraction (num/den * 1/WAD).
+            // So: num = P * 10^dec1, den = 10^dec0 * WAD
+            num = Math.mulDiv(usdcPerUAssetWad, pow10dec1, 1); // still WAD in num
+            den = pow10dec0 * WAD;
+        } else {
+            // token0 == USDC, token1 == uAsset
+            // price1/price0 = uAsset/USDC = 1/P
+            // num/den = (10^dec1) / (P * 10^dec0)
+            // Keep WAD in denominator for precision:
+            num = pow10dec1 * WAD;
+            den = Math.mulDiv(usdcPerUAssetWad, pow10dec0, 1); // WAD in den
+        }
+
+        uint160 sqrtPriceX96 = _sqrtPriceX96FromFraction(num, den);
+        int24 tick = TickMath.getTickAtSqrtPrice(sqrtPriceX96);
+
+        // Clamp to domain (safety)
+        if (tick < TickMath.MIN_TICK) tick = TickMath.MIN_TICK;
+        if (tick > TickMath.MAX_TICK) tick = TickMath.MAX_TICK;
+
+        return tick;
+    }
+
+    /// @notice Same as above, but autodetects decimals() from the ERC20s. Useful when your mocks expose decimals().
+    function tickFromUSDCPrice(
+        PoolKey memory key,
+        IERC20 usdcToken,
+        uint256 usdcPerUAssetWad
+    ) internal view returns (int24) {
+        uint8 dec0 = IERC20Metadata(Currency.unwrap(key.currency0)).decimals();
+        uint8 dec1 = IERC20Metadata(Currency.unwrap(key.currency1)).decimals();
+        return tickFromUSDCPriceWithDecimals(key, usdcToken, usdcPerUAssetWad, dec0, dec1);
+    }
+
+    /// @notice Build an OracleUpdate from a USDC/uAsset price (WAD) and push it to the oracle.
+    /// @dev `liquidityBase` is the unscaled value; oracle will multiply by 1e12 internally.
+    function setOracleByUSDCPrice(
+        IJITOracle oracle,
+        PoolKey memory key,
+        IERC20 usdcToken,
+        uint256 usdcPerUAssetWad,
+        int24 spread,
+        int24 range,
+        uint256 liquidityBase
+    ) internal {
+        int24 tickPrice = tickFromUSDCPrice(key, usdcToken, usdcPerUAssetWad);
+
+        IJITOracle.OracleUpdate memory upd = IJITOracle.OracleUpdate({
+            poolId: key.toId(),
+            tickPrice: tickPrice,
+            spread: spread,
+            range: range,
+            liquidity: liquidityBase
+        });
+
+        oracle.setPrice(upd);
+    }
+
+    /// @notice Variant where you pass decimals explicitly (if your test tokens don’t implement decimals()).
+    function setOracleByUSDCPriceWithDecimals(
+        IJITOracle oracle,
+        PoolKey memory key,
+        IERC20 usdcToken,
+        uint256 usdcPerUAssetWad,
+        int24 spread,
+        int24 range,
+        uint256 liquidityBase,
+        uint8 dec0,
+        uint8 dec1
+    ) internal {
+        int24 tickPrice = tickFromUSDCPriceWithDecimals(key, usdcToken, usdcPerUAssetWad, dec0, dec1);
+
+        IJITOracle.OracleUpdate memory upd = IJITOracle.OracleUpdate({
+            poolId: key.toId(),
+            tickPrice: tickPrice,
+            spread: spread,
+            range: range,
+            liquidity: liquidityBase
+        });
+
+        oracle.setPrice(upd);
+    }
+}

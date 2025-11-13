@@ -6,7 +6,7 @@ import "script/base/Types.sol";
 
 import {WrapFactoryV2} from "src/WrappedAssets/WrapFactoryV2.sol";
 import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
-import {UniversalOracle} from "src/Oracle/UniversalOracle.sol";
+import {MerchantOracle} from "src/Oracle/MerchantOracle.sol";
 import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
 
 import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/UpgradeableBeacon.sol";
@@ -224,7 +224,7 @@ contract Assertions is Test {
         for (uint256 i = 0; i < assets.length; i++) {
             Asset memory asset = assets[i];
 
-            (uint8 feedType, bytes31 oracleData) = UniversalOracle(oracle).getFeed(asset.assetAddr);
+            (uint8 feedType, bytes31 oracleData) = MerchantOracle(oracle).getFeed(asset.assetAddr);
 
             assertEq(feedType, uint8(asset.feedType) + 1, string.concat("Feed type mismatch for asset ", asset.name));
             assertEq(oracleData, asset.feed, string.concat("Feed data mismatch for asset ", asset.name));
@@ -349,8 +349,8 @@ contract Assertions is Test {
     }
 
     function _assertOracleOwnership(address oracle, address expectedOwner) private view {
-        address oracleOwner = UniversalOracle(oracle).owner();
-        address pendingOwner = UniversalOracle(oracle).pendingOwner();
+        address oracleOwner = MerchantOracle(oracle).owner();
+        address pendingOwner = MerchantOracle(oracle).pendingOwner();
         assertTrue(oracleOwner == expectedOwner || pendingOwner == expectedOwner, "Oracle owner mismatch");
     }
 
@@ -361,7 +361,7 @@ contract Assertions is Test {
     }
 
     function _assertOraclePrice(address oracle, Asset memory asset) private view {
-        uint256 price = UniversalOracle(oracle).getLatestPrice(asset.assetAddr);
+        uint256 price = MerchantOracle(oracle).getLatestPrice(asset.assetAddr);
         assertEq(price, uint256(uint248(asset.feed)), string.concat("Oracle price mismatch for asset ", asset.name));
     }
 

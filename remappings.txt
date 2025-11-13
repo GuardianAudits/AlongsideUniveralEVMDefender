@@ -18,3 +18,14 @@ safe-smart-account/=lib/safe-smart-account/contracts/
 src/=src/
 script/=script/
 test/=test/
+
+@uniswap/v4-core/=lib/uniswap-hooks/lib/v4-core/
+@uniswap/v4-periphery/=lib/uniswap-hooks/lib/v4-periphery/
+v4-core/=lib/uniswap-hooks/lib/v4-core/
+v4-periphery/=lib/uniswap-hooks/lib/v4-periphery/
+
+@openzeppelin/uniswap-hooks/=lib/uniswap-hooks/
+
+hookmate/=lib/hookmate/src/
+permit2/=lib/uniswap-hooks/lib/v4-periphery/lib/permit2/
+solmate/=lib/uniswap-hooks/lib/v4-core/lib/solmate/

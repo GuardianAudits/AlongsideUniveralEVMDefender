@@ -1,9 +1,9 @@
 pragma solidity ^0.8.20;
 
-import {Test, console} from "forge-std/Test.sol";
+import {Test} from "forge-std/Test.sol";
+import {StdStorage, stdStorage} from "forge-std/StdStorage.sol";
 import {ERC20Mock} from "openzeppelin-contracts/mocks/token/ERC20Mock.sol";
 
-import {UniversalOracle} from "src/Oracle/UniversalOracle.sol";
 import {WrapFactoryV2} from "src/WrappedAssets/WrapFactoryV2.sol";
 import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
 import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
@@ -26,6 +26,7 @@ import {IValidationCallback} from "UniswapX/src/interfaces/IValidationCallback.s
 import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
 
 abstract contract UniversalTestsBase is Test, PermitSignature {
+    using stdStorage for StdStorage;
     bool public VERBOSE = false;
 
     bytes32 public constant WITNESS_ROLE = keccak256("WITNESS_ROLE");
@@ -54,7 +55,6 @@ abstract contract UniversalTestsBase is Test, PermitSignature {
 
     address public immutable WHITELISTED_DESTINATION;
 
-    UniversalOracle public oracle;
     WrapFactoryV2 public factory;
     MerchantController public merchantController;
     WrappedAssetV2[] public assets;
@@ -81,7 +81,6 @@ abstract contract UniversalTestsBase is Test, PermitSignature {
     }
 
     function _deployAll() internal {
-        _deployOracle();
         _deployMerchantController();
         _deployFactory();
         _deployAsset("Test (Universal)", "uTest");
@@ -90,45 +89,39 @@ abstract contract UniversalTestsBase is Test, PermitSignature {
         _deployReactor();
         _deployQuoter();
 
-        // User gives mockToken approval to permit 2 contract.
         vm.prank(USER);
         mockToken.approve(address(permit2), type(uint256).max);
 
         vm.startPrank(MULTISIG);
-        merchantController.grantRole(merchantController.MERCHANT_ROLE(), MERCHANT1);
-        merchantController.grantRole(merchantController.MERCHANT_ROLE(), MERCHANT2);
-        merchantController.setMintLimit(MERCHANT1, STARTING_MINT_LIMIT);
-        merchantController.setMintLimit(MERCHANT2, STARTING_MINT_LIMIT);
+        merchantController.grantRole(MERCHANT_ROLE, MERCHANT1);
+        merchantController.grantRole(MERCHANT_ROLE, MERCHANT2);
+        merchantController.grantRole(WITNESS_ROLE, WITNESS);
+        merchantController.grantRole(EXECUTOR_ROLE, EXECUTOR);
+        merchantController.grantRole(RESPONDER_ROLE, RESPONDER);
+        merchantController.grantRole(merchantController.MINT_LIMIT_ORACLE_UPDATER_ROLE(), MULTISIG);
+        merchantController.setActorMintLimit(MERCHANT1, uint104(STARTING_MINT_LIMIT));
+        merchantController.setActorMintLimit(MERCHANT2, uint104(STARTING_MINT_LIMIT));
+        merchantController.setActorMintLimit(WITNESS, type(uint104).max);
         vm.stopPrank();
 
         for (uint256 i; i < assets.length; ++i) {
             address asset = address(assets[i]);
+            _setAssetWhitelist(asset, true);
+
             vm.prank(MULTISIG);
-            oracle.setFeed(asset, UniversalOracle.FeedType.Manual, bytes31(uint248(1 ether)));
+            merchantController.setMintLimitPrice(asset, 1 ether);
 
             vm.prank(USER);
             IERC20(asset).approve(address(permit2), type(uint256).max);
         }
     }
 
-    function _deployOracle() internal returns (UniversalOracle) {
-        oracle = new UniversalOracle(MULTISIG);
-        oracle.initialize(makeAddr("SEQUENCER UPTIME FEED"), new address[](0), new UniversalOracle.Feed[](0));
-        return oracle;
-    }
-
     function _deployMerchantController() internal returns (MerchantController) {
-        require(address(oracle) != address(0), "Oracle not deployed");
+        MerchantController.Operator[] memory operators = new MerchantController.Operator[](0);
+        address[] memory assetsList = new address[](0);
+        uint256[] memory prices = new uint256[](0);
 
-        MerchantController.Operator[] memory operators = new MerchantController.Operator[](3);
-        operators[0] = MerchantController.Operator(WITNESS_ROLE, WITNESS, STARTING_MINT_LIMIT);
-        operators[1] = MerchantController.Operator(RESPONDER_ROLE, RESPONDER, 0);
-        operators[2] = MerchantController.Operator(EXECUTOR_ROLE, EXECUTOR, 0);
-
-        address[] memory whitelistedAssets;
-
-        merchantController = new MerchantController(MULTISIG);
-        merchantController.initialize(address(oracle), operators, whitelistedAssets, 1);
+        merchantController = new MerchantController(MULTISIG, operators, assetsList, prices, 1, address(0));
         return merchantController;
     }
 
@@ -150,10 +143,15 @@ abstract contract UniversalTestsBase is Test, PermitSignature {
         WrappedAssetV2 asset = WrappedAssetV2(assetProxy);
         assets.push(asset);
 
-        vm.prank(MULTISIG);
-        merchantController.setAssetWhitelist(address(asset), true);
-
         return asset;
+    }
+
+    function _setAssetWhitelist(address asset, bool allowed) internal {
+        stdstore
+            .target(address(merchantController))
+            .sig("assetsWhitelist(address)")
+            .with_key(asset)
+            .checked_write(allowed ? uint256(1) : uint256(0));
     }
 
     function _deployReactor() internal returns (ExclusiveDutchOrderReactor) {

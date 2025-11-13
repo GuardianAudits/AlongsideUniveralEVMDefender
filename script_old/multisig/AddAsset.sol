@@ -6,7 +6,7 @@ import {JsonParser} from "script/base/JsonParser.sol";
 import {Assertions} from "script/base/Assertions.sol";
 
 import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
-import {UniversalOracle} from "src/Oracle/UniversalOracle.sol";
+import {MerchantOracle} from "src/Oracle/MerchantOracle.sol";
 import {WrapFactoryV2} from "src/WrappedAssets/WrapFactoryV2.sol";
 
 import {GnosisTest, GnosisTransaction} from "test/Helpers/GnosisTest.sol";
@@ -42,7 +42,7 @@ contract UpdateAssetsScript is Script, JsonParser, Assertions {
         Asset[] memory universalAssets = _readAssets(environment, chain);
 
         MerchantController merchantController = MerchantController(universalContracts.merchantController);
-        UniversalOracle universalOracle = UniversalOracle(universalContracts.oracle);
+        MerchantOracle universalOracle = MerchantOracle(universalContracts.oracle);
 
         vm.createSelectFork(vm.rpcUrl(chain.toString()));
 
@@ -68,7 +68,7 @@ contract UpdateAssetsScript is Script, JsonParser, Assertions {
             if (feedType != uint8(universalAsset.feedType) + 1 || oracleData != universalAsset.feed) {
                 console.log("%s oracle data mismatch updating oracle", universalAsset.name);
                 console.log("feedType: %s, data: %s", vm.toString(uint8(universalAsset.feedType) + 1), vm.toString(universalAsset.feed));
-                _addCall(address(universalOracle), abi.encodeWithSelector(UniversalOracle.setFeed.selector, universalAsset.assetAddr, uint8(universalAsset.feedType) + 1, universalAsset.feed));
+                _addCall(address(universalOracle), abi.encodeWithSelector(MerchantOracle.setFeed.selector, universalAsset.assetAddr, uint8(universalAsset.feedType) + 1, universalAsset.feed));
             }
         }
 

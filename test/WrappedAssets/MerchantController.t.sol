@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.20;
 
-import {UniversalTestsBase, console} from "test/UniversalTestsBase.sol";
-import {UniversalOracle} from "src/Oracle/UniversalOracle.sol";
+import {UniversalTestsBase} from "test/UniversalTestsBase.sol";
 import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
-import {WrapFactoryV2} from "src/WrappedAssets/WrapFactoryV2.sol";
 import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
-import {UpgradeableBeacon} from "openzeppelin-contracts/proxy/beacon/UpgradeableBeacon.sol";
-import {NoncesUpgradeable} from "src/libs/NoncesUpgradeable.sol";
+import {Nonces} from "src/libs/Nonces.sol";
+import {IAccessControl} from "openzeppelin-contracts/access/IAccessControl.sol";
 
 contract MerchantControllerTests is UniversalTestsBase {
     struct AccountState {
@@ -220,31 +218,7 @@ contract MerchantControllerTests is UniversalTestsBase {
         assertEq(assets[0].balanceOf(burner), mintAmount);
     }
 
-    // ======================= MERCHANT ACCOUNT MANAGEMENT TESTS =======================
-
-    function testResetEpoch() public {
-        TestParameters memory params = _setupBaseTestParams();
-
-        bool success = _mintTokens(params.account, params.asset, 500, 1);
-        assertTrue(success);
-
-        uint256 mintedBeforeReset = merchantController.getMintedAmountLastEpoch(params.account);
-        assertTrue(mintedBeforeReset > 0);
-
-        vm.prank(EXECUTOR);
-        merchantController.resetEpoch(params.account);
-
-        uint256 mintedAfterReset = merchantController.getMintedAmountLastEpoch(params.account);
-        assertEq(mintedAfterReset, 0);
-    }
-
-    function testResetEpochInvalidAccount() public {
-        address invalidAccount = address(0x9999);
-
-        vm.prank(EXECUTOR);
-        vm.expectRevert(MerchantController.InvalidRole.selector);
-        merchantController.resetEpoch(invalidAccount);
-    }
+    // ======================= MINT LIMITER TESTS =======================
 
     function testGetMintedAmountLastEpoch(uint256 amountToMint) public {
         TestParameters memory params = _setupBaseTestParams();
@@ -258,7 +232,7 @@ contract MerchantControllerTests is UniversalTestsBase {
 
         uint256 actualMintedAmount = merchantController.getMintedAmountLastEpoch(params.account);
 
-        uint256 expectedMintedUsdValue = merchantController.amountToUsd(params.asset, params.amountToMint);
+        uint256 expectedMintedUsdValue = merchantController.calculateMintValue(params.asset, params.amountToMint);
         assertEq(actualMintedAmount, expectedMintedUsdValue);
     }
 
@@ -289,188 +263,81 @@ contract MerchantControllerTests is UniversalTestsBase {
 
         uint256 remainingLimit = merchantController.getRemainingMintLimit(params.account);
 
-        uint256 mintedUsdValue = merchantController.amountToUsd(params.asset, params.amountToMint);
+        uint256 mintedUsdValue = merchantController.calculateMintValue(params.asset, params.amountToMint);
         uint256 expectedRemainingLimit = initialLimit - mintedUsdValue;
         assertEq(remainingLimit, expectedRemainingLimit);
     }
 
-    function testGetRemainingMintLimitAfterEpochReset() public {
-        TestParameters memory params = _setupBaseTestParams();
-
-        bool success = _mintTokens(params.account, params.asset, 500, 1);
-        assertTrue(success);
-
-        uint256 remainingBefore = merchantController.getRemainingMintLimit(params.account);
-        assertTrue(remainingBefore < STARTING_MINT_LIMIT);
-
-        vm.prank(EXECUTOR);
-        merchantController.resetEpoch(params.account);
-
-        uint256 remainingAfter = merchantController.getRemainingMintLimit(params.account);
-        assertEq(remainingAfter, STARTING_MINT_LIMIT);
-    }
-
-    function testPausedMerchant(uint256 amountToMint, uint256 nonce) public {
-        TestParameters memory params = _setupBaseTestParams();
-        params.amountToMint = bound(amountToMint, 1, STARTING_MINT_LIMIT);
-        params.nonce = bound(nonce, 1, STARTING_MINT_LIMIT);
-
-        vm.prank(RESPONDER);
-        merchantController.pauseAccount(params.account);
-
-        MerchantController.Operation[] memory operations =
-            _createOperations(MerchantController.OperationType.Mint, params.asset, 100);
-
-        MerchantController.Request memory request = _createRequest(operations, params.account, 1, 1);
-
-        _signAndExecuteRequest(request, params.account, true, MerchantController.AccountPaused.selector);
-
-        vm.prank(RESPONDER);
-        merchantController.unpauseAccount(params.account);
-
-        bool success = _mintTokens(params.account, params.asset, params.amountToMint, params.nonce);
-        assertTrue(success);
-    }
-
     // ======================= AUTHENTICATION TESTS =======================
 
-    function testMintDuplicateWitnesses(uint256 amountToMint, uint256 nonce) public {
+    function testInvalidWitnessCountWithNoSigners() public {
         TestParameters memory params = _setupBaseTestParams();
-        params.amountToMint = bound(amountToMint, 1, STARTING_MINT_LIMIT);
-        params.nonce = bound(nonce, 1, STARTING_MINT_LIMIT);
-
-        vm.prank(MULTISIG);
-        merchantController.setWitnessThreshold(2);
-
         MerchantController.Operation[] memory operations =
-            _createOperation(MerchantController.OperationType.Mint, params.asset, params.amountToMint);
+            _createOperation(MerchantController.OperationType.Mint, params.asset, 100);
+        MerchantController.Request memory request = _createRequest(operations, params.account, 1, 1);
 
-        MerchantController.Request memory request = _createRequest(operations, params.account, 1, params.nonce);
+        bytes[] memory sigs = new bytes[](0);
+        _executeRequestWithWitnesses(request, params.account, sigs, true, MerchantController.InvalidWitnessCount.selector);
+    }
+
+    function testInvalidWitnessCountWithExtraSigners() public {
+        TestParameters memory params = _setupBaseTestParams();
+        MerchantController.Operation[] memory operations =
+            _createOperation(MerchantController.OperationType.Mint, params.asset, 100);
+        MerchantController.Request memory request = _createRequest(operations, params.account, 1, 1);
 
         bytes32 digest = merchantController.hashRequest(request);
         bytes[] memory sigs = new bytes[](2);
-        bytes memory witnessSig = _sign(WITNESS_KEY, digest);
-        sigs[0] = witnessSig;
-        bytes memory witnessSig2 = _sign(WITNESS_KEY, digest);
-        sigs[1] = witnessSig2;
+        sigs[0] = _sign(WITNESS_KEY, digest);
+        sigs[1] = _sign(WITNESS_KEY, digest);
 
-        vm.startPrank(params.account);
-        vm.expectRevert(NoncesUpgradeable.NonceUsed.selector);
-        merchantController.request(request, sigs);
-        vm.stopPrank();
+        _executeRequestWithWitnesses(request, params.account, sigs, true, MerchantController.InvalidWitnessCount.selector);
     }
 
-    function testMintInvalidWitnessCount() public {
+    function testNonceReuseReverts() public {
         TestParameters memory params = _setupBaseTestParams();
-
-        vm.prank(MULTISIG);
-        merchantController.setWitnessThreshold(2);
-
         MerchantController.Operation[] memory operations =
-            _createOperations(MerchantController.OperationType.Mint, params.asset, 100);
+            _createOperation(MerchantController.OperationType.Mint, params.asset, 100);
+        MerchantController.Request memory request = _createRequest(operations, params.account, 1, 1);
+
+        _signAndExecuteRequest(request, params.account, false, bytes4(0));
+        _signAndExecuteRequest(request, params.account, true, Nonces.NonceUsed.selector);
+    }
+
+    function testWitnessSignatureMustHaveRole() public {
+        TestParameters memory params = _setupBaseTestParams();
+        MerchantController.Operation[] memory operations =
+            _createOperation(MerchantController.OperationType.Mint, params.asset, 100);
+        MerchantController.Request memory request = _createRequest(operations, params.account, 1, 1);
+
+        bytes32 digest = merchantController.hashRequest(request);
+        bytes[] memory sigs = new bytes[](1);
+        sigs[0] = _sign(USER_KEY, digest);
+
+        _executeRequestWithWitnesses(
+            request, params.account, sigs, true, IAccessControl.AccessControlUnauthorizedAccount.selector
+        );
+    }
+
+    function testZeroAmountOperationReverts() public {
+        TestParameters memory params = _setupBaseTestParams();
+        MerchantController.Operation[] memory operations =
+            _createOperation(MerchantController.OperationType.Mint, params.asset, 0);
 
         MerchantController.Request memory request = _createRequest(operations, params.account, 1, 1);
 
-        _signAndExecuteRequest(request, params.account, true, MerchantController.InvalidWitnessCount.selector);
+        _signAndExecuteRequest(request, params.account, true, MerchantController.ZeroAmount.selector);
     }
 
-    // ======================= CONFIGURATION TESTS =======================
-
-    function testSetOracle() public {
-        address newOracle = address(0x1234);
-
-        vm.prank(MULTISIG);
-        merchantController.setOracle(newOracle);
-
-        assertEq(address(merchantController.oracle()), newOracle);
-    }
-
-    function testSetOracleZeroAddress() public {
-        vm.prank(MULTISIG);
-        vm.expectRevert(MerchantController.ZeroAddress.selector);
-        merchantController.setOracle(address(0));
-    }
-
-    function testSetAssetWhitelist() public {
+    function testAssetNotWhitelistedInRequest() public {
         TestParameters memory params = _setupBaseTestParams();
-        address newAsset = address(0x5678);
+        address unlisted = address(0xBEEF);
 
-        assertFalse(merchantController.assetsWhitelist(newAsset));
+        MerchantController.Operation[] memory operations =
+            _createOperation(MerchantController.OperationType.Mint, unlisted, 100);
 
-        vm.prank(MULTISIG);
-        merchantController.setAssetWhitelist(newAsset, true);
-
-        assertTrue(merchantController.assetsWhitelist(newAsset));
-
-        vm.prank(MULTISIG);
-        merchantController.setAssetWhitelist(newAsset, false);
-
-        assertFalse(merchantController.assetsWhitelist(newAsset));
-    }
-
-    function testSetAssetsWhitelist() public {
-        address[] memory newAssets = new address[](3);
-        newAssets[0] = address(0x1111);
-        newAssets[1] = address(0x2222);
-        newAssets[2] = address(0x3333);
-
-        for (uint256 i = 0; i < newAssets.length; i++) {
-            assertFalse(merchantController.assetsWhitelist(newAssets[i]));
-        }
-
-        vm.prank(MULTISIG);
-        merchantController.setAssetsWhitelist(newAssets, true);
-
-        for (uint256 i = 0; i < newAssets.length; i++) {
-            assertTrue(merchantController.assetsWhitelist(newAssets[i]));
-        }
-
-        vm.prank(MULTISIG);
-        merchantController.setAssetsWhitelist(newAssets, false);
-
-        for (uint256 i = 0; i < newAssets.length; i++) {
-            assertFalse(merchantController.assetsWhitelist(newAssets[i]));
-        }
-    }
-
-    // ======================= CONVERSION FUNCTION TESTS =======================
-
-    function testAmountToUsd() public {
-        TestParameters memory params = _setupBaseTestParams();
-        uint256 tokenAmount = 1e18;
-
-        uint256 usdValue = merchantController.amountToUsd(params.asset, tokenAmount);
-
-        uint256 price = oracle.getLatestPrice(params.asset);
-        uint256 oracleDecimals = 1e18;
-        uint256 expectedUsdValue = (price * tokenAmount) / oracleDecimals;
-
-        assertEq(usdValue, expectedUsdValue);
-    }
-
-    function testUsdToAmount() public {
-        TestParameters memory params = _setupBaseTestParams();
-        uint256 usdValue = 1000e18;
-
-        uint256 tokenAmount = merchantController.usdToAmount(params.asset, usdValue);
-
-        uint256 price = oracle.getLatestPrice(params.asset);
-        uint256 oracleDecimals = 1e18;
-        uint256 expectedTokenAmount = (usdValue * oracleDecimals) / price;
-
-        assertEq(tokenAmount, expectedTokenAmount);
-    }
-
-    function testConversionRoundtrip(uint256 startAmount) public {
-        TestParameters memory params = _setupBaseTestParams();
-        startAmount = bound(startAmount, 1e10, 1000e18);
-
-        uint256 usdValue = merchantController.amountToUsd(params.asset, startAmount);
-
-        uint256 tokenAmount = merchantController.usdToAmount(params.asset, usdValue);
-
-        uint256 tolerance = startAmount / 1e10;
-        assertApproxEqAbs(tokenAmount, startAmount, tolerance);
+        MerchantController.Request memory request = _createRequest(operations, params.account, 1, 1);
+        _signAndExecuteRequest(request, params.account, true, MerchantController.AssetNotSupported.selector);
     }
 
     // ======================= HELPER FUNCTIONS =======================
@@ -553,16 +420,27 @@ contract MerchantControllerTests is UniversalTestsBase {
         bytes memory witnessSig = _sign(WITNESS_KEY, digest);
         sigs[0] = witnessSig;
 
+        _executeRequestWithWitnesses(request, caller, sigs, expectRevert, revertSelector);
+        return witnessSig;
+    }
+
+    function _executeRequestWithWitnesses(
+        MerchantController.Request memory request,
+        address caller,
+        bytes[] memory witnessSigs,
+        bool expectRevert,
+        bytes4 revertSelector
+    ) internal {
         vm.startPrank(caller);
         if (expectRevert) {
-            vm.expectRevert(revertSelector);
-            merchantController.request(request, sigs);
-        } else {
-            merchantController.request(request, sigs);
+            if (revertSelector == bytes4(0)) {
+                vm.expectRevert();
+            } else {
+                vm.expectRevert(revertSelector);
+            }
         }
+        merchantController.request(request, witnessSigs);
         vm.stopPrank();
-
-        return witnessSig;
     }
 
     function _mintTokens(address account, address asset, uint256 amount, uint256 nonce) internal returns (bool) {

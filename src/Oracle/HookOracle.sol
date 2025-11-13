@@ -1,0 +1,273 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.26;
+
+import {console2 as console} from "forge-std/console2.sol";
+
+import {IJITOracle, PoolId} from "./IJITOracle.sol";
+import {AccessControl} from
+    "lib/uniswap-hooks/lib/v4-core/lib/openzeppelin-contracts/contracts/access/AccessControl.sol";
+import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
+import {TickAlignment} from "src/libs/TickAlignment.sol";
+
+contract HookOracle is AccessControl, IJITOracle {
+    /* ---- Type Declarations ---- */
+    struct OracleUpdate {
+        PoolId poolId;
+        int24 buyTick;
+        int24 sellTick;
+        uint16 buyRange;
+        uint16 sellRange;
+        uint128 liquidity;
+    }
+
+    struct OracleRound {
+        int24 buyTick;
+        int24 sellTick;
+        uint16 buyRange;
+        uint16 sellRange;
+        uint128 liquidity;
+        uint48 timestamp;
+    }
+
+    /* ---- Constants ---- */
+    bytes32 public constant ORACLE_REPORTER_ROLE = keccak256("ORACLE_REPORTER_ROLE");
+
+    uint256 public constant MIN_FREQUENCY = 5 seconds;
+    uint256 public constant STALE_THRESHOLD = 30 seconds;
+
+    address public immutable HOOK_ADDRESS;
+    
+    int24 public immutable MAX_DELTA_TICK;
+
+    int24 private immutable TICK_SPACING_I;
+    uint24 private immutable TICK_SPACING_U;
+    
+    /* ---- Errors ---- */
+    error InvalidMaxDeltaTick();
+    error InvalidTickSpacing();
+    error MaxDeltaTickExceeded();
+    error NotHook();
+    error PriceOutOfBounds();
+    error PriceFrequency();
+    error SpreadTooLarge();
+    error SpreadTooSmall();
+    error StalePrice();
+
+    error InvalidBuyTick();
+    error InvalidSellTick();
+    error InvalidBuyRange();
+    error InvalidSellRange();
+
+    /* ---- State Variables ---- */
+    mapping(PoolId => OracleRound) private oracleReports;
+
+    /* ---- Modifiers ---- */
+    modifier onlyHook() {
+        if (msg.sender != HOOK_ADDRESS) revert NotHook();
+        _;
+    }
+
+    constructor(address hookAddress, int24 maxDeltaTick, uint24 tickSpacing) {
+        HOOK_ADDRESS = hookAddress;
+
+        // We can typecast safely since TICK_SPACING should always be positive
+        // forge-lint: disable-next-line(unsafe-typecast)
+        TICK_SPACING_I = int24(tickSpacing);
+        TICK_SPACING_U = tickSpacing;
+        MAX_DELTA_TICK = maxDeltaTick;
+
+        _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
+    }
+
+    function setPrice(OracleUpdate memory update) external onlyRole(ORACLE_REPORTER_ROLE) {
+        _setPrice(update);
+    }
+
+    function setPrices(OracleUpdate[] memory updates) external onlyRole(ORACLE_REPORTER_ROLE) {
+        uint256 length = updates.length;
+        for (uint256 i = 0; i < length; i++) {
+            _setPrice(updates[i]);
+        }
+    }
+
+    function updateRoundAfterSwap(PoolId poolId, uint128 usedLiquidity, int24 currentTick, bool zeroForOne) external onlyHook() {
+        OracleRound storage round = oracleReports[poolId];
+        console.log("Updating oracle round for poolId:", uint256(PoolId.unwrap(poolId)));
+        console.log("Current tick:", currentTick);
+        console.log("Zero for one:", zeroForOne);
+        console.log("Used liquidity:", usedLiquidity);
+        console.log("Current round buyTick:", round.buyTick);
+        console.log("Current round sellTick:", round.sellTick);
+        console.log("Current round buyRange:", round.buyRange);
+        console.log("Current round sellRange:", round.sellRange);
+        console.log("Current round liquidity:", round.liquidity);
+        
+        if (zeroForOne) {
+            if (currentTick < round.buyTick) {
+                // Reduce remaining buy range by how far price moved, clamp at 0, then align to spacing
+                int24 diff = _abs(currentTick - round.buyTick);
+                int24 newRangeSigned = int24(uint24(round.buyRange)) - diff;
+
+                uint24 newRange;
+                if (newRangeSigned <= 0) {
+                    newRange = 0;
+                } else {
+                    newRange = uint24(uint24(newRangeSigned));
+                    // Floor to multiple of tick spacing
+                    uint24 spacing = TICK_SPACING_U;
+                    if (spacing != 0) {
+                        newRange = newRange - (newRange % spacing);
+                    }
+                }
+
+                // Decide new anchor for buyTick:
+                // - If range collapsed to 0, anchor to the boundary tick of the original band (upper - range)
+                // - Otherwise, anchor to current tick aligned downwards
+                int24 newBuyTick;
+                if (newRange == 0) {
+                    int24 boundaryLower = round.buyTick - int24(uint24(round.buyRange));
+                    newBuyTick = TickAlignment.nearestUsableTickLower(boundaryLower, TICK_SPACING_I);
+                } else {
+                    newBuyTick = TickAlignment.nearestUsableTickLower(currentTick, TICK_SPACING_I);
+                }
+                round.buyRange = uint16(newRange);
+                round.buyTick = newBuyTick;
+            }
+        } else {
+            if (currentTick > round.sellTick) {
+                // Reduce remaining sell range by how far price moved, clamp at 0, then align to spacing
+                int24 diff = _abs(currentTick - round.sellTick);
+                int24 newRangeSigned = int24(uint24(round.sellRange)) - diff;
+
+                uint24 newRange;
+                if (newRangeSigned <= 0) {
+                    newRange = 0;
+                } else {
+                    newRange = uint24(uint24(newRangeSigned));
+                    // Floor to multiple of tick spacing
+                    uint24 spacing = TICK_SPACING_U;
+                    if (spacing != 0) {
+                        newRange = newRange - (newRange % spacing);
+                    }
+                }
+
+                // Decide new anchor for sellTick:
+                // - If range collapsed to 0, anchor to the boundary tick of the original band (lower + range)
+                // - Otherwise, anchor to current tick aligned upwards
+                int24 newSellTick;
+                if (newRange == 0) {
+                    int24 boundaryUpper = round.sellTick + int24(uint24(round.sellRange));
+                    newSellTick = TickAlignment.nearestUsableTickUpper(boundaryUpper, TICK_SPACING_I);
+                } else {
+                    newSellTick = TickAlignment.nearestUsableTickUpper(currentTick, TICK_SPACING_I);
+                }
+                round.sellRange = uint16(newRange);
+                round.sellTick = newSellTick;
+            }
+        }
+
+        // Saturating subtraction to avoid underflow on unexpected ordering
+        if (usedLiquidity >= round.liquidity) {
+            round.liquidity = 0;
+        } else {
+            round.liquidity -= usedLiquidity;
+        }
+
+        console.log("Updated round buyTick:", round.buyTick);
+        console.log("Updated round sellTick:", round.sellTick);
+        console.log("Updated round buyRange:", round.buyRange);
+        console.log("Updated round sellRange:", round.sellRange);
+        console.log("Updated round liquidity:", round.liquidity);
+    }
+
+    function getPrice(PoolId poolId) public view returns (OracleReport memory) {
+        return OracleReport({
+            buyTick: oracleReports[poolId].buyTick,
+            sellTick: oracleReports[poolId].sellTick,
+            buyRange: oracleReports[poolId].buyRange,
+            sellRange: oracleReports[poolId].sellRange,
+            liquidity: uint256(oracleReports[poolId].liquidity),
+            timestamp: uint256(oracleReports[poolId].timestamp)
+        });
+    }
+
+    function safeGetPrice(PoolId poolId) external view returns (OracleReport memory report) {
+        console.log("Oracle safeGetPrice called with poolId:", uint256(PoolId.unwrap(poolId)));
+        OracleRound memory round = oracleReports[poolId];
+        console.log("Oracle round buyTick:", round.buyTick);
+        console.log("Oracle round sellTick:", round.sellTick);
+        console.log("Oracle round buyRange:", round.buyRange);
+        console.log("Oracle round sellRange:", round.sellRange);
+        console.log("Oracle round liquidity:", round.liquidity);
+        console.log("Oracle round timestamp:", round.timestamp);
+        report = getPrice(poolId);
+
+        if (report.timestamp + STALE_THRESHOLD < block.timestamp) {
+            revert StalePrice();
+        }
+
+        return report;
+    }
+
+    function _setPrice(OracleUpdate memory update) internal {
+        // NOTE: Buy/Sell is considered  by zeroForOne, not uAsset-Pair
+        if (update.buyTick > update.sellTick) revert InvalidBuyTick();
+
+        if (!_checkTick(update.buyTick)) revert InvalidBuyTick();
+        if (!_checkTick(update.sellTick)) revert InvalidSellTick();
+
+        if (!_checkRange(update.buyRange)) revert InvalidBuyRange();
+        if (!_checkRange(update.sellRange)) revert InvalidSellRange();
+
+        // Get the current oracle round
+        OracleRound memory currentRound = oracleReports[update.poolId];
+
+        // Check that at least MIN_FREQUENCY has passed since the last update
+        console.log("Block timestamp:", block.timestamp);
+        console.log("Current round timestamp:", currentRound.timestamp);
+        console.log("MIN_FREQUENCY:", MIN_FREQUENCY);
+        if (block.timestamp < currentRound.timestamp + MIN_FREQUENCY) {
+            revert PriceFrequency();
+        }
+
+        // Check that the delta between the current and last tick price is less than MAX_DELTA_TICK
+        int24 delta = update.buyTick - currentRound.buyTick;
+        if (delta > MAX_DELTA_TICK || delta < -MAX_DELTA_TICK) {
+            revert MaxDeltaTickExceeded();
+        }
+
+        // // Additional checks on spread and bounds:
+        // // - Spread must be smaller than the range
+        // // - Spread must be smaller than
+        // // - tickPrice +/- spread within pool bounds
+        // int24 absSpread = _abs(update.spread);
+        // int24 absRange = _abs(update.range);
+        // if (absSpread > absRange) revert SpreadTooSmall();
+        // if (absSpread > TickMath.MAX_TICK) revert SpreadTooLarge();
+
+        // int24 lower = update.tickPrice - absSpread;
+        // int24 upper = update.tickPrice + absSpread;
+        // if (lower < TickMath.MIN_TICK || upper > TickMath.MAX_TICK) revert PriceOutOfBounds();
+
+        oracleReports[update.poolId] = OracleRound({
+            buyTick: update.buyTick,
+            sellTick: update.sellTick,
+            buyRange: update.buyRange,
+            sellRange: update.sellRange,
+            liquidity: update.liquidity,
+            timestamp: uint48(block.timestamp)
+        });
+    }
+
+    function _checkRange(uint16 range) private view returns (bool) {
+        return range != 0 && range % TICK_SPACING_U == 0;
+    }
+
+    function _checkTick(int24 tick) private view returns (bool) {
+        return tick % TICK_SPACING_I == 0 && tick <= TickMath.MAX_TICK && tick >= TickMath.MIN_TICK;
+    }
+
+    function _abs(int24 value) private pure returns (int24) {
+        return value >= 0 ? value : -value;
+    }
+}

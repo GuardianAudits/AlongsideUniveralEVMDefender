@@ -17,3 +17,12 @@
 	path = lib/safe-smart-account
 	url = https://github.com/safe-global/safe-smart-account
 
+[submodule "lib/hookmate"]
+	path = lib/hookmate
+	url = https://github.com/akshatmittal/hookmate
+[submodule "lib/uniswap-hooks"]
+	path = lib/uniswap-hooks
+	url = https://github.com/openzeppelin/uniswap-hooks
+[submodule "lib/solady"]
+	path = lib/solady
+	url = https://github.com/Vectorized/solady
