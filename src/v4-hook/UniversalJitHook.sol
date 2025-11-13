@@ -3,29 +3,35 @@ pragma solidity ^0.8.26;
 
 import {console2 as console} from "forge-std/console2.sol";
 
+// OpenZeppelin Uniswap Hooks
 import {BaseHook} from "@openzeppelin/uniswap-hooks/src/base/BaseHook.sol";
-import {CurrencySettler} from "@openzeppelin/uniswap-hooks/src/utils/CurrencySettler.sol";
+import {CurrencySettler, IERC20} from "@openzeppelin/uniswap-hooks/src/utils/CurrencySettler.sol";
 
-import {Hooks} from "@uniswap/v4-core/src/libraries/Hooks.sol";
-import {SafeCast} from "@uniswap/v4-core/src/libraries/SafeCast.sol";
+// Uniswap V4 Core Interfaces
 import {IPoolManager, SwapParams, ModifyLiquidityParams} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
+
+// TODO: This is a utils under the test repo, check if there is any other way to do it and if it's accurate
+import {LiquidityAmounts} from "@uniswap/v4-core/test/utils/LiquidityAmounts.sol";
+
+// Uniswap V4 Core Types
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
 import {BalanceDelta, BalanceDeltaLibrary} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {BeforeSwapDelta, BeforeSwapDeltaLibrary} from "@uniswap/v4-core/src/types/BeforeSwapDelta.sol";
-import {LiquidityAmounts} from "@uniswap/v4-core/test/utils/LiquidityAmounts.sol";
 
+// Uniswap V4 Core Libraries
+import {Hooks} from "@uniswap/v4-core/src/libraries/Hooks.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 
+// Hook Interfaces
 import {IMinimalJITOracle, OracleReport} from "./interfaces/IMinimalJITOracle.sol";
 import {IMinimalMerchantController} from "./interfaces/IMinimalMerchantController.sol";
 
-import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-
-import {TransientPosition} from "src/libs/TransientPosition.sol";
-import {TickAlignment} from "src/libs/TickAlignment.sol";
+// Hook Libraries
+import {TransientPosition} from "./lib/TransientPosition.sol";
+import {TickAlignment} from "./lib/TickAlignment.sol";
 
 import {Ownable} from "solady/auth/Ownable.sol";
 
@@ -35,18 +41,15 @@ contract UniversalJitHook is BaseHook, Ownable {
     using CurrencyLibrary for Currency;
     using BalanceDeltaLibrary for BalanceDelta;
 
-    error AssetNotAllowed();
-    error PairCurrencyNotAllowed();
-    error ZeroAddress();
-
-    int24 internal constant MAX_TICK = 887272;
-    int24 internal constant MIN_TICK = -887272;
-
     Currency public immutable PAIR_TOKEN;
     address public immutable MERCHANT;
 
     IMinimalJITOracle public oracle;
     IMinimalMerchantController public merchantController;
+
+    error AssetNotAllowed();
+    error PairCurrencyNotAllowed();
+    error ZeroAddress();
 
     constructor(
         IPoolManager _poolManager,
@@ -58,18 +61,26 @@ contract UniversalJitHook is BaseHook, Ownable {
         // Initialize owner
         _initializeOwner(msg.sender);
 
+        // Set the oracle and merchant controller
+        _setOracle(_oracle);
+        _setMerchantController(_merchantController);
+
         // Check for zero addresses
         if (address(_poolManager) == address(0)) revert ZeroAddress();
-        if (address(_oracle) == address(0)) revert ZeroAddress();
-        if (address(_merchantController) == address(0)) revert ZeroAddress();
         if (address(_pairToken) == address(0)) revert ZeroAddress();
         if (_merchant == address(0)) revert ZeroAddress();
 
-        // Initialize other state
-        oracle = _oracle;
-        merchantController = _merchantController;
+        // Initialize the immutable variables
         PAIR_TOKEN = Currency.wrap(address(_pairToken));
         MERCHANT = _merchant;
+    }
+
+    function setOracle(IMinimalJITOracle _oracle) external onlyOwner {
+        _setOracle(_oracle);
+    }
+
+    function setMerchantController(IMinimalMerchantController _merchantController) external onlyOwner {
+        _setMerchantController(_merchantController);
     }
 
     function getHookPermissions() public pure override returns (Hooks.Permissions memory) {
@@ -123,7 +134,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         OracleReport memory report;
         try oracle.safeGetPrice(poolId) returns (OracleReport memory _report) {
             report = _report;
-            // TODO: Console log to debug oracle report
         } catch {
             // If the oracle report is not available, return a zero delta and skip JIT
             return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
@@ -337,6 +347,8 @@ contract UniversalJitHook is BaseHook, Ownable {
                     // TODO: Check this, should not underflow as already checked
                     uint24 newRange;
                     unchecked {
+                        // casting to 'uint24' is safe because we've already checked that tickUpper >= tickLower
+                        // forge-lint: disable-next-line(unsafe-typecast)
                         newRange = uint24(tickUpper - tickLower);
                     }
                     liquidity = _clampLiquidity(liquidity, report.sellRange, newRange);
@@ -368,6 +380,8 @@ contract UniversalJitHook is BaseHook, Ownable {
                     // TODO: Check this, should not underflow as already checked
                     uint24 newRange;
                     unchecked {
+                        // casting to 'uint24' is safe because we've already checked that tickUpper >=  tickLower
+                        // forge-lint: disable-next-line(unsafe-typecast)
                         newRange = uint24(tickUpper - tickLower);
                     }
                     liquidity = _clampLiquidity(liquidity, report.sellRange, newRange);
@@ -380,6 +394,16 @@ contract UniversalJitHook is BaseHook, Ownable {
             // Otherwise, if the current tick is below the reported sell tick, return as reported
             return (tickLower, tickUpper, liquidity);
         }
+    }
+
+    function _setOracle(IMinimalJITOracle _oracle) private {
+        if (address(_oracle) == address(0)) revert ZeroAddress();
+        oracle = _oracle;
+    }
+
+    function _setMerchantController(IMinimalMerchantController _merchantController) private {
+        if (address(_merchantController) == address(0)) revert ZeroAddress();
+        merchantController = _merchantController;
     }
 
     function _isPairCurrency(Currency currency) private view returns (bool) {

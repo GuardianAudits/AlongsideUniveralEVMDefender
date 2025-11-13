@@ -97,10 +97,6 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
         return assetPrices[asset];
     }
 
-    function isAssetWhitelisted(address asset) external view returns (bool) {
-        return _isAssetWhitelisted(asset);
-    }
-
     /* ==============================
      *   Public view functions
      * ============================== */
@@ -108,8 +104,6 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
     function calculateMintValue(address asset, uint256 amount) public view returns (uint104) {
         uint256 price = assetPrices[asset];
         if(price == 0) revert AssetNotWhitelisted();
-
-        uint256 usdValue = FixedPointMathLib.mulWad(amount, price);
 
         return SafeCastLib.toUint104(FixedPointMathLib.mulWad(amount, price));
     }

@@ -1,15 +1,22 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
+// TODO: Remove before production
 import {console2 as console} from "forge-std/console2.sol";
 
-import {IJITOracle, PoolId} from "./IJITOracle.sol";
-import {AccessControl} from
-    "lib/uniswap-hooks/lib/v4-core/lib/openzeppelin-contracts/contracts/access/AccessControl.sol";
-import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
+// OpenZeppelin Contracts
+import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
+
+// Hook Interfaces
+import {IMinimalJITOracle, OracleReport} from "./interfaces/IMinimalJITOracle.sol";
+
+// Hook Libraries
 import {TickAlignment} from "src/libs/TickAlignment.sol";
 
-contract HookOracle is AccessControl, IJITOracle {
+// Uniswap V4 Core Libraries
+import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
+
+contract UniversalJITOracle is AccessControl, IJITOracle {
     /* ---- Type Declarations ---- */
     struct OracleUpdate {
         PoolId poolId;

@@ -1,44 +1,24 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.20;
 
-import {AccessControlDefaultAdminRules} from
-    "openzeppelin-contracts/access/extensions/AccessControlDefaultAdminRules.sol";
+// OpenZeppelin Contracts
 import {EIP712} from "openzeppelin-contracts/utils/cryptography/EIP712.sol";
 import {ECDSA} from "openzeppelin-contracts/utils/cryptography/ECDSA.sol";
-import {MessageHashUtils} from "openzeppelin-contracts/utils/cryptography/MessageHashUtils.sol";
-import {SafeCast} from "openzeppelin-contracts/utils/math/SafeCast.sol";
-import {Math} from "openzeppelin-contracts/utils/math/Math.sol";
-import {Initializable} from "openzeppelin-contracts/proxy/utils/Initializable.sol";
-import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
-import {Nonces} from "src/libs/Nonces.sol";
-import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
-import {MintLimiter} from "src/WrappedAssets/MintLimiter.sol";
 
-contract MerchantController is MintLimiter, EIP712, Nonces {
-    using MessageHashUtils for bytes32;
+// Libraries
+import {Nonces} from "./lib/Nonces.sol";
+
+// Wrapped Assets Contracts
+import {WrappedAssetV2} from "./WrappedAssetV2.sol";
+import {MintLimiter} from "./MintLimiter.sol";
+
+// Minimal interface to comply with the UniversalJITHook
+import {IMinimalMerchantController} from "src/v4-hook/interfaces/IMinimalMerchantController.sol";
+
+contract MerchantController is MintLimiter, EIP712, Nonces, IMinimalMerchantController {
     using ECDSA for bytes32;
-    using SafeCast for uint256;
 
-    event TokensBurnt(address indexed asset, address indexed burner, uint256 amount);
-    event RequestProcessed(address indexed account, uint256 indexed nonce);
-
-    event AssetWhitelistSet(address indexed asset, bool whitelist);
-    event OracleSet(address indexed oracle);
-    event PauseSet(address indexed account, bool paused);
-    event EpochReset(address indexed account);
-
-    error AccountPaused();
-    error AssetNotSupported();
-    error InvalidRole();
-
-    error SignatureExpired();
-    error SignatureTooFarInFuture();
-    error ZeroAmount();
-    error NoOperations();
-    error InvalidWitnessCount();
-    error ZeroThreshold();
-    error ThresholdTooHigh();
-
+    /* Types */
     enum OperationType {
         Mint,
         Burn
@@ -63,12 +43,11 @@ contract MerchantController is MintLimiter, EIP712, Nonces {
         uint104 mintLimit;
     }
 
+    /* Constants */
     bytes32 public constant MERCHANT_ROLE = keccak256("MERCHANT_ROLE");
     bytes32 public constant WITNESS_ROLE = keccak256("WITNESS_ROLE");
     bytes32 public constant EXECUTOR_ROLE = keccak256("EXECUTOR_ROLE");
     bytes32 public constant RESPONDER_ROLE = keccak256("RESPONDER_ROLE");
-
-    uint256 public constant WITNESS_THRESHOLD = 1;
 
     uint48 internal constant ADMIN_TRANSFER_DELAY = 1 days;
 
@@ -80,24 +59,45 @@ contract MerchantController is MintLimiter, EIP712, Nonces {
     bytes32 internal constant OPERATION_TYPE_HASH = keccak256(abi.encodePacked(OPERATION_TYPE, REQUEST_TYPE));
     bytes32 internal constant REQUEST_TYPE_HASH = keccak256(abi.encodePacked(REQUEST_TYPE));
 
+    uint256 public immutable WITNESS_THRESHOLD;
     address public immutable HOOK_ADDRESS;
 
+    /* Errors */
+    error AccountPaused();
+    error AssetNotSupported();
+    error InvalidRole();
+    error InvalidWitnessCount();
+    error InvalidWitnessThreshold();
+    error NoOperations();
+    error SignatureExpired();
+    error SignatureTooFarInFuture();
+    error ThresholdTooHigh();
+    error ZeroAmount();
+    error ZeroThreshold();
+
+    /* Events */
+    event TokensBurnt(address indexed asset, address indexed burner, uint256 amount);
+    event RequestProcessed(address indexed account, uint256 indexed nonce);
+    event AssetWhitelistSet(address indexed asset, bool whitelist);
+    event OracleSet(address indexed oracle);
+    event PauseSet(address indexed account, bool paused);
+    event EpochReset(address indexed account);
+
+    /* Modifiers */
     modifier onlyHook() {
-        if (msg.sender != HOOK_ADDRESS) revert InvalidRole();
+        _onlyHook();
         _;
     }
 
-    /**
-     *
-     *     - SETUP -
-     *
-     */
+    /* Setup */
     constructor(address multisig, Operator[] memory operators, address[] memory assets, uint256[] memory prices, uint256 _witnessThreshold, address hookAddress)
         MintLimiter(ADMIN_TRANSFER_DELAY, multisig)
         EIP712("Universal Assets Merchant Controller", "2")
     {
+        if (_witnessThreshold == 0) revert InvalidWitnessThreshold();
+        WITNESS_THRESHOLD = _witnessThreshold;
         HOOK_ADDRESS = hookAddress;
-        
+
         uint256 length = operators.length;
         for (uint256 i = 0; i < length; ++i) {
             Operator memory operator = operators[i];
@@ -169,6 +169,15 @@ contract MerchantController is MintLimiter, EIP712, Nonces {
         // TODO: can we remove from to restrict burning only from the hook?
         WrappedAssetV2(asset).burn(from, amount);
      }
+
+    /**
+     *
+     *     - EXTERNAL VIEW FUNCTIONS -
+     *
+     */
+    function isAssetWhitelisted(address asset) external view override(IMinimalMerchantController) returns (bool) {
+        return _isAssetWhitelisted(asset);
+    }
 
     /**
      *
@@ -254,14 +263,19 @@ contract MerchantController is MintLimiter, EIP712, Nonces {
 
     /**
      *
-     *     - INTERNAL VIEW FUNCTIONS -
+     *     - INTERNAL VIEW AND PURE FUNCTIONS -
      *
      */
-    function _validateOperation(Operation memory op) internal view {
+    function _onlyHook() internal view {
+        if (msg.sender != HOOK_ADDRESS) revert InvalidRole();
+    }
+
+    function _hashOperation(Operation memory op) internal pure returns (bytes32) {
+        return keccak256(abi.encode(OPERATION_TYPE_HASH, op.opType, op.asset, op.amount));
+    }
+
+    function _validateOperation(Operation memory op) internal pure {
         if (op.amount == 0) revert ZeroAmount();
     }
 
-    function _hashOperation(Operation memory op) internal view returns (bytes32) {
-        return keccak256(abi.encode(OPERATION_TYPE_HASH, op.opType, op.asset, op.amount));
-    }
 }
