@@ -3,8 +3,8 @@ pragma solidity ^0.8.20;
 
 import {Test} from "forge-std/Test.sol";
 
-import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
-import {MintLimiter} from "src/WrappedAssets/MintLimiter.sol";
+import {MerchantController} from "src/assets/MerchantController.sol";
+import {MintLimiter} from "src/assets/MintLimiter.sol";
 
 contract MerchantControllerPriceFeedTests is Test {
     MerchantController internal controller;

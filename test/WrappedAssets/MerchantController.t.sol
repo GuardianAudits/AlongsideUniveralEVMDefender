@@ -2,9 +2,9 @@
 pragma solidity ^0.8.20;
 
 import {UniversalTestsBase} from "test/UniversalTestsBase.sol";
-import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
-import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
-import {Nonces} from "src/libs/Nonces.sol";
+import {MerchantController} from "src/assets/MerchantController.sol";
+import {WrappedAssetV2} from "src/assets/WrappedAssetV2.sol";
+import {Nonces} from "src/assets/lib/Nonces.sol";
 import {IAccessControl} from "openzeppelin-contracts/access/IAccessControl.sol";
 
 contract MerchantControllerTests is UniversalTestsBase {

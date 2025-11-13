@@ -4,9 +4,9 @@ import {Test} from "forge-std/Test.sol";
 import {StdStorage, stdStorage} from "forge-std/StdStorage.sol";
 import {ERC20Mock} from "openzeppelin-contracts/mocks/token/ERC20Mock.sol";
 
-import {WrapFactoryV2} from "src/WrappedAssets/WrapFactoryV2.sol";
-import {WrappedAssetV2} from "src/WrappedAssets/WrappedAssetV2.sol";
-import {MerchantController} from "src/WrappedAssets/MerchantController.sol";
+import {WrapFactoryV2} from "src/assets/WrapFactoryV2.sol";
+import {WrappedAssetV2} from "src/assets/WrappedAssetV2.sol";
+import {MerchantController} from "src/assets/MerchantController.sol";
 
 import {ExclusiveDutchOrderReactor} from "UniswapX/src/reactors/ExclusiveDutchOrderReactor.sol";
 import {ExclusiveDutchOrderLib, ExclusiveDutchOrder} from "UniswapX/src/lib/ExclusiveDutchOrderLib.sol";

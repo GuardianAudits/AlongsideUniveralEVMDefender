@@ -20,10 +20,10 @@ import {Constants} from "@uniswap/v4-core/test/utils/Constants.sol";
 import {EasyPosm} from "../Helpers/utils/libraries/EasyPosm.sol";
 import {Deployers} from "../Helpers/utils/Deployers.sol";
 
-import {HookOracle} from "src/Oracle/HookOracle.sol";
+import {UniversalJITOracle} from "src/v4-hook/UniversalJITOracle.sol";
 import {UniversalJitHook} from "src/v4-hook/UniversalJitHook.sol";
 import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
-import {IJITOracle} from "src/Oracle/IJITOracle.sol";
+import {IMinimalJITOracle, OracleReport} from "src/v4-hook/interfaces/IMinimalJITOracle.sol";
 import {MockMerchantController} from "../Helpers/utils/mocks/MockMerchantController.sol";
 interface IPermit2 {
     function approve(address token, address spender, uint160 amount, uint48 expiration) external;
@@ -141,7 +141,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
         // Sanity: fetch and verify oracle report
         console.log("Test oracle address:", address(universalOracle));
-        IJITOracle.OracleReport memory rpt = universalOracle.getPrice(poolId);
+        OracleReport memory rpt = universalOracle.getPrice(poolId);
         console.log("Oracle report from test - buyTick:", rpt.buyTick);
         console.log("Oracle report from test - sellTick:", rpt.sellTick);
         console.log("Oracle report from test - buyRange:", rpt.buyRange);
@@ -210,7 +210,7 @@ contract UniversalJitHookTest is Test, Deployers {
         _pushOracleUpdate(update);
 
         // Sanity: fetch and verify oracle report
-        IJITOracle.OracleReport memory rpt = universalOracle.getPrice(poolId);
+        OracleReport memory rpt = universalOracle.getPrice(poolId);
         console.log("Oracle report (1->0) - buyTick:", rpt.buyTick);
         console.log("Oracle report (1->0) - sellTick:", rpt.sellTick);
         console.log("Oracle report (1->0) - buyRange:", rpt.buyRange);
@@ -278,7 +278,7 @@ contract UniversalJitHookTest is Test, Deployers {
         _pushOracleUpdate(update);
 
         // Sanity: fetch and verify oracle report
-        IJITOracle.OracleReport memory rpt = universalOracle.getPrice(poolId);
+        OracleReport memory rpt = universalOracle.getPrice(poolId);
         console.log("Oracle report (1->0) - buyTick:", rpt.buyTick);
         console.log("Oracle report (1->0) - sellTick:", rpt.sellTick);
         console.log("Oracle report (1->0) - buyRange:", rpt.buyRange);
@@ -357,7 +357,7 @@ contract UniversalJitHookTest is Test, Deployers {
         _pushOracleUpdate(update);
 
         // Sanity: fetch and verify oracle report
-        IJITOracle.OracleReport memory rpt = universalOracle.getPrice(poolId);
+        OracleReport memory rpt = universalOracle.getPrice(poolId);
         console.log("Oracle report (Buy->Sell) - buyTick:", rpt.buyTick);
         console.log("Oracle report (Buy->Sell) - sellTick:", rpt.sellTick);
         console.log("Oracle report (Buy->Sell) - buyRange:", rpt.buyRange);
@@ -436,7 +436,7 @@ contract UniversalJitHookTest is Test, Deployers {
         _pushOracleUpdate(update);
 
         // Sanity: fetch and verify oracle report
-        IJITOracle.OracleReport memory rpt = universalOracle.getPrice(poolId);
+        OracleReport memory rpt = universalOracle.getPrice(poolId);
         console.log("Oracle report (1->0) - buyTick:", rpt.buyTick);
         console.log("Oracle report (1->0) - sellTick:", rpt.sellTick);
         console.log("Oracle report (1->0) - buyRange:", rpt.buyRange);
@@ -620,7 +620,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Step oracle tick towards target by at most MAX_DELTA_TICK
     function _stepOracleTowards(int24 targetTick, int24 spread, int24 range, uint128 liquidity) internal {
-        IJITOracle.OracleReport memory prev = universalOracle.getPrice(poolId);
+        OracleReport memory prev = universalOracle.getPrice(poolId);
         int24 currentTickPrice = _reportMidTick(prev);
         int24 delta = targetTick - currentTickPrice;
         int24 maxDelta = MAX_DELTA_TICK;
@@ -630,14 +630,14 @@ contract UniversalJitHookTest is Test, Deployers {
     }
 
     function _pushOracleUpdate(LegacyOracleUpdate memory update) internal {
-        HookOracle.OracleUpdate memory oracleUpdate = _toOracleUpdate(update);
+        UniversalJITOracle.OracleUpdate memory oracleUpdate = _toOracleUpdate(update);
         vm.prank(ORACLE_REPORTER_ADDRESS);
         universalOracle.setPrice(oracleUpdate);
     }
 
-    function _toOracleUpdate(LegacyOracleUpdate memory update) internal pure returns (HookOracle.OracleUpdate memory) {
+    function _toOracleUpdate(LegacyOracleUpdate memory update) internal pure returns (UniversalJITOracle.OracleUpdate memory) {
         (int24 buyTick, int24 sellTick, uint16 expectedRange) = _expectedOracleBands(update);
-        return HookOracle.OracleUpdate({
+        return UniversalJITOracle.OracleUpdate({
             poolId: update.poolId,
             buyTick: buyTick,
             sellTick: sellTick,
@@ -658,7 +658,7 @@ contract UniversalJitHookTest is Test, Deployers {
         expectedRange = _rangeToUint16(update.range);
     }
 
-    function _assertReportMatches(LegacyOracleUpdate memory update, IJITOracle.OracleReport memory rpt) internal pure {
+    function _assertReportMatches(LegacyOracleUpdate memory update, OracleReport memory rpt) internal pure {
         (int24 expectedBuyTick, int24 expectedSellTick, uint16 expectedRange) = _expectedOracleBands(update);
         assertEq(rpt.buyTick, expectedBuyTick, "buyTick mismatch");
         assertEq(rpt.sellTick, expectedSellTick, "sellTick mismatch");
@@ -667,7 +667,7 @@ contract UniversalJitHookTest is Test, Deployers {
         assertEq(rpt.liquidity, update.liquidity, "liquidity mismatch");
     }
 
-    function _reportMidTick(IJITOracle.OracleReport memory rpt) internal pure returns (int24) {
+    function _reportMidTick(OracleReport memory rpt) internal pure returns (int24) {
         return int24((int256(rpt.buyTick) + int256(rpt.sellTick)) / 2);
     }
 
@@ -1113,7 +1113,7 @@ contract UniversalJitHookTest is Test, Deployers {
     function test_OracleAnchorsWhenBuyRangeCollapses() public {
         // Initial oracle: centered at 0 with spread 60, range 120, modest liquidity
         _setOraclePrice(0, 60, 120, 5_000_000);
-        IJITOracle.OracleReport memory pre = universalOracle.getPrice(poolId);
+        OracleReport memory pre = universalOracle.getPrice(poolId);
         assertEq(pre.buyTick, -60, "pre buyTick mismatch");
         assertEq(pre.buyRange, 120, "pre buyRange mismatch");
 
@@ -1121,7 +1121,7 @@ contract UniversalJitHookTest is Test, Deployers {
         _performSwap(true, 1_000_000e18, user);
 
         // After swap, round should have buyRange=0 and buyTick anchored to old lower boundary
-        IJITOracle.OracleReport memory post = universalOracle.getPrice(poolId);
+        OracleReport memory post = universalOracle.getPrice(poolId);
         assertEq(post.buyRange, 0, "buyRange should collapse to 0");
         int24 expectedBoundaryLower = _alignToSpacing(-60 - 120);
         assertEq(post.buyTick, expectedBoundaryLower, "buyTick should anchor to original lower boundary when range collapses");
@@ -1131,7 +1131,7 @@ contract UniversalJitHookTest is Test, Deployers {
     function test_OracleAnchorsWhenSellRangeCollapses() public {
         // Use a small range so a single large swap will exceed it and collapse to 0
         _setOraclePrice(0, 10, 20, 5_000_000);
-        IJITOracle.OracleReport memory pre = universalOracle.getPrice(poolId);
+        OracleReport memory pre = universalOracle.getPrice(poolId);
         assertEq(pre.sellTick, 10, "pre sellTick mismatch");
         assertEq(pre.sellRange, 20, "pre sellRange mismatch");
 
@@ -1139,7 +1139,7 @@ contract UniversalJitHookTest is Test, Deployers {
         _performSwap(false, 1_000_000e18, user);
 
         // After swap, sellRange should decrease and sellTick should anchor to current tick upper-aligned
-        IJITOracle.OracleReport memory post = universalOracle.getPrice(poolId);
+        OracleReport memory post = universalOracle.getPrice(poolId);
         assertTrue(post.sellRange < pre.sellRange, "sellRange should decrease");
         (, int24 currentTick) = _getPoolState();
         int24 expectedUpper = currentTick;
@@ -1158,7 +1158,7 @@ contract UniversalJitHookTest is Test, Deployers {
         // Perform huge swap to ensure usedLiquidity >= round.liquidity
         _performSwap(true, 1_000_000e18, user);
 
-        IJITOracle.OracleReport memory post = universalOracle.getPrice(poolId);
+        OracleReport memory post = universalOracle.getPrice(poolId);
         assertEq(post.liquidity, 0, "round liquidity should saturate to zero");
     }
 
@@ -1190,7 +1190,7 @@ contract UniversalJitHookTest is Test, Deployers {
         _setOraclePrice(0, 60, 120, initialLiquidity);
 
         // Fetch pre-swap oracle report
-        IJITOracle.OracleReport memory pre = universalOracle.getPrice(poolId);
+        OracleReport memory pre = universalOracle.getPrice(poolId);
         assertEq(pre.liquidity, initialLiquidity, "Pre-swap liquidity mismatch");
 
         // Perform a single large 0->1 swap (USDC -> uAsset) to walk across the JIT band
@@ -1198,7 +1198,7 @@ contract UniversalJitHookTest is Test, Deployers {
         _performSwap(true, 1_000_000e18, user);
 
         // Fetch post-swap oracle report
-        IJITOracle.OracleReport memory post = universalOracle.getPrice(poolId);
+        OracleReport memory post = universalOracle.getPrice(poolId);
 
         // Compute used liquidity and assert at least 95% was consumed
         // Note: Oráculo descuenta solo lo realmente usado (settledWrapped), no necesariamente 100%
@@ -1222,7 +1222,7 @@ contract UniversalJitHookTest is Test, Deployers {
         _setOraclePrice(0, 60, 120, initialLiquidity);
 
         // Fetch pre-swap oracle report
-        IJITOracle.OracleReport memory pre = universalOracle.getPrice(poolId);
+        OracleReport memory pre = universalOracle.getPrice(poolId);
         assertEq(pre.liquidity, initialLiquidity, "Pre-swap liquidity mismatch");
 
         // Perform a single large 0->1 swap (USDC -> uAsset) to walk across the JIT band
@@ -1230,7 +1230,7 @@ contract UniversalJitHookTest is Test, Deployers {
         _performSwap(true, 1_000_000e18, user);
 
         // Fetch post-swap oracle report
-        IJITOracle.OracleReport memory post = universalOracle.getPrice(poolId);
+        OracleReport memory post = universalOracle.getPrice(poolId);
 
         // Compute used liquidity and assert at least 95% was consumed
         // Note: Oráculo descuenta solo lo realmente usado (settledWrapped), no necesariamente 100%

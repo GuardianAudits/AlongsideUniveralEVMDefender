@@ -9,14 +9,15 @@ import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 
 // Hook Interfaces
 import {IMinimalJITOracle, OracleReport} from "./interfaces/IMinimalJITOracle.sol";
+import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 
 // Hook Libraries
-import {TickAlignment} from "src/libs/TickAlignment.sol";
+import {TickAlignment} from "./lib/TickAlignment.sol";
 
 // Uniswap V4 Core Libraries
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 
-contract UniversalJITOracle is AccessControl, IJITOracle {
+contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     /* ---- Type Declarations ---- */
     struct OracleUpdate {
         PoolId poolId;
