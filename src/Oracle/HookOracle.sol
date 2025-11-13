@@ -120,9 +120,18 @@ contract HookOracle is AccessControl, IJITOracle {
                     }
                 }
 
+                // Decide new anchor for buyTick:
+                // - If range collapsed to 0, anchor to the boundary tick of the original band (upper - range)
+                // - Otherwise, anchor to current tick aligned downwards
+                int24 newBuyTick;
+                if (newRange == 0) {
+                    int24 boundaryLower = round.buyTick - int24(uint24(round.buyRange));
+                    newBuyTick = TickAlignment.nearestUsableTickLower(boundaryLower, TICK_SPACING_I);
+                } else {
+                    newBuyTick = TickAlignment.nearestUsableTickLower(currentTick, TICK_SPACING_I);
+                }
                 round.buyRange = uint16(newRange);
-                // Re-anchor buyTick to the current price aligned downwards
-                round.buyTick = TickAlignment.nearestUsableTickLower(currentTick, TICK_SPACING_I);
+                round.buyTick = newBuyTick;
             }
         } else {
             if (currentTick > round.sellTick) {
@@ -142,9 +151,18 @@ contract HookOracle is AccessControl, IJITOracle {
                     }
                 }
 
+                // Decide new anchor for sellTick:
+                // - If range collapsed to 0, anchor to the boundary tick of the original band (lower + range)
+                // - Otherwise, anchor to current tick aligned upwards
+                int24 newSellTick;
+                if (newRange == 0) {
+                    int24 boundaryUpper = round.sellTick + int24(uint24(round.sellRange));
+                    newSellTick = TickAlignment.nearestUsableTickUpper(boundaryUpper, TICK_SPACING_I);
+                } else {
+                    newSellTick = TickAlignment.nearestUsableTickUpper(currentTick, TICK_SPACING_I);
+                }
                 round.sellRange = uint16(newRange);
-                // Re-anchor sellTick to the current price aligned upwards
-                round.sellTick = TickAlignment.nearestUsableTickUpper(currentTick, TICK_SPACING_I);
+                round.sellTick = newSellTick;
             }
         }
 
@@ -213,10 +231,10 @@ contract HookOracle is AccessControl, IJITOracle {
         }
 
         // Check that the delta between the current and last tick price is less than MAX_DELTA_TICK
-        //int24 delta = update.buyTick - currentRound.buyTick;
-        //if (delta > MAX_DELTA_TICK || delta < -MAX_DELTA_TICK) {
-        //    revert MaxDeltaTickExceeded();
-        //}
+        int24 delta = update.buyTick - currentRound.buyTick;
+        if (delta > MAX_DELTA_TICK || delta < -MAX_DELTA_TICK) {
+            revert MaxDeltaTickExceeded();
+        }
 
         // // Additional checks on spread and bounds:
         // // - Spread must be smaller than the range
