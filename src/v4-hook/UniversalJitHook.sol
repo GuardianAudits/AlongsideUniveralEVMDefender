@@ -105,7 +105,7 @@ contract UniversalJitHook is BaseHook, Ownable {
     // ===================================
     // ===== HOOK INTERNAL FUNCTIONS =====
     // ===================================
-    function _beforeInitialize(address, PoolKey calldata key, uint160) internal view override onlyOwner returns (bytes4) {
+    function _beforeInitialize(address, PoolKey calldata key, uint160) internal view override onlyPoolManager returns (bytes4) {
         // Check that at least one currency is PairCurrency and that the other is whitelisted as uAsset in MerchantController
         if (_isPairCurrency(key.currency0)) {
             if (!merchantController.isAssetWhitelisted(address(Currency.unwrap(key.currency1)))) revert AssetNotAllowed();
@@ -194,7 +194,7 @@ contract UniversalJitHook is BaseHook, Ownable {
         poolManager.unlock(abi.encode(key));
     }
 
-    function unlockCallback(bytes calldata data) external onlyPoolManager {
+    function unlockCallback(bytes calldata data) external onlyPoolManager returns (bytes memory) {
         PoolKey memory key = abi.decode(data, (PoolKey));
 
         bool pairIs0 = _isPairCurrency(key.currency0);
@@ -217,6 +217,8 @@ contract UniversalJitHook is BaseHook, Ownable {
             poolManager.burn(address(this), pairCurrency.toId(), pairClaims);
             pairCurrency.take(poolManager, MERCHANT, pairClaims, false);
         }
+
+        return "";
     }
 
     // ==============================

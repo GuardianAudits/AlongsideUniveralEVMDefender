@@ -21,15 +21,9 @@
     "rev": "21dc82410445637820f600c7399a804ad55841d5"
   },
   "lib/solady": {
-    "tag": {
-      "name": "v0.1.26",
-      "rev": "acd959aa4bd04720d640bf4e6a5c71037510cc4b"
-    }
+    "rev": "acd959aa4bd04720d640bf4e6a5c71037510cc4b"
   },
   "lib/uniswap-hooks": {
-    "tag": {
-      "name": "v1.1.0",
-      "rev": "e59fe72c110c3862eec9b332530dce49ca506bbb"
-    }
+    "rev": "e59fe72c110c3862eec9b332530dce49ca506bbb"
   }
 }
