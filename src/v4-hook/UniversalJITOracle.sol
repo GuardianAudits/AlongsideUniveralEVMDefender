@@ -120,17 +120,18 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
                 if (newRangeSigned <= 0) {
                     newRange = 0;
                 } else {
-                    newRange = uint24(uint24(newRangeSigned));
-                    // Floor to multiple of tick spacing
+                    newRange = uint24(newRangeSigned);
+                    // Ceil to multiple of tick spacing
                     uint24 spacing = TICK_SPACING_U;
                     if (spacing != 0) {
-                        newRange = newRange - (newRange % spacing);
+                        uint24 rem = newRange % spacing;
+                        if (rem != 0) newRange += (spacing - rem);
                     }
                 }
 
                 // Decide new anchor for buyTick:
                 // - If range collapsed to 0, anchor to the boundary tick of the original band (upper - range)
-                // - Otherwise, anchor to current tick aligned downwards
+                // - Otherwise, anchor to current tick aligned upwards
                 int24 newBuyTick;
                 if (newRange == 0) {
                     int24 boundaryLower = round.buyTick - int24(uint24(round.buyRange));
@@ -151,17 +152,18 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
                 if (newRangeSigned <= 0) {
                     newRange = 0;
                 } else {
-                    newRange = uint24(uint24(newRangeSigned));
-                    // Floor to multiple of tick spacing
+                    newRange = uint24(newRangeSigned);
+                    // Ceil to multiple of tick spacing
                     uint24 spacing = TICK_SPACING_U;
                     if (spacing != 0) {
-                        newRange = newRange - (newRange % spacing);
+                        uint24 rem = newRange % spacing;
+                        if (rem != 0) newRange += (spacing - rem);
                     }
                 }
 
                 // Decide new anchor for sellTick:
                 // - If range collapsed to 0, anchor to the boundary tick of the original band (lower + range)
-                // - Otherwise, anchor to current tick aligned upwards
+                // - Otherwise, anchor to current tick aligned downwards
                 int24 newSellTick;
                 if (newRange == 0) {
                     int24 boundaryUpper = round.sellTick + int24(uint24(round.sellRange));

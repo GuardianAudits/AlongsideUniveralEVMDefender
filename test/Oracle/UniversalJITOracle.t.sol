@@ -99,13 +99,16 @@ contract UniversalJITOracleTest is Test {
         assertEq(rpt.buyRange, 120, "buyRange unchanged");
     }
 
-    function test_UpdateRoundRangeFloorsToSpacing() public {
-        // Current buyTick = -60, range=120; move 7 ticks below
-        // Expect newRange = floor((120 - 7), 10) = 110
+    function test_UpdateRoundRangeCeilsToSpacing() public {
         vm.prank(hook);
         oracle.updateRoundAfterSwap(poolId, 0, -67, true);
         OracleReport memory rpt = oracle.getPrice(poolId);
-        assertEq(rpt.buyRange, 110, "buyRange should floor to multiple of spacing");
+        assertEq(rpt.buyRange, 120, "buyRange should floor to multiple of spacing");
+
+        vm.prank(hook);
+        oracle.updateRoundAfterSwap(poolId, 0, -71, true);
+        OracleReport memory rpt2 = oracle.getPrice(poolId);
+        assertEq(rpt2.buyRange, 110, "buyRange should ceil to multiple of spacing");
     }
 
     function test_MaxDeltaTickBoundary() public {
@@ -142,5 +145,4 @@ contract UniversalJITOracleTest is Test {
         assertTrue(rpt.timestamp + oracle.STALE_THRESHOLD() >= block.timestamp, "should not be stale");
     }
 }
-
 

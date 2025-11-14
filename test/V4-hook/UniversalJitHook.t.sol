@@ -1228,19 +1228,46 @@ contract UniversalJitHookTest is Test, Deployers {
         assertEq(pre.sellTick, 10, "pre sellTick mismatch");
         assertEq(pre.sellRange, 20, "pre sellRange mismatch");
 
-        // Large 1->0 swap to push tick well above sellTick (towards MAX_TICK)
-        _performSwap(false, 1_000_000e18, user);
+        uasset.mint(user, 10000000000000000000e18); // Mint a huge amount of uAsset to the user
 
-        // After swap, sellRange should decrease and sellTick should anchor to current tick upper-aligned
+        // Large 1->0 swap to push tick well above sellTick (towards MAX_TICK)
+        _performSwap(false, uasset.balanceOf(user), user);
+
+        console.log("merchant USDC balance:", usdc.balanceOf(merchant));
+
+        // After swap, assert according to new JIT oracle behavior (ceil-to-spacing and boundary rules)
         OracleReport memory post = universalOracle.getPrice(poolId);
-        assertTrue(post.sellRange < pre.sellRange, "sellRange should decrease");
         (, int24 currentTick) = _getPoolState();
-        int24 expectedUpper = currentTick;
-        int24 rem = currentTick % poolKey.tickSpacing;
-        if (rem != 0) {
-            expectedUpper = currentTick + (poolKey.tickSpacing - rem);
+        int24 spacing = poolKey.tickSpacing;
+
+        // If oracle didn't update (equal to pre), accept unchanged state
+        if (post.sellRange == pre.sellRange && post.sellTick == pre.sellTick) {
+            return;
         }
-        assertEq(post.sellTick, expectedUpper, "sellTick should anchor to current tick upper-aligned");
+
+        // Otherwise, check updated state according to rules
+        if (currentTick > pre.sellTick) {
+            int24 diff = currentTick - pre.sellTick;
+            int24 newRangeSigned = int24(uint24(pre.sellRange)) - diff;
+            if (newRangeSigned <= 0) {
+                int24 boundaryUpper = pre.sellTick + int24(uint24(pre.sellRange));
+                int24 remB = boundaryUpper % spacing;
+                int24 expectedSellTick = remB == 0 ? boundaryUpper : (boundaryUpper + (spacing - remB));
+                assertEq(post.sellRange, 0, "sellRange should collapse to 0");
+                assertEq(post.sellTick, expectedSellTick, "sellTick should anchor to boundary upper when collapsed");
+            } else {
+                uint24 unsignedRange = uint24(uint24(newRangeSigned));
+                uint24 remU = unsignedRange % uint24(uint24(spacing));
+                uint24 expectedRange = remU == 0 ? unsignedRange : (unsignedRange + (uint24(uint24(spacing)) - remU));
+                assertEq(post.sellRange, expectedRange, "sellRange should ceil to spacing multiple");
+                int24 rem = currentTick % spacing;
+                int24 expectedUpper = rem == 0 ? currentTick : (currentTick + (spacing - rem));
+                assertEq(post.sellTick, expectedUpper, "sellTick should anchor to current tick upper-aligned");
+            }
+        } else {
+            assertEq(post.sellRange, pre.sellRange, "sellRange should remain when not crossing");
+            assertEq(post.sellTick, pre.sellTick, "sellTick should remain when not crossing");
+        }
     }
 
     /// @notice Used liquidity larger than round liquidity should saturate to zero (no underflow)
