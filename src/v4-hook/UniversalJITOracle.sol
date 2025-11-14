@@ -134,9 +134,9 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
                 int24 newBuyTick;
                 if (newRange == 0) {
                     int24 boundaryLower = round.buyTick - int24(uint24(round.buyRange));
-                    newBuyTick = TickAlignment.nearestUsableTickLower(boundaryLower, TICK_SPACING_I);
+                    newBuyTick = TickAlignment.nearestUsableTickUpper(boundaryLower, TICK_SPACING_I);
                 } else {
-                    newBuyTick = TickAlignment.nearestUsableTickLower(currentTick, TICK_SPACING_I);
+                    newBuyTick = TickAlignment.nearestUsableTickUpper(currentTick, TICK_SPACING_I);
                 }
                 round.buyRange = uint16(newRange);
                 round.buyTick = newBuyTick;
@@ -165,9 +165,9 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
                 int24 newSellTick;
                 if (newRange == 0) {
                     int24 boundaryUpper = round.sellTick + int24(uint24(round.sellRange));
-                    newSellTick = TickAlignment.nearestUsableTickUpper(boundaryUpper, TICK_SPACING_I);
+                    newSellTick = TickAlignment.nearestUsableTickLower(boundaryUpper, TICK_SPACING_I);
                 } else {
-                    newSellTick = TickAlignment.nearestUsableTickUpper(currentTick, TICK_SPACING_I);
+                    newSellTick = TickAlignment.nearestUsableTickLower(currentTick, TICK_SPACING_I);
                 }
                 round.sellRange = uint16(newRange);
                 round.sellTick = newSellTick;

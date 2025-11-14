@@ -321,6 +321,7 @@ contract UniversalJitHook is BaseHook, Ownable {
         return useAmt;
     }
 
+
     function _computeReport(PoolKey calldata key, OracleReport memory report, bool zeroForOne) internal view returns (int24, int24, uint256) {    
         (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, key.toId());
         console.log("Current tick: %s", currentTick);
@@ -338,7 +339,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             // Check if the current tick is below the tick upper
             if (currentTick < tickUpper) {
                 // If so, calculate the lowest nearest usable tick below the current tick
-                tickUpper = TickAlignment.nearestUsableTickLower(currentTick, key.tickSpacing);
+                tickUpper = TickAlignment.nearestUsableTickUpper(currentTick, key.tickSpacing);
 
                 // If the new tick upper is below the tick lower the current tick is outside the oracle range, return 0 and skip JIT liquidity
                 if (tickUpper <= tickLower) {
@@ -371,7 +372,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             // Check if the current tick is above the tick upper
             if (currentTick > tickUpper) {
                 // If so, calculate the lowest nearest usable tick above the current tick
-                tickLower = TickAlignment.nearestUsableTickUpper(currentTick, key.tickSpacing);
+                tickLower = TickAlignment.nearestUsableTickLower(currentTick, key.tickSpacing);
 
                 // If the new tick lower is above the tick upper the current tick is outside the oracle range, return 0 and skip JIT liquidity
                 if (tickLower >= tickUpper) {
