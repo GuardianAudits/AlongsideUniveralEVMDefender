@@ -201,10 +201,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         poolManager.unlock(abi.encode(key));
     }
 
-    function _unlockCallback(bytes calldata data) internal returns (bytes memory) {
-        console.log("ENTERING UNLOCK CALLBACK");
-    }
-
     function unlockCallback(bytes calldata data) external onlyPoolManager returns (bytes memory) {
         PoolKey memory key = abi.decode(data, (PoolKey));
 
@@ -438,6 +434,74 @@ contract UniversalJitHook is BaseHook, Ownable {
                 return(tickLower, tickUpper, liquidity);
             }
         }
+    }
+
+    function _calculateDelta(PoolKey calldata key, uint160 sqrtPriceX96Before, int24 originalTick, int24 tickLower, int24 tickUpper) internal view returns (int128) {
+        bytes32 poolId = key.toId();
+        uint128 L = jitL[poolId];
+        if (L == 0) {
+            return (BaseHook.afterSwap.selector, 0);
+        }
+
+        (uint160 sqrtPriceAfterX96,,,,,) = poolManager.getSlot0(poolId);
+
+        // Virtual lower (mid) tick = 5 (half of 0..10)
+        int24 virtualLowerTick = 5;
+        uint160 sqrtPriceVirtualLowerX96 =
+            TickMath.getSqrtPriceAtTick(virtualLowerTick);
+
+        // If we didn't even reach the virtual lower bound, no adjustment:
+        if (sqrtPriceAfterX96 <= sqrtPriceVirtualLowerX96) {
+            return (BaseHook.afterSwap.selector, 0);
+        }
+
+        // Clamp the start to be below the virtual lower
+        // (in your example tick was exactly 0, so sqrtPriceBeforeX96 < sqrtPriceVirtualLowerX96)
+        uint160 sqrtA = sqrtPriceBeforeX96;
+        uint160 sqrtB = sqrtPriceVirtualLowerX96;
+        if (sqrtA > sqrtB) {
+            // swap to keep [lower, upper] ordering for SqrtPriceMath
+            (sqrtA, sqrtB) = (sqrtB, sqrtA);
+        }
+
+
+        // This is the piece you want to "remove" so that economically you only
+        // behave as if your liquidity was active from tick 5 upwards.
+
+        // Note: these are *unsigned* amounts for that sub-range.
+        uint256 extraAmount0 = SqrtPriceMath.getAmount0Delta(
+            sqrtA,
+            sqrtB,
+            L,
+            /*roundUp=*/true
+        );
+        uint256 extraAmount1 = SqrtPriceMath.getAmount1Delta(
+            sqrtA,
+            sqrtB,
+            L,
+            /*roundUp=*/true
+        );
+
+        // Direction: token1 -> token0, so:
+        //   - exactInput: specified = token1, unspecified = token0  (user fixes token1 in)
+        //   - exactOutput: specified = token0, unspecified = token1 (user fixes token0 out)
+        //
+        // afterSwap must return a delta in *unspecified* currency:
+        //   > Positive: the hook is owed / took that currency.
+        //
+        // We want:
+        //   - exactInput  → user gets *less token0* → hook takes extraAmount0
+        //   - exactOutput → user *pays more token1* → hook takes extraAmount1
+
+        if (exactInput) {
+            // unspecified = token0
+            deltaHookToPool = int256(extraAmount0).toInt128();
+        } else {
+            // exactOutput, unspecified = token1
+            deltaHookToPool = int256(extraAmount1).toInt128();
+        }
+
+        return (BaseHook.afterSwap.selector, deltaHookToPool);
     }
     
 
