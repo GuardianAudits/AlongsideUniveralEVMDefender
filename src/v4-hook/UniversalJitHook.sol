@@ -30,7 +30,7 @@ import {IMinimalJITOracle, OracleReport} from "./interfaces/IMinimalJITOracle.so
 import {IMinimalMerchantController} from "./interfaces/IMinimalMerchantController.sol";
 
 // Hook Libraries
-import {TransientPosition} from "./lib/TransientPosition.sol";
+import {TransientPosition, TransientPositionLibrary} from "./lib/TransientPosition.sol";
 import {TickAlignment} from "./lib/TickAlignment.sol";
 
 import {Ownable} from "solady/auth/Ownable.sol";
@@ -96,7 +96,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             beforeDonate: false,
             afterDonate: false,
             beforeSwapReturnDelta: false,
-            afterSwapReturnDelta: false,
+            afterSwapReturnDelta: true,
             afterAddLiquidityReturnDelta: false,
             afterRemoveLiquidityReturnDelta: false
         });
@@ -128,7 +128,7 @@ contract UniversalJitHook is BaseHook, Ownable {
         PoolId poolId = key.toId();
 
         // Check that a liquidity position is not already active    
-        if (TransientPosition.hasActivePosition(poolId)) return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
+        if (TransientPositionLibrary.hasActivePosition(poolId)) return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
         
         // Get the oracle report
         OracleReport memory report;
@@ -159,13 +159,20 @@ contract UniversalJitHook is BaseHook, Ownable {
 
         // Read the position from transient storage and return if there is no JIT position
         PoolId poolId = key.toId();
-        (ModifyLiquidityParams memory mlParams, BalanceDelta addDelta) = TransientPosition.read(poolId);
-        if (mlParams.liquidityDelta == 0) return (BaseHook.afterSwap.selector, 0);
+        (TransientPosition memory transientPosition, BalanceDelta addDelta) = TransientPositionLibrary.read(poolId);
+        if (transientPosition.liquidityDelta == 0) return (BaseHook.afterSwap.selector, 0);
+
+        ModifyLiquidityParams memory mlParams = ModifyLiquidityParams({
+            tickLower: transientPosition.tickLower,
+            tickUpper: transientPosition.tickUpper,
+            liquidityDelta: transientPosition.liquidityDelta,
+            salt: 0
+        });
 
         // Remove JIT
         mlParams.liquidityDelta = -mlParams.liquidityDelta;
         (BalanceDelta exitDelta,) = poolManager.modifyLiquidity(key, mlParams, bytes(""));
-        TransientPosition.clear(poolId);
+        TransientPositionLibrary.clear(poolId);
 
         console.log("JIT remove - exitDelta0:", exitDelta.amount0());
         console.log("JIT remove - exitDelta1:", exitDelta.amount1());
@@ -184,7 +191,7 @@ contract UniversalJitHook is BaseHook, Ownable {
         // 3) Update oracle round
         _updateOracleRound(key, params.zeroForOne, settledWrapped);
 
-        return (BaseHook.afterSwap.selector, 0);
+        return (BaseHook.afterSwap.selector, 1);
     }
 
     // ==============================================
@@ -194,8 +201,14 @@ contract UniversalJitHook is BaseHook, Ownable {
         poolManager.unlock(abi.encode(key));
     }
 
+    function _unlockCallback(bytes calldata data) internal returns (bytes memory) {
+        console.log("ENTERING UNLOCK CALLBACK");
+    }
+
     function unlockCallback(bytes calldata data) external onlyPoolManager returns (bytes memory) {
         PoolKey memory key = abi.decode(data, (PoolKey));
+
+        console.log("ENTERING UNLOCK CALLBACK");
 
         bool pairIs0 = _isPairCurrency(key.currency0);
         Currency pairCurrency = pairIs0 ? key.currency0 : key.currency1; // USDC
@@ -228,6 +241,9 @@ contract UniversalJitHook is BaseHook, Ownable {
         uint128 liquidityDelta = _calculateLiquidityDelta(zeroForOne, tickLower, tickUpper, liquidity);
         console.log("Liquidity delta: %s", liquidityDelta);
 
+        PoolId poolId = key.toId();
+        (uint160 sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, poolId);
+
         ModifyLiquidityParams memory mlParams = ModifyLiquidityParams({
             tickLower: tickLower,
             tickUpper: tickUpper,
@@ -239,7 +255,14 @@ contract UniversalJitHook is BaseHook, Ownable {
         console.log("JIT add - callerDelta0:", addDelta.amount0());
         console.log("JIT add - callerDelta1:", addDelta.amount1());
 
-        TransientPosition.save(key.toId(), mlParams, addDelta);
+        TransientPosition memory transientPosition = TransientPosition({
+            tickLower: tickLower,
+            tickUpper: tickUpper,
+            initialSqrtPrice: sqrtPriceX96,
+            liquidityDelta: mlParams.liquidityDelta
+        });
+
+        TransientPositionLibrary.save(poolId, transientPosition, addDelta);
     }
     
 
@@ -323,81 +346,99 @@ contract UniversalJitHook is BaseHook, Ownable {
         return useAmt;
     }
 
+    /*
+    Scenarios: 
+    - If zero to one (tickUpper: sellTick, tickLower: sellTick - sellRange):
+        1. If the current tick is between the range [tickLower, tickUpper], we provide liquidity clamping the tickUpper
+        1   to the nearest higher usable tick, maintaining the tickLower
+        2. If the current tick is above tickUpper, we provide liquidity clamping the tickUpper to the nearest higher usable tick, however,
+            we compute the delta to offset between the clamped and non-clamped tick
+        3. If the current tick is below tickLower, to the reported tickLower == tickUpper, we skip liquidity
+    - If one to zero (tickLower: buyTick, tickUpper: buyTick + buyRange):
+        1. If the current tick is between the range [tickLower, tickUpper], we provide liquidity clamping the tickLower
+            to the nearest lower usable tick, maintaining the tickUpper
+        2. If the current tick is below tickLower, we provide liquidity clamping the tickLower to the nearest lower usable tick,
+            however, we compute the delta to offset between the clamped and non-clamped tick
+        3. If the current tick is below tickLower, to the reported tickLower == tickUpper, we skip liquidity
+    
+
+
+    NOTE: On the oracle udpater, after every swap:
+    - For zero to one, we update sellTick to the current tick after the swap and reduce the range by the amount of ticks used,
+    if current tick < lower tick, we udpate it to lower tick and reduce the range to 0
+
+    - INVARIANT: after every oracle update due to a swap happening, the new range must be equal to the amount of ticks between
+    the new reported tick and the original lower/upper bound. This also means that the buyTick and the range must move by the same amount. 
+    - INVARIANT: tickUpper can never be smaller than tickLower
+    - INVARIANT: When updating the oracle, the lower/higher bounds computed by buyTick/sellTick +- buyRange/sellRange % tickSpacing == 0
+
+
+    EXAMPLE:
+    Original report: buyTick: 20, buyRange: 50 (tickLower: 20, tickUpper: 70)
+
+    - A swap occurs and moves the pool tick to 35, 15 ticks have been consumed.
+    - The range has to always be the delta between the original tickUpper and the currentTick when the price was updated.
+    - In this case, because the swap moved the pool 15 ticks, we deduct 15 from the range 50-15 = 35. Delta between original tickUpper and new buyTick = 70-35 = 35.
+    */
 
     function _computeReport(PoolKey calldata key, OracleReport memory report, bool zeroForOne) internal view returns (int24, int24, uint256) {    
         (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, key.toId());
         console.log("Current tick: %s", currentTick);
+        
 
-        // Bear in mind tickUpper must be greater than tickLower
-        // If zero for one tick will decrease
         if (zeroForOne) {
-            // If the user is buying uAssets use the oracle liquidity, if selling use the balance of the pair token
+            // If the user is buyinf uAssets use the oracle liquidity, if selling use the balance of the pair token
             uint256 liquidity = key.currency0 == PAIR_TOKEN ? report.liquidity : key.currency1.balanceOf(MERCHANT);
 
             // Calculate the range according to the oracle report
-            int24 tickUpper = report.buyTick;
-            int24 tickLower = tickUpper - int24(uint24(report.buyRange));
+            int24 tickUpper = report.sellTick;
+            int24 tickLower = tickUpper - int24(report.sellRange);
 
-            // Check if the current tick is below the tick upper
-            if (currentTick < tickUpper) {
-                // If so, calculate the lowest nearest usable tick below the current tick
+            // If the current tick for the pool is past beyond the lowest range or there is no range/liquidity left, skip liquidity
+            if (currentTick <= tickLower || tickUpper == tickLower) {
+                return(0,0,0);
+            } else {
+                // Otherwise, clamp the liquidity to the nearest higher usable tick
                 tickUpper = TickAlignment.nearestUsableTickUpper(currentTick, key.tickSpacing);
 
-                // If the new tick upper is below the tick lower the current tick is outside the oracle range, return 0 and skip JIT liquidity
-                if (tickUpper <= tickLower) {
-                    return (0,0,0);
-                } else {
-                    // TODO: Check this, should not underflow as already checked
-                    uint24 newRange;
-                    unchecked {
-                        // casting to 'uint24' is safe because we've already checked that tickUpper >= tickLower
-                        // forge-lint: disable-next-line(unsafe-typecast)
-                        newRange = uint24(tickUpper - tickLower);
-                    }
-                    liquidity = _clampLiquidity(liquidity, report.sellRange, newRange);
+                // Increase liquidity accordingly so the range [tickLower, currentTick] still has all the reported/usable liquidity
+                {
+                    // TODO: Check this can't be negative
+                    uint24 oldRange = uint24(tickUpper - report.sellTick);
+                    uint24 newRange = uint24(tickUpper - tickLower);
+                    liquidity = _clampLiquidity(liquidity, oldRange, newRange);
                 }
 
-                // Otherwise, return the tick upper and lower
-                return (tickLower, tickUpper, liquidity);
+                return(tickLower, tickUpper, liquidity);
             }
-
-            // Otherwise, if the current tick is above the reported buy tick, return as reported
-            return (tickLower, tickUpper, liquidity);
         } else {
-            // If the user is selling uAssets use the oracle liquidity, if buying use the balance of the pair token
-            uint256 liquidity = key.currency1 == PAIR_TOKEN ? report.liquidity : key.currency0.balanceOf(MERCHANT);
+            // If the user is buyinf uAssets use the oracle liquidity, if selling use the balance of the pair token
+            uint256 liquidity = key.currency0 == PAIR_TOKEN ? report.liquidity : key.currency1.balanceOf(MERCHANT);
 
             // Calculate the range according to the oracle report
-            int24 tickLower = report.sellTick;
-            int24 tickUpper = tickLower + int24(uint24(report.sellRange));
+            int24 tickLower = report.buyTick;
+            int24 tickUpper = tickLower + int24(uint24(report.buyRange));
 
-            // Check if the current tick is above the tick upper
-            if (currentTick > tickUpper) {
-                // If so, calculate the lowest nearest usable tick above the current tick
+            // If the current tick for the pool is past beyond the lowest range or there is no range/liquidity left, skip liquidity
+            if (currentTick <= tickLower || tickUpper == tickLower) {
+                return(0,0,0);
+            } else {
+                // Otherwise, clamp the liquidity to the nearest lower usable tick
                 tickLower = TickAlignment.nearestUsableTickLower(currentTick, key.tickSpacing);
 
-                // If the new tick lower is above the tick upper the current tick is outside the oracle range, return 0 and skip JIT liquidity
-                if (tickLower >= tickUpper) {
-                    return (0,0,0);
-                } else {
-                    // TODO: Check this, should not underflow as already checked
-                    uint24 newRange;
-                    unchecked {
-                        // casting to 'uint24' is safe because we've already checked that tickUpper >=  tickLower
-                        // forge-lint: disable-next-line(unsafe-typecast)
-                        newRange = uint24(tickUpper - tickLower);
-                    }
-                    liquidity = _clampLiquidity(liquidity, report.sellRange, newRange);
+                // Increase liquidity accordingly so the range [tickLower, currentTick] still has all the reported/usable liquidity
+                {
+                    // TODO: Check this can't be negative
+                    uint24 oldRange = uint24(tickUpper - report.buyTick);
+                    uint24 newRange = uint24(tickUpper - tickLower);
+                    liquidity = _clampLiquidity(liquidity, oldRange, newRange);
                 }
 
-                // Otherwise, return the tick upper and lower
-                return (tickLower, tickUpper, liquidity);
+                return(tickLower, tickUpper, liquidity);
             }
-
-            // Otherwise, if the current tick is below the reported sell tick, return as reported
-            return (tickLower, tickUpper, liquidity);
         }
     }
+    
 
     function _setOracle(IMinimalJITOracle _oracle) private {
         if (address(_oracle) == address(0)) revert ZeroAddress();

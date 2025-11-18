@@ -67,7 +67,7 @@ contract UniversalJitHookTest is Test, Deployers {
         // Deploys all required artifacts.
         deployArtifacts();
         address flags = address(
-            uint160(Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG) ^ (0x4444 << 144) // Namespace the hook to avoid collisions
+            uint160(Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG ) ^ (0x4444 << 144) // Namespace the hook to avoid collisions
         );
 
         // Deploy the oracle

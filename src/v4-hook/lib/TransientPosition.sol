@@ -2,10 +2,19 @@
 pragma solidity ^0.8.26;
 
 import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
-import {ModifyLiquidityParams} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 
-library TransientPosition {
+struct TransientPosition {
+    // The lower and upper tick of the position
+    int24 tickLower;
+    int24 tickUpper;
+    // The pool sqrtPriceX96 before the swap
+    uint160 initialSqrtPrice;
+    // How the liquidity was modified
+    int256 liquidityDelta;
+}
+
+library TransientPositionLibrary {
     // Namespace to prevent collisions with other transient storage users
     bytes32 private constant NS = keccak256("UniversalJit.TransientPosition.v1");
 
@@ -14,19 +23,23 @@ library TransientPosition {
         return keccak256(abi.encode(NS, address(this), poolId));
     }
 
-    // Persist ModifyLiquidityParams (subset) and balance delta to transient storage keyed by poolId
-    function save(PoolId poolId, ModifyLiquidityParams memory params, BalanceDelta delta) internal {
+    // Persist TransientPosition and balance delta to transient storage keyed by poolId
+    function save(PoolId poolId, TransientPosition memory position, BalanceDelta delta) internal {
         bytes32 slot = _baseSlot(poolId);
         int256 deltaValue = BalanceDelta.unwrap(delta);
         assembly ("memory-safe") {
             // Pack tickLower and tickUpper (int24 each)
-            let tickLower := and(mload(add(params, 0)), 0xFFFFFF)
-            let tickUpper := and(mload(add(params, 32)), 0xFFFFFF)
+            let tickLower := and(mload(add(position, 0)), 0xFFFFFF)
+            let tickUpper := and(mload(add(position, 32)), 0xFFFFFF)
             let packedTicks := or(tickLower, shl(24, tickUpper))
-            tstore(slot, packedTicks) // slot: packed int24 tickLower | int24 tickUpper
+
+            // Pack initial sqrt price (uint160) together with ticks
+            let sqrtPrice := and(mload(add(position, 64)), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF)
+            let packed := or(packedTicks, shl(48, sqrtPrice))
+            tstore(slot, packed) // slot: packed int24 tickLower | int24 tickUpper | uint160 sqrtPrice
 
             // Store liquidityDelta (int256, 32 bytes)
-            let liquidityDelta := mload(add(params, 64))
+            let liquidityDelta := mload(add(position, 96))
             tstore(add(slot, 1), liquidityDelta)
 
             // Store balance delta (int256, 32 bytes)
@@ -34,8 +47,8 @@ library TransientPosition {
         }
     }
 
-    // Load ModifyLiquidityParams (subset) from transient storage keyed by poolId
-    function read(PoolId poolId) internal view returns (ModifyLiquidityParams memory params, BalanceDelta delta) {
+    // Load TransientPosition from transient storage keyed by poolId
+    function read(PoolId poolId) internal view returns (TransientPosition memory position, BalanceDelta delta) {
         bytes32 slot = _baseSlot(poolId);
         int256 deltaValue;
         assembly ("memory-safe") {
@@ -47,15 +60,17 @@ library TransientPosition {
             // Extract int24 tickUpper
             let tickUpper := and(shr(24, packedTicks), 0xFFFFFF)
             tickUpper := signextend(2, tickUpper)
+            // Extract uint160 sqrt price
+            let sqrtPrice := and(shr(48, packedTicks), 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF)
 
             // Load liquidityDelta (int256)
             let liquidityDelta := tload(add(slot, 1))
 
             // Store in struct memory layout
-            mstore(add(params, 0), tickLower) // int24 tickLower (offset 0)
-            mstore(add(params, 32), tickUpper) // int24 tickUpper (offset 32)
-            mstore(add(params, 64), liquidityDelta) // int256 liquidityDelta (offset 64)
-            // bytes32 salt left as default (0)
+            mstore(add(position, 0), tickLower) // int24 tickLower (offset 0)
+            mstore(add(position, 32), tickUpper) // int24 tickUpper (offset 32)
+            mstore(add(position, 64), sqrtPrice) // uint160 initialSqrtPrice (offset 64)
+            mstore(add(position, 96), liquidityDelta) // int256 liquidityDelta (offset 96)
 
             // Load stored balance delta
             deltaValue := tload(add(slot, 2))
@@ -73,7 +88,7 @@ library TransientPosition {
     }
 
     function hasActivePosition(PoolId poolId) internal view returns (bool) {
-        (ModifyLiquidityParams memory params,) = read(poolId);
-        return params.liquidityDelta != 0;
+        (TransientPosition memory position,) = read(poolId);
+        return position.liquidityDelta != 0;
     }
 }
