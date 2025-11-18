@@ -159,39 +159,39 @@ contract UniversalJitHook is BaseHook, Ownable {
 
         // Read the position from transient storage and return if there is no JIT position
         PoolId poolId = key.toId();
-        (TransientPosition memory transientPosition, BalanceDelta addDelta) = TransientPositionLibrary.read(poolId);
+        TransientPosition memory transientPosition = TransientPositionLibrary.read(poolId);
         if (transientPosition.liquidityDelta == 0) return (BaseHook.afterSwap.selector, 0);
 
+        // Setup position and remove JIT
         ModifyLiquidityParams memory mlParams = ModifyLiquidityParams({
             tickLower: transientPosition.tickLower,
             tickUpper: transientPosition.tickUpper,
-            liquidityDelta: transientPosition.liquidityDelta,
+            liquidityDelta: - transientPosition.liquidityDelta,
             salt: 0
         });
-
-        // Remove JIT
-        mlParams.liquidityDelta = -mlParams.liquidityDelta;
         (BalanceDelta exitDelta,) = poolManager.modifyLiquidity(key, mlParams, bytes(""));
+
+        // Clear the position from transient storage
         TransientPositionLibrary.clear(poolId);
 
         console.log("JIT remove - exitDelta0:", exitDelta.amount0());
         console.log("JIT remove - exitDelta1:", exitDelta.amount1());
 
-        int128 net0 = addDelta.amount0() + exitDelta.amount0();
-        int128 net1 = addDelta.amount1() + exitDelta.amount1();
+        int128 net0 = transientPosition.balanceDelta.amount0() + exitDelta.amount0();
+        int128 net1 = transientPosition.balanceDelta.amount1() + exitDelta.amount1();
         console.log("NET delta0:", net0);
         console.log("NET delta1:", net1);
 
-        // 1) Cover deficits prioritizing claims and ERC20 balance of PM (INVENTORY)
+        // Cover deficits prioritizing claims and ERC20 balance of PM (INVENTORY)
         (, uint256 settledWrapped) = _settleDeficits(key, net0, net1);
 
-        // 2) Positive net -> claims (mint claims to hook on behalf of MERCHANT)
+        // Positive net -> claims (mint claims to hook on behalf of MERCHANT)
         _takeSurplusToClaims(key, net0, net1);
 
-        // 3) Update oracle round
+        // Update oracle round
         _updateOracleRound(key, params.zeroForOne, settledWrapped);
 
-        return (BaseHook.afterSwap.selector, 1);
+        return (BaseHook.afterSwap.selector, 0);
     }
 
     // ==============================================
@@ -259,10 +259,11 @@ contract UniversalJitHook is BaseHook, Ownable {
             tickLower: tickLower,
             tickUpper: tickUpper,
             initialSqrtPrice: sqrtPriceX96,
-            liquidityDelta: mlParams.liquidityDelta
+            liquidityDelta: mlParams.liquidityDelta,
+            balanceDelta: addDelta
         });
 
-        TransientPositionLibrary.save(poolId, transientPosition, addDelta);
+        TransientPositionLibrary.save(poolId, transientPosition);
     }
     
 

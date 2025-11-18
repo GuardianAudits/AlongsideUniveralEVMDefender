@@ -12,6 +12,8 @@ struct TransientPosition {
     uint160 initialSqrtPrice;
     // How the liquidity was modified
     int256 liquidityDelta;
+    // Net balance delta observed while the JIT position is active
+    BalanceDelta balanceDelta;
 }
 
 library TransientPositionLibrary {
@@ -23,10 +25,10 @@ library TransientPositionLibrary {
         return keccak256(abi.encode(NS, address(this), poolId));
     }
 
-    // Persist TransientPosition and balance delta to transient storage keyed by poolId
-    function save(PoolId poolId, TransientPosition memory position, BalanceDelta delta) internal {
+    // Persist TransientPosition (including balance delta) to transient storage keyed by poolId
+    function save(PoolId poolId, TransientPosition memory position) internal {
         bytes32 slot = _baseSlot(poolId);
-        int256 deltaValue = BalanceDelta.unwrap(delta);
+        int256 deltaValue = BalanceDelta.unwrap(position.balanceDelta);
         assembly ("memory-safe") {
             // Pack tickLower and tickUpper (int24 each)
             let tickLower := and(mload(add(position, 0)), 0xFFFFFF)
@@ -48,7 +50,7 @@ library TransientPositionLibrary {
     }
 
     // Load TransientPosition from transient storage keyed by poolId
-    function read(PoolId poolId) internal view returns (TransientPosition memory position, BalanceDelta delta) {
+    function read(PoolId poolId) internal view returns (TransientPosition memory position) {
         bytes32 slot = _baseSlot(poolId);
         int256 deltaValue;
         assembly ("memory-safe") {
@@ -75,7 +77,7 @@ library TransientPositionLibrary {
             // Load stored balance delta
             deltaValue := tload(add(slot, 2))
         }
-        delta = BalanceDelta.wrap(deltaValue);
+        position.balanceDelta = BalanceDelta.wrap(deltaValue);
     }
 
     function clear(PoolId poolId) internal {
@@ -88,7 +90,7 @@ library TransientPositionLibrary {
     }
 
     function hasActivePosition(PoolId poolId) internal view returns (bool) {
-        (TransientPosition memory position,) = read(poolId);
+        TransientPosition memory position = read(poolId);
         return position.liquidityDelta != 0;
     }
 }
