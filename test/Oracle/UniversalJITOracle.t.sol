@@ -212,7 +212,7 @@ contract UniversalJITOracleTest is Test {
 
     function testFuzz_RandomizedStateZeroForOne(uint256 seed, uint256 moveSeed, uint128 liquiditySeed) public {
         Random rand = new Random(bytes32(seed));
-        _randomizeOracleState(rand);
+        _randomizeInitialOracleState(rand);
 
         OracleReport memory pre = oracle.getPrice(poolId);
         vm.assume(pre.jitLowerRange > 0);
@@ -232,7 +232,7 @@ contract UniversalJITOracleTest is Test {
 
     function testFuzz_RandomizedStateOneToZero(uint256 seed, uint256 moveSeed, uint128 liquiditySeed) public {
         Random rand = new Random(bytes32(seed));
-        _randomizeOracleState(rand);
+        _randomizeInitialOracleState(rand);
 
         OracleReport memory pre = oracle.getPrice(poolId);
         vm.assume(pre.jitUpperRange > 0);
@@ -250,21 +250,44 @@ contract UniversalJITOracleTest is Test {
         HookInvariants.assertOracleRangeInvariant(TICK_SPACING, oracle.getPrice(poolId));
     }
 
-    function _randomizeOracleState(Random rand) internal {
+    function _randomizeInitialOracleState(Random rand) internal {
+        int24 minTick = TickAlignment.nearestUsableTickUpper(TickMath.MIN_TICK + SAFE_MARGIN, TICK_SPACING);
+        int24 maxTick = TickAlignment.nearestUsableTickLower(TickMath.MAX_TICK - SAFE_MARGIN, TICK_SPACING);
+        if (minTick >= maxTick) {
+            minTick = TickMath.MIN_TICK + TICK_SPACING;
+            maxTick = TickMath.MAX_TICK - TICK_SPACING;
+        }
+
+        OracleReport memory current = oracle.getPrice(poolId);
         uint256 iterations = rand.randomUint256Bounded(5) + 1;
+        int24 maxDeltaSlots = MAX_DELTA_TICK / TICK_SPACING;
+        if (maxDeltaSlots == 0) maxDeltaSlots = 1;
+
         for (uint256 i = 0; i < iterations; i++) {
-            OracleReport memory rpt = oracle.getPrice(poolId);
-            bool zeroForOne = rand.randomBool();
-            uint24 range = zeroForOne ? rpt.jitLowerRange : rpt.jitUpperRange;
-            if (range == 0) continue;
+            int256 rawSlots = rand.randomInt256Bounded(-int256(maxDeltaSlots), int256(maxDeltaSlots + 1));
+            if (rawSlots == 0) rawSlots = int256(int24(1));
+            int24 nextLower = current.jitLowerTick + int24(rawSlots) * TICK_SPACING;
+            if (nextLower < minTick) nextLower = minTick;
+            if (nextLower > maxTick - TICK_SPACING) nextLower = maxTick - TICK_SPACING;
+            nextLower = TickAlignment.nearestUsableTickLower(nextLower, TICK_SPACING);
 
-            uint24 move = _randomRange(rand, range);
-            int24 targetTick = zeroForOne
-                ? TickAlignment.nearestUsableTickLower(rpt.jitLowerTick - int24(int256(uint256(move))), TICK_SPACING)
-                : TickAlignment.nearestUsableTickUpper(rpt.jitUpperTick + int24(int256(uint256(move))), TICK_SPACING);
+            uint256 upperSlots = rand.randomUint256Bounded(200) + 1;
+            int24 nextUpper = nextLower + int24(int256(upperSlots) * int256(int24(TICK_SPACING)));
+            if (nextUpper > maxTick) {
+                nextUpper = maxTick;
+            }
+            if (nextUpper <= nextLower) {
+                nextUpper = nextLower + TICK_SPACING;
+            }
+            nextUpper = TickAlignment.nearestUsableTickUpper(nextUpper, TICK_SPACING);
 
-            vm.prank(hook);
-            oracle.updateRoundAfterSwap(poolId, 0, targetTick, zeroForOne);
+            uint24 lowerRange = _randomRange(rand, uint24(MAX_RANGE_MULT * TICK_SPACING_U));
+            uint24 upperRange = _randomRange(rand, uint24(MAX_RANGE_MULT * TICK_SPACING_U));
+            uint128 liquidity = _randomUsedLiquidity(type(uint128).max - 1, uint128(rand.randomUint256()));
+            if (liquidity == 0) liquidity = 1;
+
+            _transitionOracleState(nextLower, nextUpper, lowerRange, upperRange, liquidity);
+            current = oracle.getPrice(poolId);
         }
     }
 
@@ -280,6 +303,58 @@ contract UniversalJITOracleTest is Test {
         uint256 cap = roundLiquidity;
         if (cap > type(uint128).max) cap = type(uint128).max;
         return uint128(uint256(seed) % (cap + 1));
+    }
+
+    function _transitionOracleState(
+        int24 targetLowerTick,
+        int24 targetUpperTick,
+        uint24 targetLowerRange,
+        uint24 targetUpperRange,
+        uint128 liquidity
+    ) internal {
+        OracleReport memory current = oracle.getPrice(poolId);
+
+        while (current.jitLowerTick != targetLowerTick) {
+            int24 diff = targetLowerTick - current.jitLowerTick;
+            int24 step;
+            int24 spacing = TICK_SPACING;
+            int24 maxStep = (MAX_DELTA_TICK / spacing) * spacing;
+            if (maxStep == 0) maxStep = spacing;
+            int24 absDiff = diff >= 0 ? diff : -diff;
+            int24 bounded = absDiff < maxStep ? absDiff : maxStep;
+            if (bounded == 0) bounded = spacing;
+            step = diff >= 0 ? bounded : -bounded;
+
+            if (step == 0) break;
+
+            int24 nextLower = current.jitLowerTick + step;
+            _writeOracleState(nextLower, targetUpperTick, targetLowerRange, targetUpperRange, liquidity);
+            current = oracle.getPrice(poolId);
+        }
+
+        _writeOracleState(targetLowerTick, targetUpperTick, targetLowerRange, targetUpperRange, liquidity);
+    }
+
+    function _writeOracleState(
+        int24 lowerTick,
+        int24 upperTick,
+        uint24 lowerRange,
+        uint24 upperRange,
+        uint128 liquidity
+    ) internal {
+        if (liquidity == 0) liquidity = 1;
+        vm.warp(block.timestamp + oracle.MIN_FREQUENCY() + 1);
+        vm.prank(reporter);
+        oracle.setPrice(
+            UniversalJITOracle.OracleUpdate({
+                poolId: poolId,
+                jitLowerTick: lowerTick,
+                jitUpperTick: upperTick,
+                jitLowerRange: uint16(lowerRange),
+                jitUpperRange: uint16(upperRange),
+                liquidity: liquidity
+            })
+        );
     }
 
 }
