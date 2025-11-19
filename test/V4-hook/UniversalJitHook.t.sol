@@ -143,10 +143,10 @@ contract UniversalJitHookTest is Test, Deployers {
         // Sanity: fetch and verify oracle report
         console.log("Test oracle address:", address(universalOracle));
         OracleReport memory rpt = universalOracle.getPrice(poolId);
-        console.log("Oracle report from test - buyTick:", rpt.buyTick);
-        console.log("Oracle report from test - sellTick:", rpt.sellTick);
-        console.log("Oracle report from test - buyRange:", rpt.buyRange);
-        console.log("Oracle report from test - sellRange:", rpt.sellRange);
+        console.log("Oracle report from test - jitLowerTick:", rpt.jitLowerTick);
+        console.log("Oracle report from test - jitUpperTick:", rpt.jitUpperTick);
+        console.log("Oracle report from test - jitLowerRange:", rpt.jitLowerRange);
+        console.log("Oracle report from test - jitUpperRange:", rpt.jitUpperRange);
         console.log("Oracle report from test - liquidity:", rpt.liquidity);
         _assertReportMatches(update, rpt);
 
@@ -212,10 +212,10 @@ contract UniversalJitHookTest is Test, Deployers {
 
         // Sanity: fetch and verify oracle report
         OracleReport memory rpt = universalOracle.getPrice(poolId);
-        console.log("Oracle report (1->0) - buyTick:", rpt.buyTick);
-        console.log("Oracle report (1->0) - sellTick:", rpt.sellTick);
-        console.log("Oracle report (1->0) - buyRange:", rpt.buyRange);
-        console.log("Oracle report (1->0) - sellRange:", rpt.sellRange);
+        console.log("Oracle report (1->0) - jitLowerTick:", rpt.jitLowerTick);
+        console.log("Oracle report (1->0) - jitUpperTick:", rpt.jitUpperTick);
+        console.log("Oracle report (1->0) - jitLowerRange:", rpt.jitLowerRange);
+        console.log("Oracle report (1->0) - jitUpperRange:", rpt.jitUpperRange);
         console.log("Oracle report (1->0) - liquidity:", rpt.liquidity);
         _assertReportMatches(update, rpt);
 
@@ -280,10 +280,10 @@ contract UniversalJitHookTest is Test, Deployers {
 
         // Sanity: fetch and verify oracle report
         OracleReport memory rpt = universalOracle.getPrice(poolId);
-        console.log("Oracle report (1->0) - buyTick:", rpt.buyTick);
-        console.log("Oracle report (1->0) - sellTick:", rpt.sellTick);
-        console.log("Oracle report (1->0) - buyRange:", rpt.buyRange);
-        console.log("Oracle report (1->0) - sellRange:", rpt.sellRange);
+        console.log("Oracle report (1->0) - jitLowerTick:", rpt.jitLowerTick);
+        console.log("Oracle report (1->0) - jitUpperTick:", rpt.jitUpperTick);
+        console.log("Oracle report (1->0) - jitLowerRange:", rpt.jitLowerRange);
+        console.log("Oracle report (1->0) - jitUpperRange:", rpt.jitUpperRange);
         console.log("Oracle report (1->0) - liquidity:", rpt.liquidity);
         _assertReportMatches(update, rpt);
 
@@ -359,10 +359,10 @@ contract UniversalJitHookTest is Test, Deployers {
 
         // Sanity: fetch and verify oracle report
         OracleReport memory rpt = universalOracle.getPrice(poolId);
-        console.log("Oracle report (Buy->Sell) - buyTick:", rpt.buyTick);
-        console.log("Oracle report (Buy->Sell) - sellTick:", rpt.sellTick);
-        console.log("Oracle report (Buy->Sell) - buyRange:", rpt.buyRange);
-        console.log("Oracle report (Buy->Sell) - sellRange:", rpt.sellRange);
+        console.log("Oracle report (Buy->Sell) - jitLowerTick:", rpt.jitLowerTick);
+        console.log("Oracle report (Buy->Sell) - jitUpperTick:", rpt.jitUpperTick);
+        console.log("Oracle report (Buy->Sell) - jitLowerRange:", rpt.jitLowerRange);
+        console.log("Oracle report (Buy->Sell) - jitUpperRange:", rpt.jitUpperRange);
         console.log("Oracle report (Buy->Sell) - liquidity:", rpt.liquidity);
         _assertReportMatches(update, rpt);
 
@@ -438,10 +438,10 @@ contract UniversalJitHookTest is Test, Deployers {
 
         // Sanity: fetch and verify oracle report
         OracleReport memory rpt = universalOracle.getPrice(poolId);
-        console.log("Oracle report (1->0) - buyTick:", rpt.buyTick);
-        console.log("Oracle report (1->0) - sellTick:", rpt.sellTick);
-        console.log("Oracle report (1->0) - buyRange:", rpt.buyRange);
-        console.log("Oracle report (1->0) - sellRange:", rpt.sellRange);
+        console.log("Oracle report (1->0) - jitLowerTick:", rpt.jitLowerTick);
+        console.log("Oracle report (1->0) - jitUpperTick:", rpt.jitUpperTick);
+        console.log("Oracle report (1->0) - jitLowerRange:", rpt.jitLowerRange);
+        console.log("Oracle report (1->0) - jitUpperRange:", rpt.jitUpperRange);
         console.log("Oracle report (1->0) - liquidity:", rpt.liquidity);
         _assertReportMatches(update, rpt);
 
@@ -640,10 +640,10 @@ contract UniversalJitHookTest is Test, Deployers {
         (int24 buyTick, int24 sellTick, uint16 expectedRange) = _expectedOracleBands(update);
         return UniversalJITOracle.OracleUpdate({
             poolId: update.poolId,
-            buyTick: buyTick,
-            sellTick: sellTick,
-            buyRange: expectedRange,
-            sellRange: expectedRange,
+            jitLowerTick: buyTick,
+            jitUpperTick: sellTick,
+            jitLowerRange: expectedRange,
+            jitUpperRange: expectedRange,
             liquidity: update.liquidity
         });
     }
@@ -661,15 +661,15 @@ contract UniversalJitHookTest is Test, Deployers {
 
     function _assertReportMatches(LegacyOracleUpdate memory update, OracleReport memory rpt) internal pure {
         (int24 expectedBuyTick, int24 expectedSellTick, uint16 expectedRange) = _expectedOracleBands(update);
-        assertEq(rpt.buyTick, expectedBuyTick, "buyTick mismatch");
-        assertEq(rpt.sellTick, expectedSellTick, "sellTick mismatch");
-        assertEq(rpt.buyRange, expectedRange, "buyRange mismatch");
-        assertEq(rpt.sellRange, expectedRange, "sellRange mismatch");
+        assertEq(rpt.jitLowerTick, expectedBuyTick, "jitLowerTick mismatch");
+        assertEq(rpt.jitUpperTick, expectedSellTick, "jitUpperTick mismatch");
+        assertEq(rpt.jitLowerRange, expectedRange, "jitLowerRange mismatch");
+        assertEq(rpt.jitUpperRange, expectedRange, "jitUpperRange mismatch");
         assertEq(rpt.liquidity, update.liquidity, "liquidity mismatch");
     }
 
     function _reportMidTick(OracleReport memory rpt) internal pure returns (int24) {
-        return int24((int256(rpt.buyTick) + int256(rpt.sellTick)) / 2);
+        return int24((int256(rpt.jitLowerTick) + int256(rpt.jitUpperTick)) / 2);
     }
 
     function _rangeToUint16(int24 value) internal pure returns (uint16) {
@@ -1202,35 +1202,35 @@ contract UniversalJitHookTest is Test, Deployers {
         assertEq(burnedAfter - burnedBefore, uassetClaimsBefore, "uAsset claims should be burned on sweep");
     }
 
-    /// @notice When buy range collapses to 0, buyTick should anchor at original lower boundary, not extremes
+    /// @notice When buy range collapses to 0, jitLowerTick should anchor at original lower boundary, not extremes
     function test_OracleAnchorsWhenBuyRangeCollapses() public {
         // Initial oracle: centered at 0 with spread 60, range 120, modest liquidity
         _setOraclePrice(0, 60, 120, 5_000_000);
         OracleReport memory pre = universalOracle.getPrice(poolId);
-        assertEq(pre.buyTick, -60, "pre buyTick mismatch");
-        assertEq(pre.buyRange, 120, "pre buyRange mismatch");
+        assertEq(pre.jitLowerTick, -60, "pre jitLowerTick mismatch");
+        assertEq(pre.jitLowerRange, 120, "pre jitLowerRange mismatch");
 
-        // Large 0->1 swap to push tick well below buyTick (towards MIN_TICK)
+        // Large 0->1 swap to push tick well below jitLowerTick (towards MIN_TICK)
         _performSwap(true, 1_000_000e18, user);
 
-        // After swap, round should have buyRange=0 and buyTick anchored to old lower boundary
+        // After swap, round should have jitLowerRange=0 and jitLowerTick anchored to old lower boundary
         OracleReport memory post = universalOracle.getPrice(poolId);
-        assertEq(post.buyRange, 0, "buyRange should collapse to 0");
+        assertEq(post.jitLowerRange, 0, "jitLowerRange should collapse to 0");
         int24 expectedBoundaryLower = _alignToSpacing(-60 - 120);
-        assertEq(post.buyTick, expectedBoundaryLower, "buyTick should anchor to original lower boundary when range collapses");
+        assertEq(post.jitLowerTick, expectedBoundaryLower, "jitLowerTick should anchor to original lower boundary when range collapses");
     }
 
-    /// @notice When sell range collapses to 0, sellTick should anchor at original upper boundary, not extremes
+    /// @notice When sell range collapses to 0, jitUpperTick should anchor at original upper boundary, not extremes
     function test_OracleAnchorsWhenSellRangeCollapses() public {
         // Use a small range so a single large swap will exceed it and collapse to 0
         _setOraclePrice(0, 10, 20, 5_000_000);
         OracleReport memory pre = universalOracle.getPrice(poolId);
-        assertEq(pre.sellTick, 10, "pre sellTick mismatch");
-        assertEq(pre.sellRange, 20, "pre sellRange mismatch");
+        assertEq(pre.jitUpperTick, 10, "pre jitUpperTick mismatch");
+        assertEq(pre.jitUpperRange, 20, "pre jitUpperRange mismatch");
 
         uasset.mint(user, 10000000000000000000e18); // Mint a huge amount of uAsset to the user
 
-        // Large 1->0 swap to push tick well above sellTick (towards MAX_TICK)
+        // Large 1->0 swap to push tick well above jitUpperTick (towards MAX_TICK)
         _performSwap(false, uasset.balanceOf(user), user);
 
         console.log("merchant USDC balance:", usdc.balanceOf(merchant));
@@ -1241,32 +1241,32 @@ contract UniversalJitHookTest is Test, Deployers {
         int24 spacing = poolKey.tickSpacing;
 
         // If oracle didn't update (equal to pre), accept unchanged state
-        if (post.sellRange == pre.sellRange && post.sellTick == pre.sellTick) {
+        if (post.jitUpperRange == pre.jitUpperRange && post.jitUpperTick == pre.jitUpperTick) {
             return;
         }
 
         // Otherwise, check updated state according to rules
-        if (currentTick > pre.sellTick) {
-            int24 diff = currentTick - pre.sellTick;
-            int24 newRangeSigned = int24(uint24(pre.sellRange)) - diff;
+        if (currentTick > pre.jitUpperTick) {
+            int24 diff = currentTick - pre.jitUpperTick;
+            int24 newRangeSigned = int24(uint24(pre.jitUpperRange)) - diff;
             if (newRangeSigned <= 0) {
-                int24 boundaryUpper = pre.sellTick + int24(uint24(pre.sellRange));
+                int24 boundaryUpper = pre.jitUpperTick + int24(uint24(pre.jitUpperRange));
                 int24 remB = boundaryUpper % spacing;
-                int24 expectedSellTick = remB == 0 ? boundaryUpper : (boundaryUpper + (spacing - remB));
-                assertEq(post.sellRange, 0, "sellRange should collapse to 0");
-                assertEq(post.sellTick, expectedSellTick, "sellTick should anchor to boundary upper when collapsed");
+                int24 expectedJitUpperTick = remB == 0 ? boundaryUpper : (boundaryUpper + (spacing - remB));
+                assertEq(post.jitUpperRange, 0, "jitUpperRange should collapse to 0");
+                assertEq(post.jitUpperTick, expectedJitUpperTick, "jitUpperTick should anchor to boundary upper when collapsed");
             } else {
                 uint24 unsignedRange = uint24(uint24(newRangeSigned));
                 uint24 remU = unsignedRange % uint24(uint24(spacing));
                 uint24 expectedRange = remU == 0 ? unsignedRange : (unsignedRange + (uint24(uint24(spacing)) - remU));
-                assertEq(post.sellRange, expectedRange, "sellRange should ceil to spacing multiple");
+                assertEq(post.jitUpperRange, expectedRange, "jitUpperRange should ceil to spacing multiple");
                 int24 rem = currentTick % spacing;
                 int24 expectedUpper = rem == 0 ? currentTick : (currentTick + (spacing - rem));
-                assertEq(post.sellTick, expectedUpper, "sellTick should anchor to current tick upper-aligned");
+                assertEq(post.jitUpperTick, expectedUpper, "jitUpperTick should anchor to current tick upper-aligned");
             }
         } else {
-            assertEq(post.sellRange, pre.sellRange, "sellRange should remain when not crossing");
-            assertEq(post.sellTick, pre.sellTick, "sellTick should remain when not crossing");
+            assertEq(post.jitUpperRange, pre.jitUpperRange, "jitUpperRange should remain when not crossing");
+            assertEq(post.jitUpperTick, pre.jitUpperTick, "jitUpperTick should remain when not crossing");
         }
     }
 

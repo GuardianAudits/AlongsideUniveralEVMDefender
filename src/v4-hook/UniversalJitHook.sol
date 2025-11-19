@@ -345,13 +345,13 @@ contract UniversalJitHook is BaseHook, Ownable {
 
     /*
     Scenarios: 
-    - If zero to one (tickUpper: sellTick, tickLower: sellTick - sellRange):
+    - If zero to one (tickUpper: jitUpperTick, tickLower: jitUpperTick - jitUpperRange):
         1. If the current tick is between the range [tickLower, tickUpper], we provide liquidity clamping the tickUpper
         1   to the nearest higher usable tick, maintaining the tickLower
         2. If the current tick is above tickUpper, we provide liquidity clamping the tickUpper to the nearest higher usable tick, however,
             we compute the delta to offset between the clamped and non-clamped tick
         3. If the current tick is below tickLower, to the reported tickLower == tickUpper, we skip liquidity
-    - If one to zero (tickLower: buyTick, tickUpper: buyTick + buyRange):
+    - If one to zero (tickLower: jitLowerTick, tickUpper: jitLowerTick + jitLowerRange):
         1. If the current tick is between the range [tickLower, tickUpper], we provide liquidity clamping the tickLower
             to the nearest lower usable tick, maintaining the tickUpper
         2. If the current tick is below tickLower, we provide liquidity clamping the tickLower to the nearest lower usable tick,
@@ -361,21 +361,21 @@ contract UniversalJitHook is BaseHook, Ownable {
 
 
     NOTE: On the oracle udpater, after every swap:
-    - For zero to one, we update sellTick to the current tick after the swap and reduce the range by the amount of ticks used,
+    - For zero to one, we update jitUpperTick to the current tick after the swap and reduce the range by the amount of ticks used,
     if current tick < lower tick, we udpate it to lower tick and reduce the range to 0
 
     - INVARIANT: after every oracle update due to a swap happening, the new range must be equal to the amount of ticks between
-    the new reported tick and the original lower/upper bound. This also means that the buyTick and the range must move by the same amount. 
+    the new reported tick and the original lower/upper bound. This also means that the jitLowerTick and the range must move by the same amount. 
     - INVARIANT: tickUpper can never be smaller than tickLower
-    - INVARIANT: When updating the oracle, the lower/higher bounds computed by buyTick/sellTick +- buyRange/sellRange % tickSpacing == 0
+    - INVARIANT: When updating the oracle, the lower/higher bounds computed by jitLowerTick/jitUpperTick +- jitLowerRange/jitUpperRange % tickSpacing == 0
 
 
     EXAMPLE:
-    Original report: buyTick: 20, buyRange: 50 (tickLower: 20, tickUpper: 70)
+    Original report: jitLowerTick: 20, jitLowerRange: 50 (tickLower: 20, tickUpper: 70)
 
     - A swap occurs and moves the pool tick to 35, 15 ticks have been consumed.
     - The range has to always be the delta between the original tickUpper and the currentTick when the price was updated.
-    - In this case, because the swap moved the pool 15 ticks, we deduct 15 from the range 50-15 = 35. Delta between original tickUpper and new buyTick = 70-35 = 35.
+    - In this case, because the swap moved the pool 15 ticks, we deduct 15 from the range 50-15 = 35. Delta between original tickUpper and new jitLowerTick = 70-35 = 35.
     */
 
     function _computeReport(PoolKey calldata key, OracleReport memory report, bool zeroForOne) internal view returns (int24, int24, uint256) {    
@@ -388,8 +388,8 @@ contract UniversalJitHook is BaseHook, Ownable {
             uint256 liquidity = key.currency0 == PAIR_TOKEN ? report.liquidity : key.currency1.balanceOf(MERCHANT);
 
             // Calculate the range according to the oracle report
-            int24 tickUpper = report.sellTick;
-            int24 tickLower = tickUpper - int24(report.sellRange);
+            int24 tickUpper = report.jitUpperTick;
+            int24 tickLower = tickUpper - int24(report.jitUpperRange);
 
             // If the current tick for the pool is past beyond the lowest range or there is no range/liquidity left, skip liquidity
             if (currentTick <= tickLower || tickUpper == tickLower) {
@@ -401,7 +401,7 @@ contract UniversalJitHook is BaseHook, Ownable {
                 // Increase liquidity accordingly so the range [tickLower, currentTick] still has all the reported/usable liquidity
                 {
                     // TODO: Check this can't be negative
-                    uint24 oldRange = uint24(tickUpper - report.sellTick);
+                    uint24 oldRange = uint24(tickUpper - report.jitUpperTick);
                     uint24 newRange = uint24(tickUpper - tickLower);
                     liquidity = _clampLiquidity(liquidity, oldRange, newRange);
                 }
@@ -413,8 +413,8 @@ contract UniversalJitHook is BaseHook, Ownable {
             uint256 liquidity = key.currency0 == PAIR_TOKEN ? report.liquidity : key.currency1.balanceOf(MERCHANT);
 
             // Calculate the range according to the oracle report
-            int24 tickLower = report.buyTick;
-            int24 tickUpper = tickLower + int24(uint24(report.buyRange));
+            int24 tickLower = report.jitLowerTick;
+            int24 tickUpper = tickLower + int24(uint24(report.jitLowerRange));
 
             // If the current tick for the pool is past beyond the lowest range or there is no range/liquidity left, skip liquidity
             if (currentTick <= tickLower || tickUpper == tickLower) {
@@ -426,7 +426,7 @@ contract UniversalJitHook is BaseHook, Ownable {
                 // Increase liquidity accordingly so the range [tickLower, currentTick] still has all the reported/usable liquidity
                 {
                     // TODO: Check this can't be negative
-                    uint24 oldRange = uint24(tickUpper - report.buyTick);
+                    uint24 oldRange = uint24(tickUpper - report.jitLowerTick);
                     uint24 newRange = uint24(tickUpper - tickLower);
                     liquidity = _clampLiquidity(liquidity, oldRange, newRange);
                 }
