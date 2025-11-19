@@ -205,9 +205,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         // Positive net -> claims (mint claims to hook on behalf of MERCHANT)
         _takeSurplusToClaims(key, net0, net1);
 
-        // Update oracle round
-        _updateOracleRound(key, params.zeroForOne, settledWrapped);
-
         return (BaseHook.afterSwap.selector, 0);
     }
 
@@ -279,12 +276,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         TransientPositionLibrary.save(poolId, transientPosition);
     }
     
-
-    /// @dev Update the oracle round
-    function _updateOracleRound(PoolKey calldata key, bool zeroForOne, uint256 settledWrapped) private {
-        (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, key.toId());
-        oracle.updateRoundAfterSwap(key.toId(), uint128(settledWrapped), currentTick, zeroForOne);
-    }
 
     /// @dev Settle deficits prioritizing claims and ERC20 balance of PoolManager
     function _settleDeficits(PoolKey calldata key, int128 net0, int128 net1) private returns (uint256 settledPair, uint256 settledWrapped) {

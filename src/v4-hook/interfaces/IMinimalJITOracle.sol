@@ -34,19 +34,5 @@ interface IMinimalJITOracle {
      * @return report The current OracleReport for the specified pool.
      */
     function safeGetPrice(PoolId poolId) external view returns (OracleReport memory report);
-
-    /**
-     * @notice Updates internal oracle state after a swap is completed in the pool.
-     * @param poolId The PoolId of the relevant pool.
-     * @param usedLiquidity The amount of liquidity utilized in the swap.
-     * @param currentTick The current tick of the pool after the swap.
-     * @param zeroForOne Direction of the swap: true for zeroToOne, false for oneToZero.
-     */
-    function updateRoundAfterSwap(
-        PoolId poolId,
-        uint128 usedLiquidity,
-        int24 currentTick,
-        bool zeroForOne
-    ) external;
 }
 

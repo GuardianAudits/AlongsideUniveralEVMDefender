@@ -53,10 +53,10 @@ contract UniversalJITOracleTest is Test {
         }));
     }
 
-    function test_OnlyHookOnUpdateRound() public {
-        vm.expectRevert(UniversalJITOracle.NotHook.selector);
-        oracle.updateRoundAfterSwap(poolId, 0, 0, true);
-    }
+    // function test_OnlyHookOnUpdateRound() public {
+    //     vm.expectRevert(UniversalJITOracle.NotHook.selector);
+    //     oracle.updateRoundAfterSwap(poolId, 0, 0, true);
+    // }
 
     function test_SetPriceOnlyReporter() public {
         vm.expectRevert(); // not reporter
@@ -131,124 +131,124 @@ contract UniversalJITOracleTest is Test {
         assertTrue(rpt.timestamp + oracle.STALE_THRESHOLD() >= block.timestamp, "should not be stale");
     }
 
-    function test_UpdateRoundNoChangeWhenOnBoundary() public {
-        // Move time to avoid PriceFrequency issues later
-        vm.warp(block.timestamp + 6);
-        // Call as hook
-        vm.prank(hook);
-        oracle.updateRoundAfterSwap(poolId, 0, -60, true); // currentTick == jitLowerTick → no change
-        OracleReport memory rpt = oracle.getPrice(poolId);
-        assertEq(rpt.jitLowerTick, -60, "jitLowerTick unchanged");
-        assertEq(rpt.jitLowerRange, 120, "jitLowerRange unchanged");
-    }
+    // function test_UpdateRoundNoChangeWhenOnBoundary() public {
+    //     // Move time to avoid PriceFrequency issues later
+    //     vm.warp(block.timestamp + 6);
+    //     // Call as hook
+    //     vm.prank(hook);
+    //     oracle.updateRoundAfterSwap(poolId, 0, -60, true); // currentTick == jitLowerTick → no change
+    //     OracleReport memory rpt = oracle.getPrice(poolId);
+    //     assertEq(rpt.jitLowerTick, -60, "jitLowerTick unchanged");
+    //     assertEq(rpt.jitLowerRange, 120, "jitLowerRange unchanged");
+    // }
 
-    function test_UpdateRoundZeroForOnePartialRangeConsumption() public {
-        vm.prank(hook);
-        oracle.updateRoundAfterSwap(poolId, 0, -67, true);
-        OracleReport memory rpt = oracle.getPrice(poolId);
-        assertEq(rpt.jitLowerTick, -67, "jitLowerTick should move to current tick");
-        assertEq(rpt.jitLowerRange, 113, "jitLowerRange should shrink by consumed ticks");
-        HookInvariants.assertOracleRangeInvariant(TICK_SPACING, rpt);
-    }
+    // function test_UpdateRoundZeroForOnePartialRangeConsumption() public {
+    //     vm.prank(hook);
+    //     oracle.updateRoundAfterSwap(poolId, 0, -67, true);
+    //     OracleReport memory rpt = oracle.getPrice(poolId);
+    //     assertEq(rpt.jitLowerTick, -67, "jitLowerTick should move to current tick");
+    //     assertEq(rpt.jitLowerRange, 113, "jitLowerRange should shrink by consumed ticks");
+    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, rpt);
+    // }
 
-    function test_UpdateRoundZeroForOneFullRangeConsumption() public {
-        OracleReport memory pre = oracle.getPrice(poolId);
-        int24 targetTick = pre.jitLowerTick - int24(uint24(pre.jitLowerRange));
+    // function test_UpdateRoundZeroForOneFullRangeConsumption() public {
+    //     OracleReport memory pre = oracle.getPrice(poolId);
+    //     int24 targetTick = pre.jitLowerTick - int24(uint24(pre.jitLowerRange));
 
-        vm.prank(hook);
-        oracle.updateRoundAfterSwap(poolId, 0, targetTick, true);
+    //     vm.prank(hook);
+    //     oracle.updateRoundAfterSwap(poolId, 0, targetTick, true);
 
-        OracleReport memory post = oracle.getPrice(poolId);
-        assertEq(post.jitLowerRange, 0, "jitLowerRange should collapse");
-        assertEq(post.jitLowerTick, targetTick, "jitLowerTick should anchor to lower bound");
-        HookInvariants.assertOracleRangeInvariant(TICK_SPACING, post);
-    }
+    //     OracleReport memory post = oracle.getPrice(poolId);
+    //     assertEq(post.jitLowerRange, 0, "jitLowerRange should collapse");
+    //     assertEq(post.jitLowerTick, targetTick, "jitLowerTick should anchor to lower bound");
+    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, post);
+    // }
 
-    function test_UpdateRoundOneToZeroPartialRangeConsumption() public {
-        vm.prank(hook);
-        oracle.updateRoundAfterSwap(poolId, 0, 65, false);
-        OracleReport memory rpt = oracle.getPrice(poolId);
-        assertEq(rpt.jitUpperTick, 65, "jitUpperTick should move to current tick");
-        assertEq(rpt.jitUpperRange, 115, "jitUpperRange should shrink by consumed ticks");
-        HookInvariants.assertOracleRangeInvariant(TICK_SPACING, rpt);
-    }
+    // function test_UpdateRoundOneToZeroPartialRangeConsumption() public {
+    //     vm.prank(hook);
+    //     oracle.updateRoundAfterSwap(poolId, 0, 65, false);
+    //     OracleReport memory rpt = oracle.getPrice(poolId);
+    //     assertEq(rpt.jitUpperTick, 65, "jitUpperTick should move to current tick");
+    //     assertEq(rpt.jitUpperRange, 115, "jitUpperRange should shrink by consumed ticks");
+    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, rpt);
+    // }
 
-    function test_UpdateRoundOneToZeroFullRangeConsumption() public {
-        OracleReport memory pre = oracle.getPrice(poolId);
-        int24 targetTick = pre.jitUpperTick + int24(uint24(pre.jitUpperRange));
+    // function test_UpdateRoundOneToZeroFullRangeConsumption() public {
+    //     OracleReport memory pre = oracle.getPrice(poolId);
+    //     int24 targetTick = pre.jitUpperTick + int24(uint24(pre.jitUpperRange));
 
-        vm.prank(hook);
-        oracle.updateRoundAfterSwap(poolId, 0, targetTick, false);
+    //     vm.prank(hook);
+    //     oracle.updateRoundAfterSwap(poolId, 0, targetTick, false);
 
-        OracleReport memory post = oracle.getPrice(poolId);
-        assertEq(post.jitUpperRange, 0, "jitUpperRange should collapse");
-        assertEq(post.jitUpperTick, targetTick, "jitUpperTick should anchor to upper bound");
-        HookInvariants.assertOracleRangeInvariant(TICK_SPACING, post);
-    }
+    //     OracleReport memory post = oracle.getPrice(poolId);
+    //     assertEq(post.jitUpperRange, 0, "jitUpperRange should collapse");
+    //     assertEq(post.jitUpperTick, targetTick, "jitUpperTick should anchor to upper bound");
+    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, post);
+    // }
 
-    function testFuzz_UpdateRoundZeroForOneMaintainsInvariants(uint256 moveTicks) public {
-        OracleReport memory pre = oracle.getPrice(poolId);
-        vm.assume(pre.jitLowerRange > 0);
-        uint256 bounded = bound(moveTicks, 1, uint256(pre.jitLowerRange));
-        int24 targetTick = pre.jitLowerTick - int24(int256(bounded));
+    // function testFuzz_UpdateRoundZeroForOneMaintainsInvariants(uint256 moveTicks) public {
+    //     OracleReport memory pre = oracle.getPrice(poolId);
+    //     vm.assume(pre.jitLowerRange > 0);
+    //     uint256 bounded = bound(moveTicks, 1, uint256(pre.jitLowerRange));
+    //     int24 targetTick = pre.jitLowerTick - int24(int256(bounded));
 
-        vm.prank(hook);
-        oracle.updateRoundAfterSwap(poolId, 0, targetTick, true);
+    //     vm.prank(hook);
+    //     oracle.updateRoundAfterSwap(poolId, 0, targetTick, true);
 
-        HookInvariants.assertOracleRangeInvariant(TICK_SPACING, oracle.getPrice(poolId));
-    }
+    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, oracle.getPrice(poolId));
+    // }
 
-    function testFuzz_UpdateRoundOneToZeroMaintainsInvariants(uint256 moveTicks) public {
-        OracleReport memory pre = oracle.getPrice(poolId);
-        vm.assume(pre.jitUpperRange > 0);
-        uint256 bounded = bound(moveTicks, 1, uint256(pre.jitUpperRange));
-        int24 targetTick = pre.jitUpperTick + int24(int256(bounded));
+    // function testFuzz_UpdateRoundOneToZeroMaintainsInvariants(uint256 moveTicks) public {
+    //     OracleReport memory pre = oracle.getPrice(poolId);
+    //     vm.assume(pre.jitUpperRange > 0);
+    //     uint256 bounded = bound(moveTicks, 1, uint256(pre.jitUpperRange));
+    //     int24 targetTick = pre.jitUpperTick + int24(int256(bounded));
 
-        vm.prank(hook);
-        oracle.updateRoundAfterSwap(poolId, 0, targetTick, false);
+    //     vm.prank(hook);
+    //     oracle.updateRoundAfterSwap(poolId, 0, targetTick, false);
 
-        HookInvariants.assertOracleRangeInvariant(TICK_SPACING, oracle.getPrice(poolId));
-    }
+    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, oracle.getPrice(poolId));
+    // }
 
-    function testFuzz_RandomizedStateZeroForOne(uint256 seed, uint256 moveSeed, uint128 liquiditySeed) public {
-        Random rand = new Random(bytes32(seed));
-        _randomizeInitialOracleState(rand);
+    // function testFuzz_RandomizedStateZeroForOne(uint256 seed, uint256 moveSeed, uint128 liquiditySeed) public {
+    //     Random rand = new Random(bytes32(seed));
+    //     _randomizeInitialOracleState(rand);
 
-        OracleReport memory pre = oracle.getPrice(poolId);
-        vm.assume(pre.jitLowerRange > 0);
+    //     OracleReport memory pre = oracle.getPrice(poolId);
+    //     vm.assume(pre.jitLowerRange > 0);
 
-        rand.setSeed(bytes32(moveSeed));
-        uint24 move = _randomRange(rand, pre.jitLowerRange);
-        int24 targetTick =
-            TickAlignment.nearestUsableTickLower(pre.jitLowerTick - int24(int256(uint256(move))), TICK_SPACING);
+    //     rand.setSeed(bytes32(moveSeed));
+    //     uint24 move = _randomRange(rand, pre.jitLowerRange);
+    //     int24 targetTick =
+    //         TickAlignment.nearestUsableTickLower(pre.jitLowerTick - int24(int256(uint256(move))), TICK_SPACING);
 
-        uint128 usedLiquidity = _randomUsedLiquidity(pre.liquidity, liquiditySeed);
+    //     uint128 usedLiquidity = _randomUsedLiquidity(pre.liquidity, liquiditySeed);
 
-        vm.prank(hook);
-        oracle.updateRoundAfterSwap(poolId, usedLiquidity, targetTick, true);
+    //     vm.prank(hook);
+    //     oracle.updateRoundAfterSwap(poolId, usedLiquidity, targetTick, true);
 
-        HookInvariants.assertOracleRangeInvariant(TICK_SPACING, oracle.getPrice(poolId));
-    }
+    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, oracle.getPrice(poolId));
+    // }
 
-    function testFuzz_RandomizedStateOneToZero(uint256 seed, uint256 moveSeed, uint128 liquiditySeed) public {
-        Random rand = new Random(bytes32(seed));
-        _randomizeInitialOracleState(rand);
+    // function testFuzz_RandomizedStateOneToZero(uint256 seed, uint256 moveSeed, uint128 liquiditySeed) public {
+    //     Random rand = new Random(bytes32(seed));
+    //     _randomizeInitialOracleState(rand);
 
-        OracleReport memory pre = oracle.getPrice(poolId);
-        vm.assume(pre.jitUpperRange > 0);
+    //     OracleReport memory pre = oracle.getPrice(poolId);
+    //     vm.assume(pre.jitUpperRange > 0);
 
-        rand.setSeed(bytes32(moveSeed));
-        uint24 move = _randomRange(rand, pre.jitUpperRange);
-        int24 targetTick =
-            TickAlignment.nearestUsableTickUpper(pre.jitUpperTick + int24(int256(uint256(move))), TICK_SPACING);
+    //     rand.setSeed(bytes32(moveSeed));
+    //     uint24 move = _randomRange(rand, pre.jitUpperRange);
+    //     int24 targetTick =
+    //         TickAlignment.nearestUsableTickUpper(pre.jitUpperTick + int24(int256(uint256(move))), TICK_SPACING);
 
-        uint128 usedLiquidity = _randomUsedLiquidity(pre.liquidity, liquiditySeed);
+    //     uint128 usedLiquidity = _randomUsedLiquidity(pre.liquidity, liquiditySeed);
 
-        vm.prank(hook);
-        oracle.updateRoundAfterSwap(poolId, usedLiquidity, targetTick, false);
+    //     vm.prank(hook);
+    //     oracle.updateRoundAfterSwap(poolId, usedLiquidity, targetTick, false);
 
-        HookInvariants.assertOracleRangeInvariant(TICK_SPACING, oracle.getPrice(poolId));
-    }
+    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, oracle.getPrice(poolId));
+    // }
 
     function _randomizeInitialOracleState(Random rand) internal {
         int24 minTick = TickAlignment.nearestUsableTickUpper(TickMath.MIN_TICK + SAFE_MARGIN, TICK_SPACING);
