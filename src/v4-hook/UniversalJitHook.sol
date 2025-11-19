@@ -32,6 +32,7 @@ import {IMinimalMerchantController} from "./interfaces/IMinimalMerchantControlle
 // Hook Libraries
 import {TransientPosition, TransientPositionLibrary} from "./lib/TransientPosition.sol";
 import {TickAlignment} from "./lib/TickAlignment.sol";
+import {VirtualPrice} from "./lib/VirtualPrice.sol";
 
 import {Ownable} from "solady/auth/Ownable.sol";
 
@@ -46,6 +47,9 @@ contract UniversalJitHook is BaseHook, Ownable {
 
     IMinimalJITOracle public oracle;
     IMinimalMerchantController public merchantController;
+
+    mapping(PoolId => VirtualPrice) public upperVirtualPrice;
+    mapping(PoolId => VirtualPrice) public lowerVirtualPrice;
 
     error AssetNotAllowed();
     error PairCurrencyNotAllowed();
@@ -436,72 +440,90 @@ contract UniversalJitHook is BaseHook, Ownable {
         }
     }
 
-    function _calculateDelta(PoolKey calldata key, uint160 sqrtPriceX96Before, int24 originalTick, int24 tickLower, int24 tickUpper) internal view returns (int128) {
-        bytes32 poolId = key.toId();
-        uint128 L = jitL[poolId];
-        if (L == 0) {
-            return (BaseHook.afterSwap.selector, 0);
-        }
+    function _calculateDelta(PoolKey calldata key, SwapParams calldata swapParams, uint128 liquidity, uint160 sqrtPriceX96Before, uint160 sqrtPriceX96After, int24 reportedTick, int24 clampedTick) internal view returns (int128) {
+    // // nothing to do if the oracle already told us to start at/below the minted lower
+    //     if (desiredTickLower <= position.tickLower) return 0;
 
-        (uint160 sqrtPriceAfterX96,,,,,) = poolManager.getSlot0(poolId);
+    //     // grab √P after the swap
+    //     (, uint160 sqrtPriceAfterX96,,) = StateLibrary.getSlot0(poolManager, key.toId());
+    //     if (sqrtPriceAfterX96 <= TickMath.getSqrtPriceAtTick(desiredTickLower)) return 0;
 
-        // Virtual lower (mid) tick = 5 (half of 0..10)
-        int24 virtualLowerTick = 5;
-        uint160 sqrtPriceVirtualLowerX96 =
-            TickMath.getSqrtPriceAtTick(virtualLowerTick);
+    //     uint160 sqrtPinnedStart = _max(
+    //         uint160(position.initialSqrtPrice),
+    //         TickMath.getSqrtPriceAtTick(position.tickLower)
+    //     );
+    //     uint160 sqrtPinnedEnd = _min(
+    //         sqrtPriceAfterX96,
+    //         TickMath.getSqrtPriceAtTick(desiredTickLower)
+    //     );
+    //     if (sqrtPinnedEnd <= sqrtPinnedStart) return 0;
 
-        // If we didn't even reach the virtual lower bound, no adjustment:
-        if (sqrtPriceAfterX96 <= sqrtPriceVirtualLowerX96) {
-            return (BaseHook.afterSwap.selector, 0);
-        }
+    //     uint128 liquidity = uint128(position.liquidityDelta > 0 ? position.liquidityDelta : -position.liquidityDelta);
 
-        // Clamp the start to be below the virtual lower
-        // (in your example tick was exactly 0, so sqrtPriceBeforeX96 < sqrtPriceVirtualLowerX96)
-        uint160 sqrtA = sqrtPriceBeforeX96;
-        uint160 sqrtB = sqrtPriceVirtualLowerX96;
-        if (sqrtA > sqrtB) {
-            // swap to keep [lower, upper] ordering for SqrtPriceMath
-            (sqrtA, sqrtB) = (sqrtB, sqrtA);
-        }
+    //     // how much was swapped inside the “bad” slice [tickLower, desiredTickLower)
+    //     uint256 amount0 = SqrtPriceMath.getAmount0Delta(sqrtPinnedStart, sqrtPinnedEnd, liquidity, true);
+    //     uint256 amount1 = SqrtPriceMath.getAmount1Delta(sqrtPinnedStart, sqrtPinnedEnd, liquidity, true);
 
+    //     bool exactInput = params.amountSpecified < 0;
+    //     bool zeroForOne = params.zeroForOne;
 
-        // This is the piece you want to "remove" so that economically you only
-        // behave as if your liquidity was active from tick 5 upwards.
+    //     // figure out which token is “unspecified” (what afterSwap must return)
+    //     bool unspecifiedIs0 = (zeroForOne == exactInput);
+    //     uint256 penalty = unspecifiedIs0 ? amount0 : amount1;
 
-        // Note: these are *unsigned* amounts for that sub-range.
-        uint256 extraAmount0 = SqrtPriceMath.getAmount0Delta(
-            sqrtA,
-            sqrtB,
-            L,
-            /*roundUp=*/true
-        );
-        uint256 extraAmount1 = SqrtPriceMath.getAmount1Delta(
-            sqrtA,
-            sqrtB,
-            L,
-            /*roundUp=*/true
-        );
+    //     return penalty == 0 ? int128(0) : SafeCast.toInt128(int256(penalty));
 
-        // Direction: token1 -> token0, so:
-        //   - exactInput: specified = token1, unspecified = token0  (user fixes token1 in)
-        //   - exactOutput: specified = token0, unspecified = token1 (user fixes token0 out)
-        //
-        // afterSwap must return a delta in *unspecified* currency:
-        //   > Positive: the hook is owed / took that currency.
-        //
-        // We want:
-        //   - exactInput  → user gets *less token0* → hook takes extraAmount0
-        //   - exactOutput → user *pays more token1* → hook takes extraAmount1
+        // // TODO: test, for example, any swap between the clamped and reported should deduct all the liquidity used, as if the swap never happened.
 
-        if (exactInput) {
-            // unspecified = token0
-            deltaHookToPool = int256(extraAmount0).toInt128();
-        } else {
-            // exactOutput, unspecified = token1
-            deltaHookToPool = int256(extraAmount1).toInt128();
-        }
+        // if (zeroForOne) {
+        //     uint160 sqrtClamped = TickMath.getSqrtPriceAtTick(clampedTick);
+        //     uint160 sqrtReported = TickMath.getSqrtPriceAtTick(reportedTick);
 
-        return (BaseHook.afterSwap.selector, deltaHookToPool);
+        //     // TODO: Maybe this check should be done outside of this function?
+        //     // If the swap happened inside the original JIT range without clamping, or never reached the clamped range, skip delta calculation
+        //     if (sqrtPriceX96After <= sqrtClamped || sqrtPriceX96Before >= sqrtReported) {
+        //         return 0;
+        //     } else {
+        //         // We already check that the pool was trading at least below the reported tick
+        //         // Pin the start sqrtPrice to the maximum between the price before the swap and the clamped tick, in case the pool was trading between the clamped and reported tick
+        //         uint160 sqrtStart = _max(
+        //             sqrtPriceX96Before,
+        //             sqrtClamped
+        //         );
+        //         // TODO: Remove after testing, this should never happen
+        //         require(clampedTick <= reportedTick, "Reported tick is greater than clamped tick");
+                
+        //         // If the swap is exact input, we need to calculate how many token1 less the user gets, if exact output, we need to calculate how many token0 more we get from the user
+        //         if (swapParams.amountSpecified < 0) {
+        //             // Exact input, calculate how many token1 were swapped in the "bad" slice
+        //             // TODO: are we taking into account liquidity clamping? The liquidity gets diluted across the whole clamped range, we need to therefore increase the liquidity which may be an issue as it allows to provide more liquidity than we actually report
+        //             // TODO: What if we don't clamp liquidity? 
+        //             // TODO: Check rounding
+        //             uint256 amount1 = SqrtPriceMath.getAmount1Delta(sqrtStart, sqrtReported, liquidity, true);
+
+        //             // Return how many token1 less the user gets
+        //             return -int128(int256(amount1));
+        //         } else {
+        //             // Exact output, calculate how many token0 more we get from the user
+        //             // TODO: are we taking into account liquidity clamping? The liquidity gets diluted across the whole clamped range, we need to therefore increase the liquidity which may be an issue as it allows to provide more liquidity than we actually report
+        //             // TODO: What if we don't clamp liquidity? 
+        //             // TODO: Check rounding
+        //             uint256 amount1 = SqrtPriceMath.getAmount1Delta(sqrtStart, sqrtReported, liquidity, true);
+
+        //             // Return how many token1 less the user gets
+        //             return -int128(int256(amount1));
+        //         }
+        //     }
+        // } else {
+        //     if (sqrtPriceX96After >= TickMath.getSqrtPriceAtTick(tickUpper)) {
+        //         return 0;
+        //     } else {
+
+        //     }
+        // }
+
+        // return 0;
+        return 0;
     }
     
 
@@ -517,6 +539,12 @@ contract UniversalJitHook is BaseHook, Ownable {
 
     function _isPairCurrency(Currency currency) private view returns (bool) {
         return Currency.unwrap(currency) == Currency.unwrap(PAIR_TOKEN);
+    }
+
+    function _tickFromSqrtPrice(PoolKey calldata key) internal view returns (int24 tick) {
+        (uint160 sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, key.toId());
+        // Compute the current active tick from the sqrt price
+        tick = TickMath.getTickAtSqrtPrice(sqrtPriceX96);
     }
 
     function _calculateLiquidityDelta(bool zeroForOne, int24 tickLower, int24 tickUpper, uint256 liquidity)
