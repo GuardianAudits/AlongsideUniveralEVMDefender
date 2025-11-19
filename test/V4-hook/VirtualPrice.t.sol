@@ -19,13 +19,14 @@ import {Actions} from "@uniswap/v4-periphery/src/libraries/Actions.sol";
 import {SafeCast} from "@uniswap/v4-core/src/libraries/SafeCast.sol";
 
 import {Deployers} from "../Helpers/utils/Deployers.sol";
+import {TickAlignment} from "src/v4-hook/lib/TickAlignment.sol";
 
 contract VirtualPriceTest is Test, Deployers {
     using PoolIdLibrary for PoolKey;
     using SafeCast for int256;
 
     int24 internal constant TEST_TICK_SPACING = 60;
-    int24 internal constant INITIAL_TICK = 60;
+    int24 internal constant INITIAL_TICK = 0;
     uint128 internal constant TEST_LIQUIDITY = 1e18;
 
     PoolKey internal poolKey;
@@ -34,6 +35,7 @@ contract VirtualPriceTest is Test, Deployers {
     Currency internal currency1;
     MockERC20 internal token0;
     MockERC20 internal token1;
+    address internal trader;
 
     function setUp() public {
         deployArtifacts();
@@ -41,12 +43,43 @@ contract VirtualPriceTest is Test, Deployers {
         token0 = MockERC20(Currency.unwrap(currency0));
         token1 = MockERC20(Currency.unwrap(currency1));
 
+        token0.mint(address(this), 10_000_000 ether);
+        token1.mint(address(this), 10_000_000 ether);
         token0.approve(address(positionManager), type(uint256).max);
         token1.approve(address(positionManager), type(uint256).max);
         token0.approve(address(swapRouter), type(uint256).max);
         token1.approve(address(swapRouter), type(uint256).max);
+        token0.approve(address(poolManager), type(uint256).max);
+        token1.approve(address(poolManager), type(uint256).max);
 
-        poolKey = PoolKey(currency0, currency1, 3000, TEST_TICK_SPACING, IHooks(address(0)));
+        trader = makeAddr("TRADER");
+        token0.mint(trader, 10_000_000 ether);
+        token1.mint(trader, 10_000_000 ether);
+        vm.startPrank(trader);
+        token0.approve(address(swapRouter), type(uint256).max);
+        token1.approve(address(swapRouter), type(uint256).max);
+        token0.approve(address(poolManager), type(uint256).max);
+        token1.approve(address(poolManager), type(uint256).max);
+        vm.stopPrank();
+        token0.approve(address(poolManager), type(uint256).max);
+        token1.approve(address(poolManager), type(uint256).max);
+        token0.approve(address(positionManager), type(uint256).max);
+        token1.approve(address(positionManager), type(uint256).max);
+
+        token0.approve(trader, type(uint256).max);
+        token1.approve(trader, type(uint256).max);
+        token0.mint(trader, 10_000_000 ether);
+        token1.mint(trader, 10_000_000 ether);
+        vm.startPrank(trader);
+        token0.approve(address(swapRouter), type(uint256).max);
+        token1.approve(address(swapRouter), type(uint256).max);
+        token0.approve(address(poolManager), type(uint256).max);
+        token1.approve(address(poolManager), type(uint256).max);
+        token0.approve(address(positionManager), type(uint256).max);
+        token1.approve(address(positionManager), type(uint256).max);
+        vm.stopPrank();
+
+        poolKey = PoolKey(currency0, currency1, 0, TEST_TICK_SPACING, IHooks(address(0)));
         poolId = poolKey.toId();
         uint160 initialSqrtPrice = TickMath.getSqrtPriceAtTick(INITIAL_TICK);
         poolManager.initialize(poolKey, initialSqrtPrice);
@@ -130,8 +163,8 @@ contract VirtualPriceTest is Test, Deployers {
         uint256 actualToken0 = _abs(burnDelta.amount0());
         uint256 actualToken1 = _abs(burnDelta.amount1());
 
-        assertApproxEqAbs(actualToken0, expectedToken0, 1e13, "token0 mismatch vs clamp");
-        assertApproxEqAbs(actualToken1, expectedToken1, 1e13, "token1 mismatch vs clamp");
+        assertApproxEqAbs(actualToken0, expectedToken0, 1, "token0 mismatch vs clamp");
+        assertApproxEqAbs(actualToken1, expectedToken1, 1, "token1 mismatch vs clamp");
     }
 
     function _mintPosition(int24 tickLower, int24 tickUpper, uint128 liquidity)
@@ -205,5 +238,49 @@ contract VirtualPriceTest is Test, Deployers {
         uint160 sqrtTarget = TickMath.getSqrtPriceAtTick(targetTick);
         require(sqrtTarget > sqrtCurrent, "target tick must be above current");
         return SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtTarget, TEST_LIQUIDITY, true);
+    }
+
+    function test_quoteExactInputZeroForOne_matchesPoolSwap() public {
+        int24 tickLower = -780;
+        int24 tickUpper = 180;
+        int24 targetTick = 120;
+
+        uint256 tokenId;
+        uint256 mintedToken0;
+        {
+            BalanceDelta mintDelta;
+            (tokenId, mintDelta) = _mintPosition(tickLower, tickUpper, TEST_LIQUIDITY);
+            mintedToken0 = _abs(mintDelta.amount0());
+            assertEq(_abs(mintDelta.amount1()), 0, "position should start with token0 only");
+        }
+
+        swapRouter.swapExactTokensForTokens(
+            _swapAmountForTargetTick(targetTick), 0, false, poolKey, bytes(""), address(this), block.timestamp + 1
+        );
+
+        (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, poolId);
+        assertTrue(currentTick >= tickLower && currentTick < tickUpper, "tick not inside range");
+
+        uint256 expectedToken0;
+        uint256 expectedToken1;
+        {
+            uint256 amount1Capacity = LiquidityAmounts.getAmount1ForLiquidity(
+                TickMath.getSqrtPriceAtTick(tickLower), TickMath.getSqrtPriceAtTick(tickUpper), TEST_LIQUIDITY
+            );
+            (uint160 sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, poolId);
+            VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtPriceX96});
+            expectedToken0 = VirtualPriceLibrary.clampLiquidity0(vp, mintedToken0, tickLower, tickUpper);
+            uint256 remainingToken1Capacity =
+                VirtualPriceLibrary.clampLiquidity1(vp, amount1Capacity, tickLower, tickUpper);
+            expectedToken1 = amount1Capacity - remainingToken1Capacity;
+        }
+
+        BalanceDelta burnDelta = _decreasePosition(tokenId, TEST_LIQUIDITY);
+
+        uint256 actualToken0 = _abs(burnDelta.amount0());
+        uint256 actualToken1 = _abs(burnDelta.amount1());
+
+        assertApproxEqAbs(actualToken0, expectedToken0, 1, "token0 mismatch vs clamp");
+        assertApproxEqAbs(actualToken1, expectedToken1, 1, "token1 mismatch vs clamp");
     }
 }
