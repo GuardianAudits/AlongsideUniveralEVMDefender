@@ -111,72 +111,52 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
         console.log("Current round liquidity:", round.liquidity);
         
         if (zeroForOne) {
+            // For zeroForOne swaps, we consume the lower range: [jitLowerTick - jitLowerRange, jitLowerTick]
+            // Calculate the actual lower bound of the range (minimum tick in the range)
+            int24 lowerRangeMinBound = round.jitLowerTick - int24(uint24(round.jitLowerRange));
+            
+            // If current tick moved below the upper bound (jitLowerTick), we consumed part of the lower range
             if (currentTick < round.jitLowerTick) {
-                // Reduce remaining jit lower range by how far price moved, clamp at 0, then align to spacing
-                int24 diff = _abs(currentTick - round.jitLowerTick);
-                int24 newRangeSigned = int24(uint24(round.jitLowerRange)) - diff;
+                // Calculate how many ticks were consumed from the lower range
+                int24 consumedTicks = round.jitLowerTick - currentTick;
+                int24 newRangeSigned = int24(uint24(round.jitLowerRange)) - consumedTicks;
 
-                uint24 newRange;
                 if (newRangeSigned <= 0) {
-                    newRange = 0;
+                    // Lower range fully consumed: jitLowerTick points to the minimum bound (extreme of the original range)
+                    round.jitLowerTick = lowerRangeMinBound;
+                    round.jitLowerRange = 0;
                 } else {
-                    newRange = uint24(newRangeSigned);
-                    // Ceil to multiple of tick spacing
-                    uint24 spacing = TICK_SPACING_U;
-                    if (spacing != 0) {
-                        uint24 rem = newRange % spacing;
-                        if (rem != 0) newRange += (spacing - rem);
-                    }
+                    // Lower range partially consumed: update jitLowerTick to current tick (new maximum, real tick without alignment)
+                    // and reduce the range by the consumed ticks (real range without alignment)
+                    round.jitLowerTick = currentTick;
+                    round.jitLowerRange = uint16(uint24(newRangeSigned));
                 }
-
-                // Decide new anchor for jitLowerTick:
-                // - If range collapsed to 0, anchor to the boundary tick of the original band (upper - range)
-                // - Otherwise, anchor to current tick aligned upwards
-                int24 newJitLowerTick;
-                if (newRange == 0) {
-                    int24 boundaryLower = round.jitLowerTick - int24(uint24(round.jitLowerRange));
-                    newJitLowerTick = TickAlignment.nearestUsableTickUpper(boundaryLower, TICK_SPACING_I);
-                } else {
-                    newJitLowerTick = TickAlignment.nearestUsableTickUpper(currentTick, TICK_SPACING_I);
-                }
-                round.jitLowerRange = uint16(newRange);
-                round.jitLowerTick = newJitLowerTick;
             }
         } else {
+            // For oneToZero swaps, we consume the upper range: [jitUpperTick, jitUpperTick + jitUpperRange]
+            // Calculate the actual upper bound of the range (maximum tick in the range)
+            int24 upperRangeMaxBound = round.jitUpperTick + int24(uint24(round.jitUpperRange));
+            
+            // If current tick moved above the lower bound (jitUpperTick), we consumed part of the upper range
             if (currentTick > round.jitUpperTick) {
-                // Reduce remaining jit upper range by how far price moved, clamp at 0, then align to spacing
-                int24 diff = _abs(currentTick - round.jitUpperTick);
-                int24 newRangeSigned = int24(uint24(round.jitUpperRange)) - diff;
+                // Calculate how many ticks were consumed from the upper range
+                int24 consumedTicks = currentTick - round.jitUpperTick;
+                int24 newRangeSigned = int24(uint24(round.jitUpperRange)) - consumedTicks;
 
-                uint24 newRange;
                 if (newRangeSigned <= 0) {
-                    newRange = 0;
+                    // Upper range fully consumed: jitUpperTick points to the maximum bound (extreme of the original range)
+                    round.jitUpperTick = upperRangeMaxBound;
+                    round.jitUpperRange = 0;
                 } else {
-                    newRange = uint24(newRangeSigned);
-                    // Ceil to multiple of tick spacing
-                    uint24 spacing = TICK_SPACING_U;
-                    if (spacing != 0) {
-                        uint24 rem = newRange % spacing;
-                        if (rem != 0) newRange += (spacing - rem);
-                    }
+                    // Upper range partially consumed: update jitUpperTick to current tick (new minimum, real tick without alignment)
+                    // and reduce the range by the consumed ticks (real range without alignment)
+                    round.jitUpperTick = currentTick;
+                    round.jitUpperRange = uint16(uint24(newRangeSigned));
                 }
-
-                // Decide new anchor for jitUpperTick:
-                // - If range collapsed to 0, anchor to the boundary tick of the original band (lower + range)
-                // - Otherwise, anchor to current tick aligned downwards
-                int24 newJitUpperTick;
-                if (newRange == 0) {
-                    int24 boundaryUpper = round.jitUpperTick + int24(uint24(round.jitUpperRange));
-                    newJitUpperTick = TickAlignment.nearestUsableTickLower(boundaryUpper, TICK_SPACING_I);
-                } else {
-                    newJitUpperTick = TickAlignment.nearestUsableTickLower(currentTick, TICK_SPACING_I);
-                }
-                round.jitUpperRange = uint16(newRange);
-                round.jitUpperTick = newJitUpperTick;
             }
         }
 
-        // Saturating subtraction to avoid underflow on unexpected ordering
+        // Saturating subtraction to avoid underflow in case of more liquidity used in the pool than available in the JIT
         if (usedLiquidity >= round.liquidity) {
             round.liquidity = 0;
         } else {
@@ -194,8 +174,8 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
         return OracleReport({
             jitLowerTick: oracleReports[poolId].jitLowerTick,
             jitUpperTick: oracleReports[poolId].jitUpperTick,
-            jitLowerRange: oracleReports[poolId].jitLowerRange,
-            jitUpperRange: oracleReports[poolId].jitUpperRange,
+            jitLowerRange: uint24(oracleReports[poolId].jitLowerRange),
+            jitUpperRange: uint24(oracleReports[poolId].jitUpperRange),
             liquidity: uint256(oracleReports[poolId].liquidity),
             timestamp: uint256(oracleReports[poolId].timestamp)
         });
