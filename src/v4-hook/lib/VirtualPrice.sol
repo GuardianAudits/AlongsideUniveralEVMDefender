@@ -15,6 +15,7 @@ library VirtualPriceLibrary {
         virtualPrice.virtualSqrtPriceX96 = virtualSqrtPriceX96;
     }
 
+    // This function is used to clamp liquidity when supplying token1, this is when a zeroForOne swap is happening
     function clampLiquidity1(VirtualPrice memory virtualPrice, uint128 liquidity, int24 tickLower, int24 tickUpper) internal view returns (uint128) {
         // TODO: we should never his this in the hook, remove after testing
         require(tickLower < tickUpper, "Tick lower must be less than tick upper");
@@ -32,7 +33,8 @@ library VirtualPriceLibrary {
         return _clampLiquidity(liquidity, originalRange, newRange);
     }
 
-    function clampLiquidity1(VirtualPrice memory virtualPrice, uint128 liquidity, int24 tickLower, int24 tickUpper) internal view returns (uint128) {
+    // This function is used to clamp liquidity when supplying token0, this is when a !zeroForOne swap is happening
+    function clampLiquidity0(VirtualPrice memory virtualPrice, uint128 liquidity, int24 tickLower, int24 tickUpper) internal view returns (uint128) {
         // TODO: we should never his this in the hook, remove after testing
         require(tickLower < tickUpper, "Tick lower must be less than tick upper");
 
