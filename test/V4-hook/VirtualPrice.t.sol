@@ -2,14 +2,56 @@
 pragma solidity ^0.8.26;
 
 import "forge-std/Test.sol";
-import {console} from "forge-std/console.sol";
 
 import {VirtualPrice, VirtualPriceLibrary} from "src/v4-hook/lib/VirtualPrice.sol";
 import {LiquidityAmounts} from "@uniswap/v4-core/test/utils/LiquidityAmounts.sol";
-import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
+import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
+import {SqrtPriceMath} from "@uniswap/v4-core/src/libraries/SqrtPriceMath.sol";
+import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
+import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
+import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
+import {BalanceDelta, toBalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
+import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
+import {Constants} from "@uniswap/v4-core/test/utils/Constants.sol";
+import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
+import {Actions} from "@uniswap/v4-periphery/src/libraries/Actions.sol";
+import {SafeCast} from "@uniswap/v4-core/src/libraries/SafeCast.sol";
 
-contract VirtualPriceTest is Test {
+import {Deployers} from "../Helpers/utils/Deployers.sol";
+
+contract VirtualPriceTest is Test, Deployers {
+    using PoolIdLibrary for PoolKey;
+    using SafeCast for int256;
+
+    int24 internal constant TEST_TICK_SPACING = 60;
+    int24 internal constant INITIAL_TICK = 60;
+    uint128 internal constant TEST_LIQUIDITY = 1e18;
+
+    PoolKey internal poolKey;
+    PoolId internal poolId;
+    Currency internal currency0;
+    Currency internal currency1;
+    MockERC20 internal token0;
+    MockERC20 internal token1;
+
+    function setUp() public {
+        deployArtifacts();
+        (currency0, currency1) = deployCurrencyPair();
+        token0 = MockERC20(Currency.unwrap(currency0));
+        token1 = MockERC20(Currency.unwrap(currency1));
+
+        token0.approve(address(positionManager), type(uint256).max);
+        token1.approve(address(positionManager), type(uint256).max);
+        token0.approve(address(swapRouter), type(uint256).max);
+        token1.approve(address(swapRouter), type(uint256).max);
+
+        poolKey = PoolKey(currency0, currency1, 3000, TEST_TICK_SPACING, IHooks(address(0)));
+        poolId = poolKey.toId();
+        uint160 initialSqrtPrice = TickMath.getSqrtPriceAtTick(INITIAL_TICK);
+        poolManager.initialize(poolKey, initialSqrtPrice);
+    }
+
     function test_VirtualPrice_ClampLiquidity0MatchesAmount0Portion() public {
         int24 tickLower = -600;
         int24 tickUpper = 600;
@@ -46,5 +88,122 @@ contract VirtualPriceTest is Test {
         uint128 clamped = VirtualPriceLibrary.clampLiquidity1(virtualPrice, uint128(amount1Full), tickLower, tickUpper);
 
         assertEq(clamped, amount1Partial, "token1 amounts mismatch");
+    }
+
+    function test_VirtualPriceClampMatchesRealPoolAfterSwap() public {
+        int24 tickLower = 60;
+        int24 tickUpper = 180;
+        int24 targetTick = 120;
+
+        uint256 tokenId;
+        uint256 mintedToken0;
+        {
+            BalanceDelta mintDelta;
+            (tokenId, mintDelta) = _mintPosition(tickLower, tickUpper, TEST_LIQUIDITY);
+            mintedToken0 = _abs(mintDelta.amount0());
+            assertEq(_abs(mintDelta.amount1()), 0, "position should start with token0 only");
+        }
+
+        swapRouter.swapExactTokensForTokens(
+            _swapAmountForTargetTick(targetTick), 0, false, poolKey, bytes(""), address(this), block.timestamp + 1
+        );
+
+        (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, poolId);
+        assertTrue(currentTick >= tickLower && currentTick < tickUpper, "tick not inside range");
+
+        uint256 expectedToken0;
+        uint256 expectedToken1;
+        {
+            uint256 amount1Capacity = LiquidityAmounts.getAmount1ForLiquidity(
+                TickMath.getSqrtPriceAtTick(tickLower), TickMath.getSqrtPriceAtTick(tickUpper), TEST_LIQUIDITY
+            );
+            (uint160 sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, poolId);
+            VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtPriceX96});
+            expectedToken0 = VirtualPriceLibrary.clampLiquidity0(vp, mintedToken0, tickLower, tickUpper);
+            uint256 remainingToken1Capacity =
+                VirtualPriceLibrary.clampLiquidity1(vp, amount1Capacity, tickLower, tickUpper);
+            expectedToken1 = amount1Capacity - remainingToken1Capacity;
+        }
+
+        BalanceDelta burnDelta = _decreasePosition(tokenId, TEST_LIQUIDITY);
+
+        uint256 actualToken0 = _abs(burnDelta.amount0());
+        uint256 actualToken1 = _abs(burnDelta.amount1());
+
+        assertApproxEqAbs(actualToken0, expectedToken0, 1e13, "token0 mismatch vs clamp");
+        assertApproxEqAbs(actualToken1, expectedToken1, 1e13, "token1 mismatch vs clamp");
+    }
+
+    function _mintPosition(int24 tickLower, int24 tickUpper, uint128 liquidity)
+        internal
+        returns (uint256 tokenId, BalanceDelta delta)
+    {
+        uint160 sqrtLower = TickMath.getSqrtPriceAtTick(tickLower);
+        uint160 sqrtUpper = TickMath.getSqrtPriceAtTick(tickUpper);
+        (uint160 sqrtCurrent,,,) = StateLibrary.getSlot0(poolManager, poolId);
+
+        (uint256 amount0Max, uint256 amount1Max) =
+            LiquidityAmounts.getAmountsForLiquidity(sqrtCurrent, sqrtLower, sqrtUpper, liquidity);
+        amount0Max += 1;
+        amount1Max += 1;
+
+        bytes memory actions = abi.encodePacked(
+            uint8(Actions.MINT_POSITION), uint8(Actions.SETTLE_PAIR), uint8(Actions.SWEEP), uint8(Actions.SWEEP)
+        );
+        bytes[] memory params = new bytes[](4);
+        params[0] = abi.encode(
+            poolKey,
+            tickLower,
+            tickUpper,
+            liquidity,
+            uint128(amount0Max),
+            uint128(amount1Max),
+            address(this),
+            bytes("")
+        );
+        params[1] = abi.encode(currency0, currency1);
+        params[2] = abi.encode(currency0, address(this));
+        params[3] = abi.encode(currency1, address(this));
+
+        uint256 balance0Before = token0.balanceOf(address(this));
+        uint256 balance1Before = token1.balanceOf(address(this));
+
+        tokenId = positionManager.nextTokenId();
+        positionManager.modifyLiquidities(abi.encode(actions, params), block.timestamp + 1);
+
+        int256 diff0 = int256(int256(token0.balanceOf(address(this))) - int256(balance0Before));
+        int256 diff1 = int256(int256(token1.balanceOf(address(this))) - int256(balance1Before));
+        int128 delta0 = diff0.toInt128();
+        int128 delta1 = diff1.toInt128();
+        delta = toBalanceDelta(delta0, delta1);
+    }
+
+    function _decreasePosition(uint256 tokenId, uint128 liquidity) internal returns (BalanceDelta delta) {
+        bytes memory actions = abi.encodePacked(uint8(Actions.DECREASE_LIQUIDITY), uint8(Actions.TAKE_PAIR));
+        bytes[] memory params = new bytes[](2);
+        params[0] = abi.encode(tokenId, liquidity, uint256(0), uint256(0), bytes(""));
+        params[1] = abi.encode(currency0, currency1, address(this));
+
+        uint256 balance0Before = token0.balanceOf(address(this));
+        uint256 balance1Before = token1.balanceOf(address(this));
+
+        positionManager.modifyLiquidities(abi.encode(actions, params), block.timestamp + 1);
+
+        int256 diff0 = int256(int256(token0.balanceOf(address(this))) - int256(balance0Before));
+        int256 diff1 = int256(int256(token1.balanceOf(address(this))) - int256(balance1Before));
+        int128 delta0 = diff0.toInt128();
+        int128 delta1 = diff1.toInt128();
+        delta = toBalanceDelta(delta0, delta1);
+    }
+
+    function _abs(int128 value) private pure returns (uint256) {
+        return uint256(uint128(value >= 0 ? value : -value));
+    }
+
+    function _swapAmountForTargetTick(int24 targetTick) private view returns (uint256) {
+        (uint160 sqrtCurrent,,,) = StateLibrary.getSlot0(poolManager, poolId);
+        uint160 sqrtTarget = TickMath.getSqrtPriceAtTick(targetTick);
+        require(sqrtTarget > sqrtCurrent, "target tick must be above current");
+        return SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtTarget, TEST_LIQUIDITY, true);
     }
 }
