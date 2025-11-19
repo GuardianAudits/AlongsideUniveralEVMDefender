@@ -16,6 +16,7 @@ struct VirtualPrice {
 }
 
 error InsufficientVirtualLiquidity();
+error InvalidVirtualRange();
 
 library VirtualPriceLibrary {
     function update(VirtualPrice storage virtualPrice, uint160 virtualSqrtPriceX96) internal {
@@ -89,8 +90,11 @@ library VirtualPriceLibrary {
         int24 tickUpper,
         uint256 amount0In
     ) internal pure returns (uint256 amount1Out, uint160 sqrtPriceAfter) {
-        (uint160 sqrtLower, uint160 sqrtUpper, uint160 sqrtCurrent) =
-            _validateRange(tickLower, tickUpper, virtualPrice.virtualSqrtPriceX96);
+        int24 virtualTick = TickMath.getTickAtSqrtPrice(virtualPrice.virtualSqrtPriceX96);
+        if (tickUpper != virtualTick) revert InvalidVirtualRange();
+
+        (uint160 sqrtLower,, uint160 sqrtCurrent) = _validateRange(tickLower, virtualTick, virtualPrice.virtualSqrtPriceX96);
+        uint160 sqrtUpper = virtualPrice.virtualSqrtPriceX96;
 
         if (totalToken1 == 0 || amount0In == 0) return (0, sqrtCurrent);
 
@@ -114,8 +118,11 @@ library VirtualPriceLibrary {
         int24 tickUpper,
         uint256 amount1In
     ) internal pure returns (uint256 amount0Out, uint160 sqrtPriceAfter) {
-        (uint160 sqrtLower, uint160 sqrtUpper, uint160 sqrtCurrent) =
-            _validateRange(tickLower, tickUpper, virtualPrice.virtualSqrtPriceX96);
+        int24 virtualTick = TickMath.getTickAtSqrtPrice(virtualPrice.virtualSqrtPriceX96);
+        if (tickLower != virtualTick) revert InvalidVirtualRange();
+
+        (, uint160 sqrtUpper, uint160 sqrtCurrent) = _validateRange(virtualTick, tickUpper, virtualPrice.virtualSqrtPriceX96);
+        uint160 sqrtLower = virtualPrice.virtualSqrtPriceX96;
 
         if (totalToken0 == 0 || amount1In == 0) return (0, sqrtCurrent);
 
@@ -139,8 +146,11 @@ library VirtualPriceLibrary {
         int24 tickUpper,
         uint256 amount1Out
     ) internal pure returns (uint256 amount0In, uint160 sqrtPriceAfter) {
-        (uint160 sqrtLower, uint160 sqrtUpper, uint160 sqrtCurrent) =
-            _validateRange(tickLower, tickUpper, virtualPrice.virtualSqrtPriceX96);
+        int24 virtualTick = TickMath.getTickAtSqrtPrice(virtualPrice.virtualSqrtPriceX96);
+        if (tickUpper != virtualTick) revert InvalidVirtualRange();
+
+        (uint160 sqrtLower,, uint160 sqrtCurrent) = _validateRange(tickLower, virtualTick, virtualPrice.virtualSqrtPriceX96);
+        uint160 sqrtUpper = virtualPrice.virtualSqrtPriceX96;
 
         if (amount1Out == 0 || totalToken1 == 0) return (0, sqrtCurrent);
 
@@ -166,8 +176,11 @@ library VirtualPriceLibrary {
         int24 tickUpper,
         uint256 amount0Out
     ) internal pure returns (uint256 amount1In, uint160 sqrtPriceAfter) {
-        (uint160 sqrtLower, uint160 sqrtUpper, uint160 sqrtCurrent) =
-            _validateRange(tickLower, tickUpper, virtualPrice.virtualSqrtPriceX96);
+        int24 virtualTick = TickMath.getTickAtSqrtPrice(virtualPrice.virtualSqrtPriceX96);
+        if (tickLower != virtualTick) revert InvalidVirtualRange();
+
+        (, uint160 sqrtUpper, uint160 sqrtCurrent) = _validateRange(virtualTick, tickUpper, virtualPrice.virtualSqrtPriceX96);
+        uint160 sqrtLower = virtualPrice.virtualSqrtPriceX96;
 
         if (amount0Out == 0 || totalToken0 == 0) return (0, sqrtCurrent);
 
