@@ -152,7 +152,8 @@ contract VirtualPriceTest is Test, Deployers {
             );
             (uint160 sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, poolId);
             VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtPriceX96});
-            expectedToken0 = VirtualPriceLibrary.clampLiquidity0(vp, mintedToken0, tickLower, tickUpper);
+            uint256 consumedToken0 = VirtualPriceLibrary.clampLiquidity0(vp, mintedToken0, tickLower, tickUpper);
+            expectedToken0 = mintedToken0 - consumedToken0;
             uint256 remainingToken1Capacity =
                 VirtualPriceLibrary.clampLiquidity1(vp, amount1Capacity, tickLower, tickUpper);
             expectedToken1 = amount1Capacity - remainingToken1Capacity;
@@ -163,8 +164,8 @@ contract VirtualPriceTest is Test, Deployers {
         uint256 actualToken0 = _abs(burnDelta.amount0());
         uint256 actualToken1 = _abs(burnDelta.amount1());
 
-        assertApproxEqAbs(actualToken0, expectedToken0, 1, "token0 mismatch vs clamp");
-        assertApproxEqAbs(actualToken1, expectedToken1, 1, "token1 mismatch vs clamp");
+        assertEq(actualToken0, expectedToken0, "token0 mismatch vs clamp");
+        assertEq(actualToken1, expectedToken1, "token1 mismatch vs clamp");
     }
 
     function _mintPosition(int24 tickLower, int24 tickUpper, uint128 liquidity)
