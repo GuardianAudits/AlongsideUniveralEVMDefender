@@ -18,7 +18,7 @@ library VirtualPriceLibrary {
     }
 
     // This function is used to clamp liquidity when supplying token0, this is when a !zeroForOne swap is happening
-    function clampLiquidity0(VirtualPrice memory virtualPrice, uint128 liquidity, int24 tickLower, int24 tickUpper)
+    function clampLiquidity0(VirtualPrice memory virtualPrice, uint256 liquidity, int24 tickLower, int24 tickUpper)
         internal
         pure
         returns (uint128)
@@ -31,12 +31,12 @@ library VirtualPriceLibrary {
         if (sqrtPriceCurrent == sqrtPriceLower) return 0;
 
         // Amount0 is proportional to differences in inverse sqrt prices
-        return _mulDivToUint128(liquidity, uint256(sqrtPriceCurrent - sqrtPriceLower) * uint256(sqrtPriceUpper), uint256(sqrtPriceUpper - sqrtPriceLower) * uint256(sqrtPriceCurrent));
+        return SafeCast.toUint128(FullMath.mulDiv(liquidity, uint256(sqrtPriceCurrent - sqrtPriceLower) * uint256(sqrtPriceUpper), uint256(sqrtPriceUpper - sqrtPriceLower) * uint256(sqrtPriceCurrent)));
     }
 
 
     // This function is used to clamp liquidity when supplying token1, this is when a zeroForOne swap is happening
-    function clampLiquidity1(VirtualPrice memory virtualPrice, uint128 liquidity, int24 tickLower, int24 tickUpper)
+    function clampLiquidity1(VirtualPrice memory virtualPrice, uint256 liquidity, int24 tickLower, int24 tickUpper)
         internal
         pure
         returns (uint128)
@@ -49,7 +49,7 @@ library VirtualPriceLibrary {
         if (sqrtPriceCurrent == sqrtPriceUpper) return 0;
 
         // Token1 amount is proportional to sqrt differences, so scaling is linear in sqrt prices
-        return _mulDivToUint128(liquidity, uint256(sqrtPriceUpper - sqrtPriceCurrent), uint256(sqrtPriceUpper - sqrtPriceLower));
+        return SafeCast.toUint128(FullMath.mulDiv(liquidity, uint256(sqrtPriceUpper - sqrtPriceCurrent), uint256(sqrtPriceUpper - sqrtPriceLower)));
     }
 
     // TODO: The requires can probably be removed to save gas if we never hit these reverts in the hook
@@ -69,9 +69,5 @@ library VirtualPriceLibrary {
         );
 
         return (sqrtPriceLower, sqrtPriceUpper, sqrtPriceCurrent);
-    }
-
-    function _mulDivToUint128(uint128 liquidity, uint256 numerator, uint256 denominator) private pure returns (uint128) {
-        return SafeCast.toUint128(FullMath.mulDiv(liquidity, numerator, denominator));
     }
 }

@@ -24,6 +24,7 @@ import {BeforeSwapDelta, BeforeSwapDeltaLibrary} from "@uniswap/v4-core/src/type
 import {Hooks} from "@uniswap/v4-core/src/libraries/Hooks.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
+import {SafeCast} from "@uniswap/v4-core/src/libraries/SafeCast.sol";
 
 // Hook Interfaces
 import {IMinimalJITOracle, OracleReport} from "./interfaces/IMinimalJITOracle.sol";
@@ -32,7 +33,7 @@ import {IMinimalMerchantController} from "./interfaces/IMinimalMerchantControlle
 // Hook Libraries
 import {TransientPosition, TransientPositionLibrary} from "./lib/TransientPosition.sol";
 import {TickAlignment} from "./lib/TickAlignment.sol";
-import {VirtualPrice} from "./lib/VirtualPrice.sol";
+import {VirtualPrice, VirtualPriceLibrary} from "./lib/VirtualPrice.sol";
 
 import {Ownable} from "solady/auth/Ownable.sol";
 
@@ -149,9 +150,9 @@ contract UniversalJitHook is BaseHook, Ownable {
 
         // TODO:  Optimize by preventing double calculation of the virtual tick, also maybe pass the virtualPrice on memory and save in transient?
         // If the oracle report is newer or happened in the same block as the last update, update the virtual price
-        if (zeroForOne && report.timestamp >= upperVirtualPrice[poolId].timestamp) {
+        if (swapParams.zeroForOne && report.timestamp >= upperVirtualPrice[poolId].timestamp) {
             upperVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitUpperTick));
-        } else if (!zeroForOne && report.timestamp >= lowerVirtualPrice[poolId].timestamp) {
+        } else if (!swapParams.zeroForOne && report.timestamp >= lowerVirtualPrice[poolId].timestamp) {
             lowerVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitLowerTick));
         }
 
@@ -399,7 +400,7 @@ contract UniversalJitHook is BaseHook, Ownable {
         
         if (zeroForOne) {
             // If the user is buying uAssets use the oracle liquidity, if selling use the balance of the pair token
-            uint256 liquidity = key.currency0 == PAIR_TOKEN ? report.liquidity : key.currency1.balanceOf(MERCHANT);
+            uint256 liquidity = key.currency1 == PAIR_TOKEN ? key.currency1.balanceOf(MERCHANT) : report.liquidity;
 
             // Calculate the range according to the oracle report
             int24 tickLower = report.jitUpperTick;
@@ -437,7 +438,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             }
         } else {
             // If the user is buying uAssets use the oracle liquidity, if selling use the balance of the pair token
-            uint256 liquidity = key.currency1 == PAIR_TOKEN ? report.liquidity : key.currency1.balanceOf(MERCHANT);
+            uint256 liquidity = key.currency0 == PAIR_TOKEN ? key.currency0.balanceOf(MERCHANT) : report.liquidity;
             
             // Calculate the range according to the oracle report
             int24 tickLower = report.jitLowerTick - int24(uint24(report.jitLowerRange));
