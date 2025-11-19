@@ -242,46 +242,50 @@ contract VirtualPriceTest is Test, Deployers {
     }
 
     function test_quoteExactInputZeroForOne_matchesPoolSwap() public {
-        int24 tickLower = -780;
-        int24 tickUpper = 180;
-        int24 targetTick = 120;
+        int24 tickLower = TickAlignment.nearestUsableTickLower(-800, TEST_TICK_SPACING);
+        int24 tickUpper = TickAlignment.nearestUsableTickUpper(0, TEST_TICK_SPACING);
+        uint128 liquidity = 10_000e18;
+        _mintPosition(tickLower, tickUpper, liquidity);
 
-        uint256 tokenId;
-        uint256 mintedToken0;
-        {
-            BalanceDelta mintDelta;
-            (tokenId, mintDelta) = _mintPosition(tickLower, tickUpper, TEST_LIQUIDITY);
-            mintedToken0 = _abs(mintDelta.amount0());
-            assertEq(_abs(mintDelta.amount1()), 0, "position should start with token0 only");
-        }
+        uint256 warmupAmount0 = SqrtPriceMath.getAmount0Delta(
+            TickMath.getSqrtPriceAtTick(-50),
+            TickMath.getSqrtPriceAtTick(INITIAL_TICK),
+            liquidity,
+            true
+        );
+        vm.startPrank(trader);
+        swapRouter.swapExactTokensForTokens(warmupAmount0, 0, true, poolKey, bytes(""), trader, block.timestamp + 1);
+        vm.stopPrank();
 
-        swapRouter.swapExactTokensForTokens(
-            _swapAmountForTargetTick(targetTick), 0, false, poolKey, bytes(""), address(this), block.timestamp + 1
+        (uint160 sqrtBefore,,,) = StateLibrary.getSlot0(poolManager, poolId);
+        int24 virtualTick = TickMath.getTickAtSqrtPrice(sqrtBefore);
+        assertFalse((virtualTick % TEST_TICK_SPACING) == 0, "pre swap tick should not align with spacing");
+
+        uint256 amountIn = 1_000 ether;
+        vm.startPrank(trader);
+        BalanceDelta delta =
+            swapRouter.swapExactTokensForTokens(amountIn, 0, true, poolKey, bytes(""), trader, block.timestamp + 1);
+        vm.stopPrank();
+
+        (uint160 sqrtAfter,,,) = StateLibrary.getSlot0(poolManager, poolId);
+
+        uint256 token1Remaining = LiquidityAmounts.getAmount1ForLiquidity(
+            TickMath.getSqrtPriceAtTick(tickLower),
+            sqrtBefore,
+            liquidity
         );
 
-        (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, poolId);
-        assertTrue(currentTick >= tickLower && currentTick < tickUpper, "tick not inside range");
+        VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtBefore});
+        (uint256 quotedAmount1, uint160 quotedSqrt) = VirtualPriceLibrary.quoteExactInputZeroForOne(
+            vp,
+            token1Remaining,
+            tickLower,
+            virtualTick,
+            _abs(delta.amount0())
+        );
 
-        uint256 expectedToken0;
-        uint256 expectedToken1;
-        {
-            uint256 amount1Capacity = LiquidityAmounts.getAmount1ForLiquidity(
-                TickMath.getSqrtPriceAtTick(tickLower), TickMath.getSqrtPriceAtTick(tickUpper), TEST_LIQUIDITY
-            );
-            (uint160 sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, poolId);
-            VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtPriceX96});
-            expectedToken0 = VirtualPriceLibrary.clampLiquidity0(vp, mintedToken0, tickLower, tickUpper);
-            uint256 remainingToken1Capacity =
-                VirtualPriceLibrary.clampLiquidity1(vp, amount1Capacity, tickLower, tickUpper);
-            expectedToken1 = amount1Capacity - remainingToken1Capacity;
-        }
-
-        BalanceDelta burnDelta = _decreasePosition(tokenId, TEST_LIQUIDITY);
-
-        uint256 actualToken0 = _abs(burnDelta.amount0());
-        uint256 actualToken1 = _abs(burnDelta.amount1());
-
-        assertApproxEqAbs(actualToken0, expectedToken0, 1, "token0 mismatch vs clamp");
-        assertApproxEqAbs(actualToken1, expectedToken1, 1, "token1 mismatch vs clamp");
+        assertEq(_abs(delta.amount0()), amountIn, "no fees expected");
+        assertEq(quotedSqrt, sqrtAfter, "sqrt price mismatch");
+        assertEq(quotedAmount1, _abs(delta.amount1()), "amount1 mismatch");
     }
 }
