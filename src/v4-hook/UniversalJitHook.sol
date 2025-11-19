@@ -194,6 +194,12 @@ contract UniversalJitHook is BaseHook, Ownable {
         console.log("JIT remove - exitDelta0:", exitDelta.amount0());
         console.log("JIT remove - exitDelta1:", exitDelta.amount1());
 
+        // TODO: Calculate the bonus to pay to the user, either deduct input or add to the output.
+
+        // TODO: Calculate the new virtual price
+
+        // TODO: If the sqrtPrice before the swap is higher or equal than the virtual price for zeroForOne, or lower or equal for oneToZero, we don't need to clamp liquidity
+
         int128 net0 = transientPosition.balanceDelta.amount0() + exitDelta.amount0();
         int128 net1 = transientPosition.balanceDelta.amount1() + exitDelta.amount1();
         console.log("NET delta0:", net0);
