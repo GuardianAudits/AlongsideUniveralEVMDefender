@@ -56,18 +56,6 @@ library VirtualPriceLibrary {
         return SafeCast.toUint128(FullMath.mulDiv(liquidity, uint256(sqrtPriceUpper - sqrtPriceCurrent), uint256(sqrtPriceUpper - sqrtPriceLower)));
     }
 
-    // Used when swapping from token1 to token0
-    function calculateNewVirtualPriceUpper(VirtualPrice memory virtualPrice, uint256 amountIn, uint256 totalAmount1, int24 tickUpper)
-        internal
-        pure
-        returns (uint160)
-    {
-        uint160 sqrtPriceUpper = TickMath.getSqrtPriceAtTick(tickUpper);
-        uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(virtualPrice.virtualSqrtPriceX96, sqrtPriceUpper, totalAmount1);
-
-        return SqrtPriceMath.getNextSqrtPriceFromInput(virtualPrice.virtualSqrtPriceX96, liquidity, amountIn, false);
-    }
-
     // Used when swapping from token0 to token1
     function calculateNewVirtualPriceLower(VirtualPrice memory virtualPrice, uint256 amountIn, uint256 totalAmount0, int24 tickLower)
         internal
@@ -78,6 +66,18 @@ library VirtualPriceLibrary {
         uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLower, virtualPrice.virtualSqrtPriceX96, totalAmount0);
 
         return SqrtPriceMath.getNextSqrtPriceFromInput(virtualPrice.virtualSqrtPriceX96, liquidity, amountIn, true);
+    }
+
+    // Used when swapping from token1 to token0
+    function calculateNewVirtualPriceUpper(VirtualPrice memory virtualPrice, uint256 amountIn, uint256 totalAmount1, int24 tickUpper)
+        internal
+        pure
+        returns (uint160)
+    {
+        uint160 sqrtPriceUpper = TickMath.getSqrtPriceAtTick(tickUpper);
+        uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(virtualPrice.virtualSqrtPriceX96, sqrtPriceUpper, totalAmount1);
+
+        return SqrtPriceMath.getNextSqrtPriceFromInput(virtualPrice.virtualSqrtPriceX96, liquidity, amountIn, false);
     }
 
     // TODO: The requires can probably be removed to save gas if we never hit these reverts in the hook
