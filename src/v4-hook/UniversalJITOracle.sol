@@ -21,18 +21,18 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     /* ---- Type Declarations ---- */
     struct OracleUpdate {
         PoolId poolId;
-        int24 buyTick;
-        int24 sellTick;
-        uint16 buyRange;
-        uint16 sellRange;
+        int24 jitLowerTick;
+        int24 jitUpperTick;
+        uint16 jitLowerRange;
+        uint16 jitUpperRange;
         uint128 liquidity;
     }
 
     struct OracleRound {
-        int24 buyTick;
-        int24 sellTick;
-        uint16 buyRange;
-        uint16 sellRange;
+        int24 jitLowerTick;
+        int24 jitUpperTick;
+        uint16 jitLowerRange;
+        uint16 jitUpperRange;
         uint128 liquidity;
         uint48 timestamp;
     }
@@ -61,10 +61,10 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     error SpreadTooSmall();
     error StalePrice();
 
-    error InvalidBuyTick();
-    error InvalidSellTick();
-    error InvalidBuyRange();
-    error InvalidSellRange();
+    error InvalidJitLowerTick();
+    error InvalidJitUpperTick();
+    error InvalidJitLowerRange();
+    error InvalidJitUpperRange();
 
     /* ---- State Variables ---- */
     mapping(PoolId => OracleRound) private oracleReports;
@@ -104,17 +104,17 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
         console.log("Current tick:", currentTick);
         console.log("Zero for one:", zeroForOne);
         console.log("Used liquidity:", usedLiquidity);
-        console.log("Current round buyTick:", round.buyTick);
-        console.log("Current round sellTick:", round.sellTick);
-        console.log("Current round buyRange:", round.buyRange);
-        console.log("Current round sellRange:", round.sellRange);
+        console.log("Current round jitLowerTick:", round.jitLowerTick);
+        console.log("Current round jitUpperTick:", round.jitUpperTick);
+        console.log("Current round jitLowerRange:", round.jitLowerRange);
+        console.log("Current round jitUpperRange:", round.jitUpperRange);
         console.log("Current round liquidity:", round.liquidity);
         
         if (zeroForOne) {
-            if (currentTick < round.buyTick) {
-                // Reduce remaining buy range by how far price moved, clamp at 0, then align to spacing
-                int24 diff = _abs(currentTick - round.buyTick);
-                int24 newRangeSigned = int24(uint24(round.buyRange)) - diff;
+            if (currentTick < round.jitLowerTick) {
+                // Reduce remaining jit lower range by how far price moved, clamp at 0, then align to spacing
+                int24 diff = _abs(currentTick - round.jitLowerTick);
+                int24 newRangeSigned = int24(uint24(round.jitLowerRange)) - diff;
 
                 uint24 newRange;
                 if (newRangeSigned <= 0) {
@@ -129,24 +129,24 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
                     }
                 }
 
-                // Decide new anchor for buyTick:
+                // Decide new anchor for jitLowerTick:
                 // - If range collapsed to 0, anchor to the boundary tick of the original band (upper - range)
                 // - Otherwise, anchor to current tick aligned upwards
-                int24 newBuyTick;
+                int24 newJitLowerTick;
                 if (newRange == 0) {
-                    int24 boundaryLower = round.buyTick - int24(uint24(round.buyRange));
-                    newBuyTick = TickAlignment.nearestUsableTickUpper(boundaryLower, TICK_SPACING_I);
+                    int24 boundaryLower = round.jitLowerTick - int24(uint24(round.jitLowerRange));
+                    newJitLowerTick = TickAlignment.nearestUsableTickUpper(boundaryLower, TICK_SPACING_I);
                 } else {
-                    newBuyTick = TickAlignment.nearestUsableTickUpper(currentTick, TICK_SPACING_I);
+                    newJitLowerTick = TickAlignment.nearestUsableTickUpper(currentTick, TICK_SPACING_I);
                 }
-                round.buyRange = uint16(newRange);
-                round.buyTick = newBuyTick;
+                round.jitLowerRange = uint16(newRange);
+                round.jitLowerTick = newJitLowerTick;
             }
         } else {
-            if (currentTick > round.sellTick) {
-                // Reduce remaining sell range by how far price moved, clamp at 0, then align to spacing
-                int24 diff = _abs(currentTick - round.sellTick);
-                int24 newRangeSigned = int24(uint24(round.sellRange)) - diff;
+            if (currentTick > round.jitUpperTick) {
+                // Reduce remaining jit upper range by how far price moved, clamp at 0, then align to spacing
+                int24 diff = _abs(currentTick - round.jitUpperTick);
+                int24 newRangeSigned = int24(uint24(round.jitUpperRange)) - diff;
 
                 uint24 newRange;
                 if (newRangeSigned <= 0) {
@@ -161,18 +161,18 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
                     }
                 }
 
-                // Decide new anchor for sellTick:
+                // Decide new anchor for jitUpperTick:
                 // - If range collapsed to 0, anchor to the boundary tick of the original band (lower + range)
                 // - Otherwise, anchor to current tick aligned downwards
-                int24 newSellTick;
+                int24 newJitUpperTick;
                 if (newRange == 0) {
-                    int24 boundaryUpper = round.sellTick + int24(uint24(round.sellRange));
-                    newSellTick = TickAlignment.nearestUsableTickLower(boundaryUpper, TICK_SPACING_I);
+                    int24 boundaryUpper = round.jitUpperTick + int24(uint24(round.jitUpperRange));
+                    newJitUpperTick = TickAlignment.nearestUsableTickLower(boundaryUpper, TICK_SPACING_I);
                 } else {
-                    newSellTick = TickAlignment.nearestUsableTickLower(currentTick, TICK_SPACING_I);
+                    newJitUpperTick = TickAlignment.nearestUsableTickLower(currentTick, TICK_SPACING_I);
                 }
-                round.sellRange = uint16(newRange);
-                round.sellTick = newSellTick;
+                round.jitUpperRange = uint16(newRange);
+                round.jitUpperTick = newJitUpperTick;
             }
         }
 
@@ -183,19 +183,19 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
             round.liquidity -= usedLiquidity;
         }
 
-        console.log("Updated round buyTick:", round.buyTick);
-        console.log("Updated round sellTick:", round.sellTick);
-        console.log("Updated round buyRange:", round.buyRange);
-        console.log("Updated round sellRange:", round.sellRange);
+        console.log("Updated round jitLowerTick:", round.jitLowerTick);
+        console.log("Updated round jitUpperTick:", round.jitUpperTick);
+        console.log("Updated round jitLowerRange:", round.jitLowerRange);
+        console.log("Updated round jitUpperRange:", round.jitUpperRange);
         console.log("Updated round liquidity:", round.liquidity);
     }
 
     function getPrice(PoolId poolId) public view returns (OracleReport memory) {
         return OracleReport({
-            buyTick: oracleReports[poolId].buyTick,
-            sellTick: oracleReports[poolId].sellTick,
-            buyRange: oracleReports[poolId].buyRange,
-            sellRange: oracleReports[poolId].sellRange,
+            jitLowerTick: oracleReports[poolId].jitLowerTick,
+            jitUpperTick: oracleReports[poolId].jitUpperTick,
+            jitLowerRange: oracleReports[poolId].jitLowerRange,
+            jitUpperRange: oracleReports[poolId].jitUpperRange,
             liquidity: uint256(oracleReports[poolId].liquidity),
             timestamp: uint256(oracleReports[poolId].timestamp)
         });
@@ -204,10 +204,10 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     function safeGetPrice(PoolId poolId) external view returns (OracleReport memory report) {
         console.log("Oracle safeGetPrice called with poolId:", uint256(PoolId.unwrap(poolId)));
         OracleRound memory round = oracleReports[poolId];
-        console.log("Oracle round buyTick:", round.buyTick);
-        console.log("Oracle round sellTick:", round.sellTick);
-        console.log("Oracle round buyRange:", round.buyRange);
-        console.log("Oracle round sellRange:", round.sellRange);
+        console.log("Oracle round jitLowerTick:", round.jitLowerTick);
+        console.log("Oracle round jitUpperTick:", round.jitUpperTick);
+        console.log("Oracle round jitLowerRange:", round.jitLowerRange);
+        console.log("Oracle round jitUpperRange:", round.jitUpperRange);
         console.log("Oracle round liquidity:", round.liquidity);
         console.log("Oracle round timestamp:", round.timestamp);
         report = getPrice(poolId);
@@ -221,13 +221,13 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
 
     function _setPrice(OracleUpdate memory update) internal {
         // NOTE: Buy/Sell is considered  by zeroForOne, not uAsset-Pair
-        if (update.buyTick > update.sellTick) revert InvalidBuyTick();
+        if (update.jitLowerTick > update.jitUpperTick) revert InvalidJitLowerTick();
 
-        if (!_checkTick(update.buyTick)) revert InvalidBuyTick();
-        if (!_checkTick(update.sellTick)) revert InvalidSellTick();
+        if (!_checkTick(update.jitLowerTick)) revert InvalidJitLowerTick();
+        if (!_checkTick(update.jitUpperTick)) revert InvalidJitUpperTick();
 
-        if (!_checkRange(update.buyRange)) revert InvalidBuyRange();
-        if (!_checkRange(update.sellRange)) revert InvalidSellRange();
+        if (!_checkRange(update.jitLowerRange)) revert InvalidJitLowerRange();
+        if (!_checkRange(update.jitUpperRange)) revert InvalidJitUpperRange();
 
         // Get the current oracle round
         OracleRound memory currentRound = oracleReports[update.poolId];
@@ -241,7 +241,7 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
         }
 
         // Check that the delta between the current and last tick price is less than MAX_DELTA_TICK
-        int24 delta = update.buyTick - currentRound.buyTick;
+        int24 delta = update.jitLowerTick - currentRound.jitLowerTick;
         if (delta > MAX_DELTA_TICK || delta < -MAX_DELTA_TICK) {
             revert MaxDeltaTickExceeded();
         }
@@ -260,10 +260,10 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
         // if (lower < TickMath.MIN_TICK || upper > TickMath.MAX_TICK) revert PriceOutOfBounds();
 
         oracleReports[update.poolId] = OracleRound({
-            buyTick: update.buyTick,
-            sellTick: update.sellTick,
-            buyRange: update.buyRange,
-            sellRange: update.sellRange,
+            jitLowerTick: update.jitLowerTick,
+            jitUpperTick: update.jitUpperTick,
+            jitLowerRange: update.jitLowerRange,
+            jitUpperRange: update.jitUpperRange,
             liquidity: update.liquidity,
             timestamp: uint48(block.timestamp)
         });

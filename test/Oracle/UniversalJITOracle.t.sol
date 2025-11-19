@@ -36,10 +36,10 @@ contract UniversalJITOracleTest is Test {
         vm.prank(reporter);
         oracle.setPrice(UniversalJITOracle.OracleUpdate({
             poolId: poolId,
-            buyTick: -60,
-            sellTick: 60,
-            buyRange: 120,
-            sellRange: 120,
+            jitLowerTick: -60,
+            jitUpperTick: 60,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
             liquidity: 1_000_000
         }));
     }
@@ -53,10 +53,10 @@ contract UniversalJITOracleTest is Test {
         vm.expectRevert(); // not reporter
         oracle.setPrice(UniversalJITOracle.OracleUpdate({
             poolId: poolId,
-            buyTick: -60,
-            sellTick: 60,
-            buyRange: 120,
-            sellRange: 120,
+            jitLowerTick: -60,
+            jitUpperTick: 60,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
             liquidity: 1_000_000
         }));
     }
@@ -65,25 +65,25 @@ contract UniversalJITOracleTest is Test {
         vm.warp(block.timestamp + 6);
         // invalid tick alignment
         vm.prank(reporter);
-        vm.expectRevert(UniversalJITOracle.InvalidBuyTick.selector);
+        vm.expectRevert(UniversalJITOracle.InvalidJitLowerTick.selector);
         oracle.setPrice(UniversalJITOracle.OracleUpdate({
             poolId: poolId,
-            buyTick: -65, // not multiple of spacing 10
-            sellTick: 60,
-            buyRange: 120,
-            sellRange: 120,
+            jitLowerTick: -65, // not multiple of spacing 10
+            jitUpperTick: 60,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
             liquidity: 1
         }));
 
         // invalid range (not multiple of spacing)
         vm.prank(reporter);
-        vm.expectRevert(UniversalJITOracle.InvalidBuyRange.selector);
+        vm.expectRevert(UniversalJITOracle.InvalidJitLowerRange.selector);
         oracle.setPrice(UniversalJITOracle.OracleUpdate({
             poolId: poolId,
-            buyTick: -60,
-            sellTick: 60,
-            buyRange: 0, // invalid
-            sellRange: 120,
+            jitLowerTick: -60,
+            jitUpperTick: 60,
+            jitLowerRange: 0, // invalid
+            jitUpperRange: 120,
             liquidity: 1
         }));
     }
@@ -93,22 +93,22 @@ contract UniversalJITOracleTest is Test {
         vm.warp(block.timestamp + 6);
         // Call as hook
         vm.prank(hook);
-        oracle.updateRoundAfterSwap(poolId, 0, -60, true); // currentTick == buyTick → no change
+        oracle.updateRoundAfterSwap(poolId, 0, -60, true); // currentTick == jitLowerTick → no change
         OracleReport memory rpt = oracle.getPrice(poolId);
-        assertEq(rpt.buyTick, -60, "buyTick unchanged");
-        assertEq(rpt.buyRange, 120, "buyRange unchanged");
+        assertEq(rpt.jitLowerTick, -60, "jitLowerTick unchanged");
+        assertEq(rpt.jitLowerRange, 120, "jitLowerRange unchanged");
     }
 
     function test_UpdateRoundRangeCeilsToSpacing() public {
         vm.prank(hook);
         oracle.updateRoundAfterSwap(poolId, 0, -67, true);
         OracleReport memory rpt = oracle.getPrice(poolId);
-        assertEq(rpt.buyRange, 120, "buyRange should floor to multiple of spacing");
+        assertEq(rpt.jitLowerRange, 120, "jitLowerRange should floor to multiple of spacing");
 
         vm.prank(hook);
         oracle.updateRoundAfterSwap(poolId, 0, -71, true);
         OracleReport memory rpt2 = oracle.getPrice(poolId);
-        assertEq(rpt2.buyRange, 110, "buyRange should ceil to multiple of spacing");
+        assertEq(rpt2.jitLowerRange, 110, "jitLowerRange should ceil to multiple of spacing");
     }
 
     function test_MaxDeltaTickBoundary() public {
@@ -118,23 +118,23 @@ contract UniversalJITOracleTest is Test {
         vm.prank(reporter);
         oracle.setPrice(UniversalJITOracle.OracleUpdate({
             poolId: poolId,
-            buyTick: -60 + MAX_DELTA_TICK,
-            sellTick: 60 + MAX_DELTA_TICK,
-            buyRange: 120,
-            sellRange: 120,
+            jitLowerTick: -60 + MAX_DELTA_TICK,
+            jitUpperTick: 60 + MAX_DELTA_TICK,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
             liquidity: 1
         }));
 
-        // Next update with delta = MAX_DELTA_TICK + 10 (aligned) should revert, measured from currentRound.buyTick (which is -60 + MAX_DELTA_TICK)
+        // Next update with delta = MAX_DELTA_TICK + 10 (aligned) should revert, measured from currentRound.jitLowerTick (which is -60 + MAX_DELTA_TICK)
         vm.warp(block.timestamp + 6);
         vm.prank(reporter);
         vm.expectRevert(UniversalJITOracle.MaxDeltaTickExceeded.selector);
         oracle.setPrice(UniversalJITOracle.OracleUpdate({
             poolId: poolId,
-            buyTick: (-60 + MAX_DELTA_TICK) + (MAX_DELTA_TICK + 10), // aligned and exceeds boundary
-            sellTick: (60 + MAX_DELTA_TICK) + (MAX_DELTA_TICK + 10),
-            buyRange: 120,
-            sellRange: 120,
+            jitLowerTick: (-60 + MAX_DELTA_TICK) + (MAX_DELTA_TICK + 10), // aligned and exceeds boundary
+            jitUpperTick: (60 + MAX_DELTA_TICK) + (MAX_DELTA_TICK + 10),
+            jitLowerRange: 120,
+            jitUpperRange: 120,
             liquidity: 1
         }));
     }
