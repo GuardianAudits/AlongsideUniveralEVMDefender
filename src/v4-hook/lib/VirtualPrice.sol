@@ -30,6 +30,16 @@ library VirtualPriceLibrary {
         pure
         returns (uint128)
     {
+        return clampLiquidity0(virtualPrice, liquidity, tickLower, tickUpper, false);
+    }
+
+    function clampLiquidity0(
+        VirtualPrice memory virtualPrice,
+        uint256 liquidity,
+        int24 tickLower,
+        int24 tickUpper,
+        bool roundUp
+    ) internal pure returns (uint128) {
         if (liquidity == 0) return 0;
 
         (uint160 sqrtPriceLower, uint160 sqrtPriceUpper, uint160 sqrtPriceCurrent) =
@@ -38,7 +48,10 @@ library VirtualPriceLibrary {
         if (sqrtPriceCurrent == sqrtPriceLower) return 0;
 
         // Amount0 is proportional to differences in inverse sqrt prices
-        return SafeCast.toUint128(FullMath.mulDiv(liquidity, uint256(sqrtPriceCurrent - sqrtPriceLower) * uint256(sqrtPriceUpper), uint256(sqrtPriceUpper - sqrtPriceLower) * uint256(sqrtPriceCurrent)));
+        uint256 numer = uint256(sqrtPriceCurrent - sqrtPriceLower) * uint256(sqrtPriceUpper);
+        uint256 denom = uint256(sqrtPriceUpper - sqrtPriceLower) * uint256(sqrtPriceCurrent);
+        uint256 amount = roundUp ? FullMath.mulDivRoundingUp(liquidity, numer, denom) : FullMath.mulDiv(liquidity, numer, denom);
+        return SafeCast.toUint128(amount);
     }
 
 
@@ -48,6 +61,16 @@ library VirtualPriceLibrary {
         pure
         returns (uint128)
     {
+        return clampLiquidity1(virtualPrice, liquidity, tickLower, tickUpper, false);
+    }
+
+    function clampLiquidity1(
+        VirtualPrice memory virtualPrice,
+        uint256 liquidity,
+        int24 tickLower,
+        int24 tickUpper,
+        bool roundUp
+    ) internal pure returns (uint128) {
         if (liquidity == 0) return 0;
 
         (uint160 sqrtPriceLower, uint160 sqrtPriceUpper, uint160 sqrtPriceCurrent) =
@@ -56,7 +79,10 @@ library VirtualPriceLibrary {
         if (sqrtPriceCurrent == sqrtPriceUpper) return 0;
 
         // Token1 amount is proportional to sqrt differences, so scaling is linear in sqrt prices
-        return SafeCast.toUint128(FullMath.mulDiv(liquidity, uint256(sqrtPriceUpper - sqrtPriceCurrent), uint256(sqrtPriceUpper - sqrtPriceLower)));
+        uint256 amount = roundUp
+            ? FullMath.mulDivRoundingUp(liquidity, uint256(sqrtPriceUpper - sqrtPriceCurrent), uint256(sqrtPriceUpper - sqrtPriceLower))
+            : FullMath.mulDiv(liquidity, uint256(sqrtPriceUpper - sqrtPriceCurrent), uint256(sqrtPriceUpper - sqrtPriceLower));
+        return SafeCast.toUint128(amount);
     }
 
     // Used when swapping from token0 to token1

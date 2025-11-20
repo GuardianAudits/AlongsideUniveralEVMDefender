@@ -126,19 +126,25 @@ contract VirtualPriceTest is Test, Deployers {
     function test_VirtualPriceClampMatchesRealPoolAfterSwap() public {
         int24 tickLower = 60;
         int24 tickUpper = 180;
-        int24 targetTick = 120;
+
+        uint256 mintedToken0Theory;
+        uint256 token1Capacity;
+        {
+            uint160 sqrtLower = TickMath.getSqrtPriceAtTick(tickLower);
+            uint160 sqrtUpper = TickMath.getSqrtPriceAtTick(tickUpper);
+            mintedToken0Theory = LiquidityAmounts.getAmount0ForLiquidity(sqrtLower, sqrtUpper, TEST_LIQUIDITY);
+            token1Capacity = LiquidityAmounts.getAmount1ForLiquidity(sqrtLower, sqrtUpper, TEST_LIQUIDITY);
+        }
 
         uint256 tokenId;
-        uint256 mintedToken0;
         {
             BalanceDelta mintDelta;
             (tokenId, mintDelta) = _mintPosition(tickLower, tickUpper, TEST_LIQUIDITY);
-            mintedToken0 = _abs(mintDelta.amount0());
             assertEq(_abs(mintDelta.amount1()), 0, "position should start with token0 only");
         }
 
         swapRouter.swapExactTokensForTokens(
-            _swapAmountForTargetTick(targetTick), 0, false, poolKey, bytes(""), address(this), block.timestamp + 1
+            _swapAmountForTargetTick(120), 0, false, poolKey, bytes(""), address(this), block.timestamp + 1
         );
 
         (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, poolId);
@@ -147,16 +153,18 @@ contract VirtualPriceTest is Test, Deployers {
         uint256 expectedToken0;
         uint256 expectedToken1;
         {
-            uint256 amount1Capacity = LiquidityAmounts.getAmount1ForLiquidity(
-                TickMath.getSqrtPriceAtTick(tickLower), TickMath.getSqrtPriceAtTick(tickUpper), TEST_LIQUIDITY
-            );
-            (uint160 sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, poolId);
+            uint160 sqrtPriceX96;
+            (sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, poolId);
             VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtPriceX96});
-            uint256 consumedToken0 = VirtualPriceLibrary.clampLiquidity0(vp, mintedToken0, tickLower, tickUpper);
-            expectedToken0 = mintedToken0 - consumedToken0;
+
+            // Use roundUp to mirror pool math (liquidity add rounds up, remove rounds down), otherwise we lose 1 wei
+            uint256 consumedToken0 =
+                VirtualPriceLibrary.clampLiquidity0(vp, mintedToken0Theory, tickLower, tickUpper, true);
+            expectedToken0 = mintedToken0Theory - consumedToken0;
+
             uint256 remainingToken1Capacity =
-                VirtualPriceLibrary.clampLiquidity1(vp, amount1Capacity, tickLower, tickUpper);
-            expectedToken1 = amount1Capacity - remainingToken1Capacity;
+                VirtualPriceLibrary.clampLiquidity1(vp, token1Capacity, tickLower, tickUpper, true);
+            expectedToken1 = token1Capacity - remainingToken1Capacity;
         }
 
         BalanceDelta burnDelta = _decreasePosition(tokenId, TEST_LIQUIDITY);
