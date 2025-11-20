@@ -254,6 +254,8 @@ contract VirtualPriceTest is Test, Deployers {
         int24 tickUpper = TickAlignment.nearestUsableTickUpper(0, TEST_TICK_SPACING);
         uint128 liquidity = 10_000e18;
         _mintPosition(tickLower, tickUpper, liquidity);
+        uint160 sqrtLower = TickMath.getSqrtPriceAtTick(tickLower);
+        uint160 sqrtUpper = TickMath.getSqrtPriceAtTick(tickUpper);
 
         uint256 warmupAmount0 = SqrtPriceMath.getAmount0Delta(
             TickMath.getSqrtPriceAtTick(-50),
@@ -269,7 +271,8 @@ contract VirtualPriceTest is Test, Deployers {
         int24 virtualTick = TickMath.getTickAtSqrtPrice(sqrtBefore);
         assertFalse((virtualTick % TEST_TICK_SPACING) == 0, "pre swap tick should not align with spacing");
 
-        uint256 amountIn = 1_000 ether;
+        uint256 maxIn = SqrtPriceMath.getAmount0Delta(sqrtLower, sqrtBefore, liquidity, true);
+        uint256 amountIn = maxIn / 2;
         vm.startPrank(trader);
         BalanceDelta delta =
             swapRouter.swapExactTokensForTokens(amountIn, 0, true, poolKey, bytes(""), trader, block.timestamp + 1);
@@ -277,16 +280,10 @@ contract VirtualPriceTest is Test, Deployers {
 
         (uint160 sqrtAfter,,,) = StateLibrary.getSlot0(poolManager, poolId);
 
-        uint256 token1Remaining = LiquidityAmounts.getAmount1ForLiquidity(
-            TickMath.getSqrtPriceAtTick(tickLower),
-            sqrtBefore,
-            liquidity
-        );
-
         VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtBefore});
         (uint256 quotedAmount1, uint160 quotedSqrt) = VirtualPriceLibrary.quoteExactInputZeroForOne(
             vp,
-            token1Remaining,
+            liquidity,
             tickLower,
             virtualTick,
             _abs(delta.amount0())
