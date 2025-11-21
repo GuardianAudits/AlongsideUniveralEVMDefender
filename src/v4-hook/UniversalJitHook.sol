@@ -158,24 +158,24 @@ contract UniversalJitHook is BaseHook, Ownable {
 
         // TODO:  Optimize by preventing double calculation of the virtual tick, also maybe pass the virtualPrice on memory and save in transient?
         // If the oracle report is newer or happened in the same block as the last update, update the virtual price
-        if (swapParams.zeroForOne && report.timestamp >= upperVirtualPrice[poolId].timestamp) {
+        if (swapParams.zeroForOne && report.timestamp >= lowerVirtualPrice[poolId].timestamp) {
             console.log("Updating upper virtual price");
             console.log("Before Update");
-            console.log("Virtual price timestamp:", upperVirtualPrice[poolId].timestamp);
+            console.log("Virtual price timestamp:", lowerVirtualPrice[poolId].timestamp);
             console.log("Oracle report timestamp:", report.timestamp);
-            lowerVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitUpperTick));
+            lowerVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitLowerTick));
             console.log("After Update");
-            console.log("Virtual price timestamp:", upperVirtualPrice[poolId].timestamp);
-            console.log("Virtual price sqrtPriceX96:", upperVirtualPrice[poolId].virtualSqrtPriceX96);
-        } else if (!swapParams.zeroForOne && report.timestamp >= lowerVirtualPrice[poolId].timestamp) {
+            console.log("Virtual price timestamp:", lowerVirtualPrice[poolId].timestamp);
+            console.log("Virtual price sqrtPriceX96:", lowerVirtualPrice[poolId].virtualSqrtPriceX96);
+        } else if (!swapParams.zeroForOne && report.timestamp >= upperVirtualPrice[poolId].timestamp) {
             console.log("Updating lower virtual price");
             console.log("Before Update");
-            console.log("Virtual price timestamp:", lowerVirtualPrice[poolId].timestamp);
+            console.log("Virtual price timestamp:", upperVirtualPrice[poolId].timestamp);
             console.log("Oracle report timestamp:", report.timestamp);
             upperVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitLowerTick));
             console.log("After Update");
-            console.log("Virtual price timestamp:", lowerVirtualPrice[poolId].timestamp);
-            console.log("Virtual price sqrtPriceX96:",lowerVirtualPrice[poolId].virtualSqrtPriceX96);
+            console.log("Virtual price timestamp:", upperVirtualPrice[poolId].timestamp);
+            console.log("Virtual price sqrtPriceX96:",upperVirtualPrice[poolId].virtualSqrtPriceX96);
         }
 
         // Compute the range and liquidity based on oracle and current pool status
@@ -479,7 +479,7 @@ contract UniversalJitHook is BaseHook, Ownable {
     function _computeReport(PoolKey calldata key, OracleReport memory report, bool zeroForOne) internal view returns (int24, int24, uint256) {    
         int24 currentTick = _tickFromSqrtPrice(key);
         
-        if (zeroForOne) {
+        if (!zeroForOne) {
             // If the user is buying uAssets use the oracle liquidity, if selling use the balance of the pair token
             uint256 liquidity = key.currency1 == PAIR_TOKEN ? key.currency1.balanceOf(MERCHANT) : report.liquidity;
 
@@ -491,6 +491,10 @@ contract UniversalJitHook is BaseHook, Ownable {
             uint160 sqrtPriceUpper = TickMath.getSqrtPriceAtTick(tickUpper);
 
             VirtualPrice memory virtualPrice = upperVirtualPrice[key.toId()];
+
+            console.log("Virtual price:", virtualPrice.virtualSqrtPriceX96);
+            console.log("Sqrt price lower:", sqrtPriceLower);
+            console.log("Sqrt price upper:", sqrtPriceUpper);
 
             // TODO: this shoud never happen, remove after testing
             require(virtualPrice.virtualSqrtPriceX96 >= sqrtPriceLower && virtualPrice.virtualSqrtPriceX96 <= sqrtPriceUpper, "Virtual price is out of bounds");
@@ -528,7 +532,11 @@ contract UniversalJitHook is BaseHook, Ownable {
             uint160 sqrtPriceLower = TickMath.getSqrtPriceAtTick(tickLower);
             uint160 sqrtPriceUpper = TickMath.getSqrtPriceAtTick(tickUpper);
 
-            VirtualPrice memory virtualPrice = upperVirtualPrice[key.toId()];
+            VirtualPrice memory virtualPrice = lowerVirtualPrice[key.toId()];
+
+            console.log("Virtual price:", virtualPrice.virtualSqrtPriceX96);
+            console.log("Sqrt price lower:", sqrtPriceLower);
+            console.log("Sqrt price upper:", sqrtPriceUpper);
 
             // TODO: this shoud never happen, remove after testing
             require(virtualPrice.virtualSqrtPriceX96 >= sqrtPriceLower && virtualPrice.virtualSqrtPriceX96 <= sqrtPriceUpper, "Virtual price is out of bounds");
