@@ -199,6 +199,7 @@ contract UniversalJitHook is BaseHook, Ownable {
         uint256 bonus = 0;
         uint160 sqrtPriceAfter;
         uint256 simAmount;
+        int128 hookDeltaUnspecified;
 
         int128 net0 = transientPosition.balanceDelta.amount0() + exitDelta.amount0() ;
         int128 net1 = transientPosition.balanceDelta.amount1() + exitDelta.amount1();
@@ -219,6 +220,7 @@ contract UniversalJitHook is BaseHook, Ownable {
                 bonus = uint256(uint128(exitDelta.amount0())) - simAmount;
                 // Deduct the bonus from what the user paid in (input), settled in net0
                 net0 -= int128(uint128(bonus));
+                hookDeltaUnspecified += SafeCast.toInt128(bonus);
             } else {
                 // User gets amount1 for exact input amount0, calculate virtual amount1 out
                 (simAmount, sqrtPriceAfter) = lowerVirtualPrice[poolId].quoteExactInputZeroForOne(
@@ -231,6 +233,7 @@ contract UniversalJitHook is BaseHook, Ownable {
                 bonus = uint256(uint128(exitDelta.amount1())) - simAmount;
                 // Add bonus to output, so user gets more than sim for same input
                 net1 += int128(uint128(bonus));
+                hookDeltaUnspecified += SafeCast.toInt128(bonus);
             }
         } else {
             if (params.amountSpecified > 0) {
@@ -245,6 +248,7 @@ contract UniversalJitHook is BaseHook, Ownable {
                 bonus = uint256(uint128(exitDelta.amount1())) - simAmount;
                 // Deduct bonus from what the user paid in (input, amount1)
                 net1 -= int128(uint128(bonus));
+                hookDeltaUnspecified += SafeCast.toInt128(bonus);
             } else {
                 // User gets amount0 out for exact input amount1
                 (simAmount, sqrtPriceAfter) = upperVirtualPrice[poolId].quoteExactInputOneForZero(
@@ -257,6 +261,7 @@ contract UniversalJitHook is BaseHook, Ownable {
                 bonus = uint256(uint128(exitDelta.amount0())) - simAmount;
                 // Add bonus to output, so user gets more for same input
                 net0 += int128(uint128(bonus));
+                hookDeltaUnspecified += SafeCast.toInt128(bonus);
             }
         }
 
@@ -269,7 +274,7 @@ contract UniversalJitHook is BaseHook, Ownable {
         // Positive net -> claims (mint claims to hook on behalf of MERCHANT)
         _takeSurplusToClaims(key, net0, net1);
 
-        return (BaseHook.afterSwap.selector, 0);
+        return (BaseHook.afterSwap.selector, hookDeltaUnspecified);
     }
 
     // ==============================================
