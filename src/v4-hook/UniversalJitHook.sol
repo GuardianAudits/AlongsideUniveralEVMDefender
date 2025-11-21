@@ -143,7 +143,15 @@ contract UniversalJitHook is BaseHook, Ownable {
         OracleReport memory report;
         try oracle.safeGetPrice(poolId) returns (OracleReport memory _report) {
             report = _report;
+            console.log("Oracle report:");
+            console.log("Oracle report timestamp:", report.timestamp);
+            console.log("Oracle report jitUpperTick:", report.jitUpperTick);
+            console.log("Oracle report jitLowerTick:", report.jitLowerTick);
+            console.log("Oracle report jitUpperRange:", report.jitUpperRange);
+            console.log("Oracle report jitLowerRange:", report.jitLowerRange);
+            console.log("Oracle report liquidity:", report.liquidity);
         } catch {
+            console.log("Oracle report not available");
             // If the oracle report is not available, return a zero delta and skip JIT
             return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
         }
@@ -151,9 +159,23 @@ contract UniversalJitHook is BaseHook, Ownable {
         // TODO:  Optimize by preventing double calculation of the virtual tick, also maybe pass the virtualPrice on memory and save in transient?
         // If the oracle report is newer or happened in the same block as the last update, update the virtual price
         if (swapParams.zeroForOne && report.timestamp >= upperVirtualPrice[poolId].timestamp) {
-            upperVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitUpperTick));
+            console.log("Updating upper virtual price");
+            console.log("Before Update");
+            console.log("Virtual price timestamp:", upperVirtualPrice[poolId].timestamp);
+            console.log("Oracle report timestamp:", report.timestamp);
+            lowerVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitUpperTick));
+            console.log("After Update");
+            console.log("Virtual price timestamp:", upperVirtualPrice[poolId].timestamp);
+            console.log("Virtual price sqrtPriceX96:", upperVirtualPrice[poolId].virtualSqrtPriceX96);
         } else if (!swapParams.zeroForOne && report.timestamp >= lowerVirtualPrice[poolId].timestamp) {
-            lowerVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitLowerTick));
+            console.log("Updating lower virtual price");
+            console.log("Before Update");
+            console.log("Virtual price timestamp:", lowerVirtualPrice[poolId].timestamp);
+            console.log("Oracle report timestamp:", report.timestamp);
+            upperVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitLowerTick));
+            console.log("After Update");
+            console.log("Virtual price timestamp:", lowerVirtualPrice[poolId].timestamp);
+            console.log("Virtual price sqrtPriceX96:",lowerVirtualPrice[poolId].virtualSqrtPriceX96);
         }
 
         // Compute the range and liquidity based on oracle and current pool status
@@ -197,7 +219,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         // Calculate the bonus to pay to the user using VirtualPrice functions, based on whether swap is exactInput or exactOutput
 
         uint256 bonus = 0;
-        uint160 sqrtPriceAfter;
         uint256 simAmount;
 
         int128 net0 = transientPosition.balanceDelta.amount0() + exitDelta.amount0() ;
@@ -207,6 +228,7 @@ contract UniversalJitHook is BaseHook, Ownable {
 
 
         if (params.zeroForOne) {
+            uint160 sqrtPriceAfter;
             if (params.amountSpecified > 0) {
                 // User gave amount0 for an exact amount1, check virtual amount0 requirement
                 (simAmount, sqrtPriceAfter) = lowerVirtualPrice[poolId].quoteExactOutputZeroForOne(
@@ -232,7 +254,10 @@ contract UniversalJitHook is BaseHook, Ownable {
                 // Add bonus to output, so user gets more than sim for same input
                 net1 += int128(uint128(bonus));
             }
+
+            lowerVirtualPrice[poolId].update(sqrtPriceAfter);
         } else {
+            uint160 sqrtPriceAfter;
             if (params.amountSpecified > 0) {
                 // For oneForZero, user gives amount1 as input, wants exact amount0 out
                 (simAmount, sqrtPriceAfter) = upperVirtualPrice[poolId].quoteExactOutputOneForZero(
@@ -258,6 +283,7 @@ contract UniversalJitHook is BaseHook, Ownable {
                 // Add bonus to output, so user gets more for same input
                 net0 += int128(uint128(bonus));
             }
+            upperVirtualPrice[poolId].update(sqrtPriceAfter);
         }
 
         // TODO: If the sqrtPrice before the swap is higher or equal than the virtual price for zeroForOne,
