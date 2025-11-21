@@ -134,6 +134,8 @@ contract VirtualPriceTest is Test, Deployers {
 
         uint160 sqrtLower = TickMath.getSqrtPriceAtTick(tickLower);
         uint160 sqrtUpper = TickMath.getSqrtPriceAtTick(tickUpper);
+        uint256 mintedToken0Theory = LiquidityAmounts.getAmount0ForLiquidity(sqrtLower, sqrtUpper, TEST_LIQUIDITY);
+        uint256 token1Capacity = LiquidityAmounts.getAmount1ForLiquidity(sqrtLower, sqrtUpper, TEST_LIQUIDITY);
 
         uint256 tokenId;
         {
@@ -155,11 +157,15 @@ contract VirtualPriceTest is Test, Deployers {
         uint256 expectedToken1;
         {
             (uint160 sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, poolId);
-            (uint256 amount0Pos, uint256 amount1Pos) =
-                LiquidityAmounts.getAmountsForLiquidity(sqrtPriceX96, sqrtLower, sqrtUpper, TEST_LIQUIDITY);
             (uint256 fee0, uint256 fee1) = _accruedFees(tokenId, tickLower, tickUpper);
-            expectedToken0 = amount0Pos + fee0;
-            expectedToken1 = amount1Pos + fee1;
+            VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtPriceX96});
+            // Clamp using the library under test (round up on token0 to mirror pool math for adds)
+            uint256 consumedToken0 =
+                VirtualPriceLibrary.clampLiquidity0(vp, mintedToken0Theory, tickLower, tickUpper, true);
+            uint256 remainingToken1Capacity =
+                VirtualPriceLibrary.clampLiquidity1(vp, token1Capacity, tickLower, tickUpper, true);
+            expectedToken0 = mintedToken0Theory - consumedToken0 + fee0;
+            expectedToken1 = token1Capacity - remainingToken1Capacity + fee1;
         }
 
         BalanceDelta burnDelta = _decreasePosition(tokenId, TEST_LIQUIDITY);
@@ -314,5 +320,145 @@ contract VirtualPriceTest is Test, Deployers {
         assertEq(_abs(delta.amount0()), amountIn, "no fees expected");
         assertEq(quotedSqrt, sqrtAfter, "sqrt price mismatch");
         assertEq(quotedAmount1, _abs(delta.amount1()), "amount1 mismatch");
+    }
+
+    function test_quoteExactOutputZeroForOne_matchesPoolSwap() public {
+        int24 tickLower = TickAlignment.nearestUsableTickLower(-800, TEST_TICK_SPACING);
+        int24 tickUpper = TickAlignment.nearestUsableTickUpper(0, TEST_TICK_SPACING);
+        uint128 liquidity = 10_000e18;
+        _mintPosition(tickLower, tickUpper, liquidity);
+        uint160 sqrtLower = TickMath.getSqrtPriceAtTick(tickLower);
+        uint160 sqrtUpper = TickMath.getSqrtPriceAtTick(tickUpper);
+
+        // Warm up to move price inside range but off-grid
+        uint256 warmupAmount0Net = SqrtPriceMath.getAmount0Delta(
+            TickMath.getSqrtPriceAtTick(-50),
+            TickMath.getSqrtPriceAtTick(INITIAL_TICK),
+            liquidity,
+            true
+        );
+        uint256 warmupAmount0 = _grossAmountForNet(warmupAmount0Net);
+        vm.startPrank(trader);
+        swapRouter.swapExactTokensForTokens(warmupAmount0, 0, true, poolKey, bytes(""), trader, block.timestamp + 1);
+        vm.stopPrank();
+
+        (uint160 sqrtBefore,,,) = StateLibrary.getSlot0(poolManager, poolId);
+        int24 virtualTick = TickMath.getTickAtSqrtPrice(sqrtBefore);
+        assertFalse((virtualTick % TEST_TICK_SPACING) == 0, "pre swap tick should not align with spacing");
+
+        uint256 maxOut = SqrtPriceMath.getAmount1Delta(sqrtBefore, sqrtLower, liquidity, false);
+        uint256 amountOutNet = maxOut / 2;
+
+        VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtBefore});
+        (uint256 quotedAmount0In, uint160 quotedSqrt) = VirtualPriceLibrary.quoteExactOutputZeroForOne(
+            vp, liquidity, tickLower, virtualTick, amountOutNet
+        );
+
+        uint256 amountInMax = _grossAmountForNet(quotedAmount0In);
+        vm.startPrank(trader);
+        BalanceDelta delta = swapRouter.swapTokensForExactTokens(
+            amountOutNet, amountInMax, true, poolKey, bytes(""), trader, block.timestamp + 1
+        );
+        vm.stopPrank();
+
+        (uint160 sqrtAfter,,,) = StateLibrary.getSlot0(poolManager, poolId);
+
+        uint256 actualAmount0Net = _netAmountAfterFee(_abs(delta.amount0()));
+        assertEq(_abs(delta.amount1()), amountOutNet, "amount1 out mismatch");
+        assertEq(actualAmount0Net, quotedAmount0In, "amount0 in mismatch (net)");
+        assertEq(quotedSqrt, sqrtAfter, "sqrt price mismatch");
+    }
+
+    function test_quoteExactInputOneForZero_matchesPoolSwap() public {
+        int24 tickLower = TickAlignment.nearestUsableTickLower(0, TEST_TICK_SPACING);
+        int24 tickUpper = TickAlignment.nearestUsableTickUpper(800, TEST_TICK_SPACING);
+        uint128 liquidity = 10_000e18;
+        _mintPosition(tickLower, tickUpper, liquidity);
+        uint160 sqrtLower = TickMath.getSqrtPriceAtTick(tickLower);
+        uint160 sqrtUpper = TickMath.getSqrtPriceAtTick(tickUpper);
+
+        // Warm up: push price above grid using token1 input
+        uint256 warmupAmount1Net = SqrtPriceMath.getAmount1Delta(
+            TickMath.getSqrtPriceAtTick(INITIAL_TICK),
+            TickMath.getSqrtPriceAtTick(50),
+            liquidity,
+            true
+        );
+        uint256 warmupAmount1 = _grossAmountForNet(warmupAmount1Net);
+        vm.startPrank(trader);
+        swapRouter.swapExactTokensForTokens(warmupAmount1, 0, false, poolKey, bytes(""), trader, block.timestamp + 1);
+        vm.stopPrank();
+
+        (uint160 sqrtBefore,,,) = StateLibrary.getSlot0(poolManager, poolId);
+        int24 virtualTick = TickMath.getTickAtSqrtPrice(sqrtBefore);
+        assertFalse((virtualTick % TEST_TICK_SPACING) == 0, "pre swap tick should not align with spacing");
+
+        uint256 maxIn = SqrtPriceMath.getAmount1Delta(sqrtBefore, sqrtUpper, liquidity, true);
+        uint256 amountInNet = maxIn / 2;
+
+        VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtBefore});
+        (uint256 quotedAmount0Out, uint160 quotedSqrt) = VirtualPriceLibrary.quoteExactInputOneForZero(
+            vp, liquidity, virtualTick, tickUpper, amountInNet
+        );
+
+        uint256 amountIn = _grossAmountForNet(amountInNet);
+        vm.startPrank(trader);
+        BalanceDelta delta =
+            swapRouter.swapExactTokensForTokens(amountIn, 0, false, poolKey, bytes(""), trader, block.timestamp + 1);
+        vm.stopPrank();
+
+        (uint160 sqrtAfter,,,) = StateLibrary.getSlot0(poolManager, poolId);
+
+        uint256 actualAmount1Net = _netAmountAfterFee(_abs(delta.amount1()));
+        assertEq(actualAmount1Net, amountInNet, "amount1 in mismatch (net)");
+        assertEq(_abs(delta.amount0()), quotedAmount0Out, "amount0 out mismatch");
+        assertEq(quotedSqrt, sqrtAfter, "sqrt price mismatch");
+    }
+
+    function test_quoteExactOutputOneForZero_matchesPoolSwap() public {
+        int24 tickLower = TickAlignment.nearestUsableTickLower(0, TEST_TICK_SPACING);
+        int24 tickUpper = TickAlignment.nearestUsableTickUpper(800, TEST_TICK_SPACING);
+        uint128 liquidity = 10_000e18;
+        _mintPosition(tickLower, tickUpper, liquidity);
+        uint160 sqrtLower = TickMath.getSqrtPriceAtTick(tickLower);
+        uint160 sqrtUpper = TickMath.getSqrtPriceAtTick(tickUpper);
+
+        // Warm up: push price above grid using token1 input
+        uint256 warmupAmount1Net = SqrtPriceMath.getAmount1Delta(
+            TickMath.getSqrtPriceAtTick(INITIAL_TICK),
+            TickMath.getSqrtPriceAtTick(50),
+            liquidity,
+            true
+        );
+        uint256 warmupAmount1 = _grossAmountForNet(warmupAmount1Net);
+        vm.startPrank(trader);
+        swapRouter.swapExactTokensForTokens(warmupAmount1, 0, false, poolKey, bytes(""), trader, block.timestamp + 1);
+        vm.stopPrank();
+
+        (uint160 sqrtBefore,,,) = StateLibrary.getSlot0(poolManager, poolId);
+        int24 virtualTick = TickMath.getTickAtSqrtPrice(sqrtBefore);
+        assertFalse((virtualTick % TEST_TICK_SPACING) == 0, "pre swap tick should not align with spacing");
+
+        uint256 maxOut = SqrtPriceMath.getAmount0Delta(sqrtBefore, sqrtUpper, liquidity, false);
+        uint256 amountOutNet = maxOut / 2;
+
+        VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtBefore});
+        (uint256 quotedAmount1In, uint160 quotedSqrt) = VirtualPriceLibrary.quoteExactOutputOneForZero(
+            vp, liquidity, virtualTick, tickUpper, amountOutNet
+        );
+
+        uint256 amountInMax = _grossAmountForNet(quotedAmount1In);
+        vm.startPrank(trader);
+        BalanceDelta delta = swapRouter.swapTokensForExactTokens(
+            amountOutNet, amountInMax, false, poolKey, bytes(""), trader, block.timestamp + 1
+        );
+        vm.stopPrank();
+
+        (uint160 sqrtAfter,,,) = StateLibrary.getSlot0(poolManager, poolId);
+
+        uint256 actualAmount1Net = _netAmountAfterFee(_abs(delta.amount1()));
+        assertEq(_abs(delta.amount0()), amountOutNet, "amount0 out mismatch");
+        assertEq(actualAmount1Net, quotedAmount1In, "amount1 in mismatch (net)");
+        assertEq(quotedSqrt, sqrtAfter, "sqrt price mismatch");
     }
 }
