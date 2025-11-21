@@ -137,7 +137,7 @@ contract UniversalJitHookTest is Test, Deployers {
             tickPrice: 0,
             spread: 60,
             range: 120,
-            liquidity: uint128(1_000_000 * SCALE_FACTOR) // arbitrary small liquidity
+            liquidity: 10 ether
         });
         _pushOracleUpdate(update);
 

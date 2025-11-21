@@ -241,7 +241,8 @@ contract UniversalJitHook is BaseHook, Ownable {
                 console.log("Zero For One, exact out");
                 // User gave amount0 for an exact amount1, check virtual amount0 requirement
                 (simAmount, sqrtPriceAfter) = lowerVirtualPrice[poolId].quoteExactOutputZeroForOne(
-                    uint128(transientPosition.balanceDelta.amount1()), // totalToken1
+                    // TODO: require liquidityDelta to be positive
+                    uint128(uint256(transientPosition.liquidityDelta)), // totalToken1
                     transientPosition.tickLower,
                     transientPosition.tickUpper,
                     uint256(params.amountSpecified)  // amount0Out
@@ -254,21 +255,27 @@ contract UniversalJitHook is BaseHook, Ownable {
             } else {
                 console.log("Zero For One, exact in");
                 console.log("Balance delta transient amount1:", transientPosition.balanceDelta.amount1());
+                console.log("Liquidity delta:", transientPosition.liquidityDelta);
+
+                uint256 inputNetOfFees = uint256(-params.amountSpecified) - uint256(uint128(feesAccrued.amount0()));
 
                 // User gets amount1 for exact input amount0, calculate virtual amount1 out
                 (simAmount, sqrtPriceAfter) = lowerVirtualPrice[poolId].quoteExactInputZeroForOne(
-                    uint128(-transientPosition.balanceDelta.amount1()), // totalToken1
+                    uint128(uint256(transientPosition.liquidityDelta)), // liquidity used in the position
                     transientPosition.tickLower,
                     transientPosition.tickUpper,
-                    uint256(-params.amountSpecified) // amount0In
+                    inputNetOfFees // amount0In
                 );
 
                 console.log("Sim amount:", simAmount);
                 console.log("Exit delta amount0:", exitDelta.amount0());
                 console.log("Exit delta amount1:", exitDelta.amount1());
                 
-                require(uint256(uint128(exitDelta.amount0())) >= simAmount, "JIT: Virtual output higher");
-                bonus = uint256(uint128(exitDelta.amount0())) - simAmount;
+                // TODO: Remove after debugging
+                require(net1 < 0, "JIT: Net1 should be negative");
+                require(uint256(uint128(-net1)) <= simAmount, "JIT: Simulation higher than actual");
+                
+                bonus = uint256(uint128(-net1)) - simAmount;
                 console.log("Bonus:", bonus);
                 // Add bonus to output, so user gets more than sim for same input
                 net1 += int128(uint128(bonus));
@@ -277,9 +284,9 @@ contract UniversalJitHook is BaseHook, Ownable {
 
             lowerVirtualPrice[poolId].update(sqrtPriceAfter);
         } else {
-            console.log("One For Zero, exact out");
             uint160 sqrtPriceAfter;
             if (params.amountSpecified > 0) {
+                console.log("One For Zero, exact out");
                 // For oneForZero, user gives amount1 as input, wants exact amount0 out
                 (simAmount, sqrtPriceAfter) = upperVirtualPrice[poolId].quoteExactOutputOneForZero(
                     uint128(transientPosition.balanceDelta.amount0()), // totalToken0
@@ -294,18 +301,30 @@ contract UniversalJitHook is BaseHook, Ownable {
                 hookDeltaUnspecified += SafeCast.toInt128(bonus);
             } else {
                 console.log("One For Zero, exact in");
-                // User gets amount0 out for exact input amount1
+                console.log("Balance delta transient amount1:", transientPosition.balanceDelta.amount0());
+                console.log("Liquidity delta:", transientPosition.liquidityDelta);
+
+                uint256 inputNetOfFees = uint256(-params.amountSpecified) - uint256(uint128(feesAccrued.amount1()));
+
+                // User gets amount1 for exact input amount1, calculate virtual amount0 out
                 (simAmount, sqrtPriceAfter) = upperVirtualPrice[poolId].quoteExactInputOneForZero(
-                    uint128(transientPosition.balanceDelta.amount0()), // totalToken0
+                    uint128(uint256(transientPosition.liquidityDelta)), // liquidity used in the position
                     transientPosition.tickLower,
                     transientPosition.tickUpper,
-                    uint256(-params.amountSpecified) // amount1In
+                    inputNetOfFees // amount1In
                 );
-                require(uint256(uint128(exitDelta.amount0())) >= simAmount, "JIT: Virtual output higher");
-                bonus = uint256(uint128(exitDelta.amount0())) - simAmount;
 
+                console.log("Sim amount:", simAmount);
+                console.log("Exit delta amount0:", exitDelta.amount0());
+                console.log("Exit delta amount1:", exitDelta.amount1());
+                
+                // TODO: Remove after debugging
+                require(net0 < 0, "JIT: Net0 should be negative");
+                require(uint256(uint128(-net0)) <= simAmount, "JIT: Simulation higher than actual");
+                
+                bonus = uint256(uint128(-net0)) - simAmount;
                 console.log("Bonus:", bonus);
-                // Add bonus to output, so user gets more for same input
+                // Add bonus to output, so user gets more than sim for same input
                 net0 += int128(uint128(bonus));
                 hookDeltaUnspecified += SafeCast.toInt128(bonus);
             }

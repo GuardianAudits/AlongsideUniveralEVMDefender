@@ -124,12 +124,12 @@ library VirtualPriceLibrary {
 
         uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtLower, sqrtCurrent, liquidity, true);
         if (amount0In >= maxAmount0) {
-            amount1Out = SqrtPriceMath.getAmount1Delta(sqrtLower, sqrtCurrent, liquidity, false);
+            amount1Out = SqrtPriceMath.getAmount1Delta(sqrtLower, sqrtCurrent, liquidity, true);
             return (amount1Out, sqrtLower);
         }
 
         uint160 sqrtNext = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount0In, true);
-        amount1Out = SqrtPriceMath.getAmount1Delta(sqrtNext, sqrtCurrent, liquidity, false);
+        amount1Out = SqrtPriceMath.getAmount1Delta(sqrtNext, sqrtCurrent, liquidity, true);
         return (amount1Out, sqrtNext);
     }
 
