@@ -203,6 +203,10 @@ contract UniversalJitHook is BaseHook, Ownable {
         console.log("ENTERING AFTER SWAP HOOK");
         console.log("Sender:", sender);
 
+        // Debug log the current tick
+        int24 currentTick = _tickFromSqrtPrice(key);
+        console.log("AFTER SWAP - Current tick:", currentTick);
+
         // Read the position from transient storage and return if there is no JIT position
         PoolId poolId = key.toId();
         TransientPosition memory transientPosition = TransientPositionLibrary.read(poolId);
@@ -235,6 +239,8 @@ contract UniversalJitHook is BaseHook, Ownable {
         console.log("NET delta0:", net0);
         console.log("NET delta1:", net1);
 
+        bool outsideRange = currentTick < transientPosition.tickLower || currentTick > transientPosition.tickUpper;
+
         if (params.zeroForOne) {
             uint160 sqrtPriceAfter;
             if (params.amountSpecified > 0) {
@@ -255,7 +261,7 @@ contract UniversalJitHook is BaseHook, Ownable {
 
                 // If the simulation says the user should pay more token0 than what the JIT leg actually collected,
                 // charge the user the difference as a penalty.
-                if (simAmount > actualIn) {
+                if (!outsideRange && simAmount > actualIn) {
                     penalty = simAmount - actualIn;
                     console.log("Penalty (0->1 exact out):", penalty);
 
@@ -292,7 +298,7 @@ contract UniversalJitHook is BaseHook, Ownable {
 
                 // If the simulation says the user should get more token1 than what the JIT leg actually delivered,
                 // penalize the user by reducing their effective token1 output.
-                if (simAmount > actualOut) {
+                if (!outsideRange && simAmount > actualOut) {
                     penalty = simAmount - actualOut;
                     console.log("Penalty (0->1 exact in):", penalty);
 
@@ -304,7 +310,7 @@ contract UniversalJitHook is BaseHook, Ownable {
                 }
             }
 
-            lowerVirtualPrice[poolId].update(sqrtPriceAfter);
+            if (!outsideRange) lowerVirtualPrice[poolId].update(sqrtPriceAfter);
         } else {
             uint160 sqrtPriceAfter;
             if (params.amountSpecified > 0) {
@@ -325,7 +331,7 @@ contract UniversalJitHook is BaseHook, Ownable {
 
                 // If the simulation says the user should pay more token1 than what the JIT leg actually collected,
                 // charge the user the difference as a penalty.
-                if (simAmount > actualIn) {
+                if (!outsideRange && simAmount > actualIn) {
                     penalty = simAmount - actualIn;
                     console.log("Penalty (1->0 exact out):", penalty);
 
@@ -362,7 +368,7 @@ contract UniversalJitHook is BaseHook, Ownable {
 
                 // If the simulation says the user should get more token0 than what the JIT leg actually delivered,
                 // penalize the user by reducing their effective token0 output.
-                if (simAmount > actualOut) {
+                if (!outsideRange && simAmount > actualOut) {
                     penalty = simAmount - actualOut;
                     console.log("Penalty (1->0 exact in):", penalty);
 
@@ -373,7 +379,7 @@ contract UniversalJitHook is BaseHook, Ownable {
                     hookDeltaUnspecified += SafeCast.toInt128(uint128(penalty));
                 }
             }
-            upperVirtualPrice[poolId].update(sqrtPriceAfter);
+            if (!outsideRange) upperVirtualPrice[poolId].update(sqrtPriceAfter);
         }
 
         console.log("Hook delta unspecified:", hookDeltaUnspecified);
@@ -572,6 +578,7 @@ contract UniversalJitHook is BaseHook, Ownable {
 
     function _computeReport(PoolKey calldata key, OracleReport memory report, bool zeroForOne) internal view returns (int24, int24, uint256) {    
         int24 currentTick = _tickFromSqrtPrice(key);
+        console.log("Current tick:", currentTick);
         
         if (!zeroForOne) {
             // If the user is buying uAssets use the oracle liquidity, if selling use the balance of the pair token
