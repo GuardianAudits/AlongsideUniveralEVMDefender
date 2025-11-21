@@ -179,7 +179,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             console.log("Before Update");
             console.log("Virtual price timestamp:", upperVirtualPrice[poolId].timestamp);
             console.log("Oracle report timestamp:", report.timestamp);
-            upperVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitLowerTick));
+            upperVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitUpperTick));
             console.log("After Update");
             console.log("Virtual price timestamp:", upperVirtualPrice[poolId].timestamp);
             console.log("Virtual price sqrtPriceX96:",upperVirtualPrice[poolId].virtualSqrtPriceX96);
@@ -244,7 +244,7 @@ contract UniversalJitHook is BaseHook, Ownable {
                     uint128(transientPosition.balanceDelta.amount1()), // totalToken1
                     transientPosition.tickLower,
                     transientPosition.tickUpper,
-                    uint256(uint128(exitDelta.amount0())) // amount0Out
+                    uint256(params.amountSpecified)  // amount0Out
                 );
                 require(uint256(uint128(exitDelta.amount0())) >= simAmount, "JIT: Simulation higher than actual");
                 bonus = uint256(uint128(exitDelta.amount0())) - simAmount;
@@ -285,7 +285,7 @@ contract UniversalJitHook is BaseHook, Ownable {
                     uint128(transientPosition.balanceDelta.amount0()), // totalToken0
                     transientPosition.tickLower,
                     transientPosition.tickUpper,
-                    uint256(uint128(exitDelta.amount1())) // amount1Out
+                    uint256(params.amountSpecified) // amount1Out
                 );
                 require(uint256(uint128(exitDelta.amount1())) >= simAmount, "JIT: Simulation higher than actual out");
                 bonus = uint256(uint128(exitDelta.amount1())) - simAmount;
@@ -299,7 +299,7 @@ contract UniversalJitHook is BaseHook, Ownable {
                     uint128(transientPosition.balanceDelta.amount0()), // totalToken0
                     transientPosition.tickLower,
                     transientPosition.tickUpper,
-                    uint256(uint128(exitDelta.amount1())) // amount1In
+                    uint256(-params.amountSpecified) // amount1In
                 );
                 require(uint256(uint128(exitDelta.amount0())) >= simAmount, "JIT: Virtual output higher");
                 bonus = uint256(uint128(exitDelta.amount0())) - simAmount;
@@ -519,6 +519,10 @@ contract UniversalJitHook is BaseHook, Ownable {
             uint160 sqrtPriceUpper = TickMath.getSqrtPriceAtTick(tickUpper);
 
             VirtualPrice memory virtualPrice = upperVirtualPrice[key.toId()];
+            VirtualPrice memory virtualPrice2 = lowerVirtualPrice[key.toId()];
+
+            console.log("Virtual price lower:", virtualPrice2.virtualSqrtPriceX96);
+            console.log("Virtual price upper:", virtualPrice.virtualSqrtPriceX96);
 
             console.log("Virtual price:", virtualPrice.virtualSqrtPriceX96);
             console.log("Sqrt price lower:", sqrtPriceLower);
@@ -561,6 +565,10 @@ contract UniversalJitHook is BaseHook, Ownable {
             uint160 sqrtPriceUpper = TickMath.getSqrtPriceAtTick(tickUpper);
 
             VirtualPrice memory virtualPrice = lowerVirtualPrice[key.toId()];
+            VirtualPrice memory virtualPrice2 = upperVirtualPrice[key.toId()];
+
+            console.log("Virtual price lower:", virtualPrice.virtualSqrtPriceX96);
+            console.log("Virtual price upper:", virtualPrice2.virtualSqrtPriceX96);
 
             console.log("Virtual price:", virtualPrice.virtualSqrtPriceX96);
             console.log("Sqrt price lower:", sqrtPriceLower);
