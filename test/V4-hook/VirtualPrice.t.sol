@@ -8,6 +8,7 @@ import {LiquidityAmounts} from "@uniswap/v4-core/test/utils/LiquidityAmounts.sol
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {SqrtPriceMath} from "@uniswap/v4-core/src/libraries/SqrtPriceMath.sol";
+import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
@@ -17,6 +18,8 @@ import {Constants} from "@uniswap/v4-core/test/utils/Constants.sol";
 import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 import {Actions} from "@uniswap/v4-periphery/src/libraries/Actions.sol";
 import {SafeCast} from "@uniswap/v4-core/src/libraries/SafeCast.sol";
+import {FixedPoint128} from "@uniswap/v4-core/src/libraries/FixedPoint128.sol";
+import {Position} from "@uniswap/v4-core/src/libraries/Position.sol";
 
 import {Deployers} from "../Helpers/utils/Deployers.sol";
 import {TickAlignment} from "src/v4-hook/lib/TickAlignment.sol";
@@ -28,6 +31,8 @@ contract VirtualPriceTest is Test, Deployers {
     int24 internal constant TEST_TICK_SPACING = 60;
     int24 internal constant INITIAL_TICK = 0;
     uint128 internal constant TEST_LIQUIDITY = 1e18;
+    uint24 internal constant TEST_FEE = 3000;
+
 
     PoolKey internal poolKey;
     PoolId internal poolId;
@@ -79,7 +84,7 @@ contract VirtualPriceTest is Test, Deployers {
         token1.approve(address(positionManager), type(uint256).max);
         vm.stopPrank();
 
-        poolKey = PoolKey(currency0, currency1, 0, TEST_TICK_SPACING, IHooks(address(0)));
+        poolKey = PoolKey(currency0, currency1, TEST_FEE, TEST_TICK_SPACING, IHooks(address(0)));
         poolId = poolKey.toId();
         uint160 initialSqrtPrice = TickMath.getSqrtPriceAtTick(INITIAL_TICK);
         poolManager.initialize(poolKey, initialSqrtPrice);
@@ -126,19 +131,21 @@ contract VirtualPriceTest is Test, Deployers {
     function test_VirtualPriceClampMatchesRealPoolAfterSwap() public {
         int24 tickLower = 60;
         int24 tickUpper = 180;
-        int24 targetTick = 120;
+
+        uint160 sqrtLower = TickMath.getSqrtPriceAtTick(tickLower);
+        uint160 sqrtUpper = TickMath.getSqrtPriceAtTick(tickUpper);
 
         uint256 tokenId;
-        uint256 mintedToken0;
         {
             BalanceDelta mintDelta;
             (tokenId, mintDelta) = _mintPosition(tickLower, tickUpper, TEST_LIQUIDITY);
-            mintedToken0 = _abs(mintDelta.amount0());
             assertEq(_abs(mintDelta.amount1()), 0, "position should start with token0 only");
         }
 
+        uint256 targetNetAmount = _swapAmountForTargetTick(120);
+        uint256 targetGrossAmount = _grossAmountForNet(targetNetAmount);
         swapRouter.swapExactTokensForTokens(
-            _swapAmountForTargetTick(targetTick), 0, false, poolKey, bytes(""), address(this), block.timestamp + 1
+            targetGrossAmount, 0, false, poolKey, bytes(""), address(this), block.timestamp + 1
         );
 
         (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, poolId);
@@ -147,16 +154,12 @@ contract VirtualPriceTest is Test, Deployers {
         uint256 expectedToken0;
         uint256 expectedToken1;
         {
-            uint256 amount1Capacity = LiquidityAmounts.getAmount1ForLiquidity(
-                TickMath.getSqrtPriceAtTick(tickLower), TickMath.getSqrtPriceAtTick(tickUpper), TEST_LIQUIDITY
-            );
             (uint160 sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, poolId);
-            VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtPriceX96});
-            uint256 consumedToken0 = VirtualPriceLibrary.clampLiquidity0(vp, mintedToken0, tickLower, tickUpper);
-            expectedToken0 = mintedToken0 - consumedToken0;
-            uint256 remainingToken1Capacity =
-                VirtualPriceLibrary.clampLiquidity1(vp, amount1Capacity, tickLower, tickUpper);
-            expectedToken1 = amount1Capacity - remainingToken1Capacity;
+            (uint256 amount0Pos, uint256 amount1Pos) =
+                LiquidityAmounts.getAmountsForLiquidity(sqrtPriceX96, sqrtLower, sqrtUpper, TEST_LIQUIDITY);
+            (uint256 fee0, uint256 fee1) = _accruedFees(tokenId, tickLower, tickUpper);
+            expectedToken0 = amount0Pos + fee0;
+            expectedToken1 = amount1Pos + fee1;
         }
 
         BalanceDelta burnDelta = _decreasePosition(tokenId, TEST_LIQUIDITY);
@@ -234,6 +237,19 @@ contract VirtualPriceTest is Test, Deployers {
         return uint256(uint128(value >= 0 ? value : -value));
     }
 
+    function _accruedFees(uint256 tokenId, int24 tickLower, int24 tickUpper) private view returns (uint256 fee0, uint256 fee1) {
+        // Pool positions are owned by PositionManager, keyed by tokenId as salt
+        bytes32 positionKey =
+            Position.calculatePositionKey(address(positionManager), tickLower, tickUpper, bytes32(tokenId));
+        (uint128 liquidity, uint256 feeGrowthInside0LastX128, uint256 feeGrowthInside1LastX128) =
+            StateLibrary.getPositionInfo(poolManager, poolId, positionKey);
+        (uint256 feeGrowthInside0X128, uint256 feeGrowthInside1X128) =
+            StateLibrary.getFeeGrowthInside(poolManager, poolId, tickLower, tickUpper);
+
+        fee0 = FullMath.mulDiv(feeGrowthInside0X128 - feeGrowthInside0LastX128, liquidity, FixedPoint128.Q128);
+        fee1 = FullMath.mulDiv(feeGrowthInside1X128 - feeGrowthInside1LastX128, liquidity, FixedPoint128.Q128);
+    }
+
     function _swapAmountForTargetTick(int24 targetTick) private view returns (uint256) {
         (uint160 sqrtCurrent,,,) = StateLibrary.getSlot0(poolManager, poolId);
         uint160 sqrtTarget = TickMath.getSqrtPriceAtTick(targetTick);
@@ -241,18 +257,32 @@ contract VirtualPriceTest is Test, Deployers {
         return SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtTarget, TEST_LIQUIDITY, true);
     }
 
+    function _grossAmountForNet(uint256 netAmount) private pure returns (uint256) {
+        if (TEST_FEE == 0) return netAmount;
+        uint256 denominator = 1_000_000 - TEST_FEE;
+        return FullMath.mulDivRoundingUp(netAmount, 1_000_000, denominator);
+    }
+
+    function _netAmountAfterFee(uint256 grossAmount) private pure returns (uint256) {
+        if (TEST_FEE == 0) return grossAmount;
+        return FullMath.mulDiv(grossAmount, 1_000_000 - TEST_FEE, 1_000_000);
+    }
+
     function test_quoteExactInputZeroForOne_matchesPoolSwap() public {
         int24 tickLower = TickAlignment.nearestUsableTickLower(-800, TEST_TICK_SPACING);
         int24 tickUpper = TickAlignment.nearestUsableTickUpper(0, TEST_TICK_SPACING);
         uint128 liquidity = 10_000e18;
         _mintPosition(tickLower, tickUpper, liquidity);
+        uint160 sqrtLower = TickMath.getSqrtPriceAtTick(tickLower);
+        uint160 sqrtUpper = TickMath.getSqrtPriceAtTick(tickUpper);
 
-        uint256 warmupAmount0 = SqrtPriceMath.getAmount0Delta(
+        uint256 warmupAmount0Net = SqrtPriceMath.getAmount0Delta(
             TickMath.getSqrtPriceAtTick(-50),
             TickMath.getSqrtPriceAtTick(INITIAL_TICK),
             liquidity,
             true
         );
+        uint256 warmupAmount0 = _grossAmountForNet(warmupAmount0Net);
         vm.startPrank(trader);
         swapRouter.swapExactTokensForTokens(warmupAmount0, 0, true, poolKey, bytes(""), trader, block.timestamp + 1);
         vm.stopPrank();
@@ -261,7 +291,9 @@ contract VirtualPriceTest is Test, Deployers {
         int24 virtualTick = TickMath.getTickAtSqrtPrice(sqrtBefore);
         assertFalse((virtualTick % TEST_TICK_SPACING) == 0, "pre swap tick should not align with spacing");
 
-        uint256 amountIn = 1_000 ether;
+        uint256 maxIn = SqrtPriceMath.getAmount0Delta(sqrtLower, sqrtBefore, liquidity, true);
+        uint256 amountInNet = maxIn / 2;
+        uint256 amountIn = _grossAmountForNet(amountInNet);
         vm.startPrank(trader);
         BalanceDelta delta =
             swapRouter.swapExactTokensForTokens(amountIn, 0, true, poolKey, bytes(""), trader, block.timestamp + 1);
@@ -269,19 +301,14 @@ contract VirtualPriceTest is Test, Deployers {
 
         (uint160 sqrtAfter,,,) = StateLibrary.getSlot0(poolManager, poolId);
 
-        uint256 token1Remaining = LiquidityAmounts.getAmount1ForLiquidity(
-            TickMath.getSqrtPriceAtTick(tickLower),
-            sqrtBefore,
-            liquidity
-        );
-
         VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtBefore});
+        uint256 netAmount0In = _netAmountAfterFee(_abs(delta.amount0()));
         (uint256 quotedAmount1, uint160 quotedSqrt) = VirtualPriceLibrary.quoteExactInputZeroForOne(
             vp,
-            token1Remaining,
+            liquidity,
             tickLower,
             virtualTick,
-            _abs(delta.amount0())
+            netAmount0In
         );
 
         assertEq(_abs(delta.amount0()), amountIn, "no fees expected");

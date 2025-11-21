@@ -30,6 +30,16 @@ library VirtualPriceLibrary {
         pure
         returns (uint128)
     {
+        return clampLiquidity0(virtualPrice, liquidity, tickLower, tickUpper, false);
+    }
+
+    function clampLiquidity0(
+        VirtualPrice memory virtualPrice,
+        uint256 liquidity,
+        int24 tickLower,
+        int24 tickUpper,
+        bool roundUp
+    ) internal pure returns (uint128) {
         if (liquidity == 0) return 0;
 
         (uint160 sqrtPriceLower, uint160 sqrtPriceUpper, uint160 sqrtPriceCurrent) =
@@ -38,7 +48,10 @@ library VirtualPriceLibrary {
         if (sqrtPriceCurrent == sqrtPriceLower) return 0;
 
         // Amount0 is proportional to differences in inverse sqrt prices
-        return SafeCast.toUint128(FullMath.mulDiv(liquidity, uint256(sqrtPriceCurrent - sqrtPriceLower) * uint256(sqrtPriceUpper), uint256(sqrtPriceUpper - sqrtPriceLower) * uint256(sqrtPriceCurrent)));
+        uint256 numer = uint256(sqrtPriceCurrent - sqrtPriceLower) * uint256(sqrtPriceUpper);
+        uint256 denom = uint256(sqrtPriceUpper - sqrtPriceLower) * uint256(sqrtPriceCurrent);
+        uint256 amount = roundUp ? FullMath.mulDivRoundingUp(liquidity, numer, denom) : FullMath.mulDiv(liquidity, numer, denom);
+        return SafeCast.toUint128(amount);
     }
 
 
@@ -48,6 +61,16 @@ library VirtualPriceLibrary {
         pure
         returns (uint128)
     {
+        return clampLiquidity1(virtualPrice, liquidity, tickLower, tickUpper, false);
+    }
+
+    function clampLiquidity1(
+        VirtualPrice memory virtualPrice,
+        uint256 liquidity,
+        int24 tickLower,
+        int24 tickUpper,
+        bool roundUp
+    ) internal pure returns (uint128) {
         if (liquidity == 0) return 0;
 
         (uint160 sqrtPriceLower, uint160 sqrtPriceUpper, uint160 sqrtPriceCurrent) =
@@ -56,36 +79,37 @@ library VirtualPriceLibrary {
         if (sqrtPriceCurrent == sqrtPriceUpper) return 0;
 
         // Token1 amount is proportional to sqrt differences, so scaling is linear in sqrt prices
-        return SafeCast.toUint128(FullMath.mulDiv(liquidity, uint256(sqrtPriceUpper - sqrtPriceCurrent), uint256(sqrtPriceUpper - sqrtPriceLower)));
+        uint256 amount = roundUp
+            ? FullMath.mulDivRoundingUp(liquidity, uint256(sqrtPriceUpper - sqrtPriceCurrent), uint256(sqrtPriceUpper - sqrtPriceLower))
+            : FullMath.mulDiv(liquidity, uint256(sqrtPriceUpper - sqrtPriceCurrent), uint256(sqrtPriceUpper - sqrtPriceLower));
+        return SafeCast.toUint128(amount);
     }
 
     // Used when swapping from token0 to token1
-    function calculateNewVirtualPriceLower(VirtualPrice memory virtualPrice, uint256 amountIn, uint256 totalAmount0, int24 tickLower)
+    function calculateNewVirtualPriceLower(VirtualPrice memory virtualPrice, uint256 amountIn, uint128 liquidity, int24 tickLower)
         internal
         pure
         returns (uint160)
     {
-        uint160 sqrtPriceLower = TickMath.getSqrtPriceAtTick(tickLower);
-        uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLower, virtualPrice.virtualSqrtPriceX96, totalAmount0);
+        if (liquidity == 0 || amountIn == 0) return virtualPrice.virtualSqrtPriceX96;
 
         return SqrtPriceMath.getNextSqrtPriceFromInput(virtualPrice.virtualSqrtPriceX96, liquidity, amountIn, true);
     }
 
     // Used when swapping from token1 to token0
-    function calculateNewVirtualPriceUpper(VirtualPrice memory virtualPrice, uint256 amountIn, uint256 totalAmount1, int24 tickUpper)
+    function calculateNewVirtualPriceUpper(VirtualPrice memory virtualPrice, uint256 amountIn, uint128 liquidity, int24 tickUpper)
         internal
         pure
         returns (uint160)
     {
-        uint160 sqrtPriceUpper = TickMath.getSqrtPriceAtTick(tickUpper);
-        uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(virtualPrice.virtualSqrtPriceX96, sqrtPriceUpper, totalAmount1);
+        if (liquidity == 0 || amountIn == 0) return virtualPrice.virtualSqrtPriceX96;
 
         return SqrtPriceMath.getNextSqrtPriceFromInput(virtualPrice.virtualSqrtPriceX96, liquidity, amountIn, false);
     }
 
     function quoteExactInputZeroForOne(
         VirtualPrice memory virtualPrice,
-        uint256 totalToken1,
+        uint128 liquidity,
         int24 tickLower,
         int24 tickUpper,
         uint256 amount0In
@@ -96,9 +120,7 @@ library VirtualPriceLibrary {
         (uint160 sqrtLower,, uint160 sqrtCurrent) = _validateRange(tickLower, virtualTick, virtualPrice.virtualSqrtPriceX96);
         uint160 sqrtUpper = virtualPrice.virtualSqrtPriceX96;
 
-        if (totalToken1 == 0 || amount0In == 0) return (0, sqrtCurrent);
-
-        uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtLower, sqrtUpper, totalToken1);
+        if (liquidity == 0 || amount0In == 0) return (0, sqrtCurrent);
 
         uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtLower, sqrtCurrent, liquidity, true);
         if (amount0In >= maxAmount0) {
@@ -113,7 +135,7 @@ library VirtualPriceLibrary {
 
     function quoteExactInputOneForZero(
         VirtualPrice memory virtualPrice,
-        uint256 totalToken0,
+        uint128 liquidity,
         int24 tickLower,
         int24 tickUpper,
         uint256 amount1In
@@ -124,9 +146,7 @@ library VirtualPriceLibrary {
         (, uint160 sqrtUpper, uint160 sqrtCurrent) = _validateRange(virtualTick, tickUpper, virtualPrice.virtualSqrtPriceX96);
         uint160 sqrtLower = virtualPrice.virtualSqrtPriceX96;
 
-        if (totalToken0 == 0 || amount1In == 0) return (0, sqrtCurrent);
-
-        uint128 liquidity = LiquidityAmounts.getLiquidityForAmount0(sqrtLower, sqrtUpper, totalToken0);
+        if (liquidity == 0 || amount1In == 0) return (0, sqrtCurrent);
 
         uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtUpper, liquidity, true);
         if (amount1In >= maxAmount1) {
@@ -141,7 +161,7 @@ library VirtualPriceLibrary {
 
     function quoteExactOutputZeroForOne(
         VirtualPrice memory virtualPrice,
-        uint256 totalToken1,
+        uint128 liquidity,
         int24 tickLower,
         int24 tickUpper,
         uint256 amount1Out
@@ -152,9 +172,7 @@ library VirtualPriceLibrary {
         (uint160 sqrtLower,, uint160 sqrtCurrent) = _validateRange(tickLower, virtualTick, virtualPrice.virtualSqrtPriceX96);
         uint160 sqrtUpper = virtualPrice.virtualSqrtPriceX96;
 
-        if (amount1Out == 0 || totalToken1 == 0) return (0, sqrtCurrent);
-
-        uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtLower, sqrtUpper, totalToken1);
+        if (amount1Out == 0 || liquidity == 0) return (0, sqrtCurrent);
 
         uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtLower, sqrtCurrent, liquidity, false);
         if (amount1Out > maxAmount1) revert InsufficientVirtualLiquidity();
@@ -171,7 +189,7 @@ library VirtualPriceLibrary {
 
     function quoteExactOutputOneForZero(
         VirtualPrice memory virtualPrice,
-        uint256 totalToken0,
+        uint128 liquidity,
         int24 tickLower,
         int24 tickUpper,
         uint256 amount0Out
@@ -182,9 +200,7 @@ library VirtualPriceLibrary {
         (, uint160 sqrtUpper, uint160 sqrtCurrent) = _validateRange(virtualTick, tickUpper, virtualPrice.virtualSqrtPriceX96);
         uint160 sqrtLower = virtualPrice.virtualSqrtPriceX96;
 
-        if (amount0Out == 0 || totalToken0 == 0) return (0, sqrtCurrent);
-
-        uint128 liquidity = LiquidityAmounts.getLiquidityForAmount0(sqrtLower, sqrtUpper, totalToken0);
+        if (amount0Out == 0 || liquidity == 0) return (0, sqrtCurrent);
 
         uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtCurrent, sqrtUpper, liquidity, false);
         if (amount0Out > maxAmount0) revert InsufficientVirtualLiquidity();
@@ -209,9 +225,12 @@ library VirtualPriceLibrary {
 
         sqrtPriceLower = TickMath.getSqrtPriceAtTick(tickLower);
         sqrtPriceUpper = TickMath.getSqrtPriceAtTick(tickUpper);
+        int24 upperNextTick = tickUpper + 1;
+        require(upperNextTick <= TickMath.MAX_TICK, "Tick upper must be below max tick");
+        uint160 sqrtPriceUpperNext = TickMath.getSqrtPriceAtTick(upperNextTick);
 
         require(
-            sqrtPriceCurrent >= sqrtPriceLower && sqrtPriceCurrent <= sqrtPriceUpper,
+            sqrtPriceCurrent >= sqrtPriceLower && sqrtPriceCurrent < sqrtPriceUpperNext,
             "Virtual price must be between tick lower and upper"
         );
 

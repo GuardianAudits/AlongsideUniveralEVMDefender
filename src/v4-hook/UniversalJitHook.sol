@@ -56,6 +56,7 @@ contract UniversalJitHook is BaseHook, Ownable {
     error AssetNotAllowed();
     error PairCurrencyNotAllowed();
     error ZeroAddress();
+    error OracleReportNotAvailable();
 
     constructor(
         IPoolManager _poolManager,
@@ -121,7 +122,13 @@ contract UniversalJitHook is BaseHook, Ownable {
             revert PairCurrencyNotAllowed();
         }   
 
-        // TODO: Check the pool is whitelisted by trying to retrieve a price from the oracle
+        // Check the pool is whitelisted by trying to retrieve a price from the oracle
+        try oracle.safeGetPrice(key.toId()) {
+            // If the oracle report is available, continue
+        } catch {
+            // If the oracle report is not available, revert
+            revert OracleReportNotAvailable();
+        }
 
         return (BaseHook.beforeInitialize.selector);
     }
