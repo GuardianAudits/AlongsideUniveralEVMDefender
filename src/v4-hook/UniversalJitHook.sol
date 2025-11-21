@@ -56,6 +56,7 @@ contract UniversalJitHook is BaseHook, Ownable {
     error AssetNotAllowed();
     error PairCurrencyNotAllowed();
     error ZeroAddress();
+    error OracleReportNotAvailable();
 
     constructor(
         IPoolManager _poolManager,
