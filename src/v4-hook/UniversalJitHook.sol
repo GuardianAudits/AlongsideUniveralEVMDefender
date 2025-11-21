@@ -56,7 +56,6 @@ contract UniversalJitHook is BaseHook, Ownable {
     error AssetNotAllowed();
     error PairCurrencyNotAllowed();
     error ZeroAddress();
-    error OracleReportNotAvailable();
 
     constructor(
         IPoolManager _poolManager,
@@ -122,13 +121,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             revert PairCurrencyNotAllowed();
         }   
 
-        // Check the pool is whitelisted by trying to retrieve a price from the oracle
-        try oracle.safeGetPrice(key.toId()) {
-            // If the oracle report is available, continue
-        } catch {
-            // If the oracle report is not available, revert
-            revert OracleReportNotAvailable();
-        }
+        // TODO: Check the pool is whitelisted by trying to retrieve a price from the oracle
 
         return (BaseHook.beforeInitialize.selector);
     }
@@ -206,7 +199,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         uint256 bonus = 0;
         uint160 sqrtPriceAfter;
         uint256 simAmount;
-        int128 hookDeltaUnspecified;
 
         int128 net0 = transientPosition.balanceDelta.amount0() + exitDelta.amount0() ;
         int128 net1 = transientPosition.balanceDelta.amount1() + exitDelta.amount1();
@@ -218,7 +210,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             if (params.amountSpecified > 0) {
                 // User gave amount0 for an exact amount1, check virtual amount0 requirement
                 (simAmount, sqrtPriceAfter) = lowerVirtualPrice[poolId].quoteExactOutputZeroForOne(
-                    uint256(uint128(transientPosition.balanceDelta.amount1())), // totalToken1
+                    uint128(transientPosition.balanceDelta.amount1()), // totalToken1
                     transientPosition.tickLower,
                     transientPosition.tickUpper,
                     uint256(uint128(exitDelta.amount0())) // amount0Out
@@ -227,11 +219,10 @@ contract UniversalJitHook is BaseHook, Ownable {
                 bonus = uint256(uint128(exitDelta.amount0())) - simAmount;
                 // Deduct the bonus from what the user paid in (input), settled in net0
                 net0 -= int128(uint128(bonus));
-                hookDeltaUnspecified += SafeCast.toInt128(bonus);
             } else {
                 // User gets amount1 for exact input amount0, calculate virtual amount1 out
                 (simAmount, sqrtPriceAfter) = lowerVirtualPrice[poolId].quoteExactInputZeroForOne(
-                    uint256(uint128(transientPosition.balanceDelta.amount1())), // totalToken1
+                    uint128(transientPosition.balanceDelta.amount1()), // totalToken1
                     transientPosition.tickLower,
                     transientPosition.tickUpper,
                     uint256(uint128(exitDelta.amount0())) // amount0In
@@ -240,13 +231,12 @@ contract UniversalJitHook is BaseHook, Ownable {
                 bonus = uint256(uint128(exitDelta.amount1())) - simAmount;
                 // Add bonus to output, so user gets more than sim for same input
                 net1 += int128(uint128(bonus));
-                hookDeltaUnspecified += SafeCast.toInt128(bonus);
             }
         } else {
             if (params.amountSpecified > 0) {
                 // For oneForZero, user gives amount1 as input, wants exact amount0 out
                 (simAmount, sqrtPriceAfter) = upperVirtualPrice[poolId].quoteExactOutputOneForZero(
-                    uint256(uint128(transientPosition.balanceDelta.amount0())), // totalToken0
+                    uint128(transientPosition.balanceDelta.amount0()), // totalToken0
                     transientPosition.tickLower,
                     transientPosition.tickUpper,
                     uint256(uint128(exitDelta.amount1())) // amount1Out
@@ -255,11 +245,10 @@ contract UniversalJitHook is BaseHook, Ownable {
                 bonus = uint256(uint128(exitDelta.amount1())) - simAmount;
                 // Deduct bonus from what the user paid in (input, amount1)
                 net1 -= int128(uint128(bonus));
-                hookDeltaUnspecified += SafeCast.toInt128(bonus);
             } else {
                 // User gets amount0 out for exact input amount1
                 (simAmount, sqrtPriceAfter) = upperVirtualPrice[poolId].quoteExactInputOneForZero(
-                    uint256(uint128(transientPosition.balanceDelta.amount0())), // totalToken0
+                    uint128(transientPosition.balanceDelta.amount0()), // totalToken0
                     transientPosition.tickLower,
                     transientPosition.tickUpper,
                     uint256(uint128(exitDelta.amount1())) // amount1In
@@ -268,7 +257,6 @@ contract UniversalJitHook is BaseHook, Ownable {
                 bonus = uint256(uint128(exitDelta.amount0())) - simAmount;
                 // Add bonus to output, so user gets more for same input
                 net0 += int128(uint128(bonus));
-                hookDeltaUnspecified += SafeCast.toInt128(bonus);
             }
         }
 
@@ -281,7 +269,7 @@ contract UniversalJitHook is BaseHook, Ownable {
         // Positive net -> claims (mint claims to hook on behalf of MERCHANT)
         _takeSurplusToClaims(key, net0, net1);
 
-        return (BaseHook.afterSwap.selector, hookDeltaUnspecified);
+        return (BaseHook.afterSwap.selector, 0);
     }
 
     // ==============================================
