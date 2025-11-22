@@ -582,7 +582,7 @@ contract UniversalJitHook is BaseHook, Ownable {
         
         if (!zeroForOne) {
             // If the user is buying uAssets use the oracle liquidity, if selling use the balance of the pair token
-            uint256 liquidity = key.currency1 == PAIR_TOKEN ? key.currency1.balanceOf(MERCHANT) : report.liquidity;
+            uint256 liquidity = key.currency0 == PAIR_TOKEN ? key.currency0.balanceOf(MERCHANT) : report.liquidity;
 
             // Calculate the range according to the oracle report
             int24 tickLower = report.jitUpperTick;
@@ -628,7 +628,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             }
         } else {
             // If the user is buying uAssets use the oracle liquidity, if selling use the balance of the pair token
-            uint256 liquidity = key.currency0 == PAIR_TOKEN ? key.currency0.balanceOf(MERCHANT) : report.liquidity;
+            uint256 liquidity = key.currency1 == PAIR_TOKEN ? key.currency1.balanceOf(MERCHANT) : report.liquidity;
             
             // Calculate the range according to the oracle report
             int24 tickLower = report.jitLowerTick - int24(uint24(report.jitLowerRange));
