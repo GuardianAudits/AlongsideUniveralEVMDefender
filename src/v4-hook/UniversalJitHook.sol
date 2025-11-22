@@ -165,7 +165,7 @@ contract UniversalJitHook is BaseHook, Ownable {
 
         // TODO:  Optimize by preventing double calculation of the virtual tick, also maybe pass the virtualPrice on memory and save in transient?
         // If the oracle report is newer or happened in the same block as the last update, update the virtual price
-        if (swapParams.zeroForOne && report.timestamp >= lowerVirtualPrice[poolId].timestamp) {
+        if (swapParams.zeroForOne && report.timestamp > lowerVirtualPrice[poolId].timestamp) {
             console.log("Updating upper virtual price");
             console.log("Before Update");
             console.log("Virtual price timestamp:", lowerVirtualPrice[poolId].timestamp);
@@ -174,7 +174,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             console.log("After Update");
             console.log("Virtual price timestamp:", lowerVirtualPrice[poolId].timestamp);
             console.log("Virtual price sqrtPriceX96:", lowerVirtualPrice[poolId].virtualSqrtPriceX96);
-        } else if (!swapParams.zeroForOne && report.timestamp >= upperVirtualPrice[poolId].timestamp) {
+        } else if (!swapParams.zeroForOne && report.timestamp > upperVirtualPrice[poolId].timestamp) {
             console.log("Updating lower virtual price");
             console.log("Before Update");
             console.log("Virtual price timestamp:", upperVirtualPrice[poolId].timestamp);
@@ -310,7 +310,8 @@ contract UniversalJitHook is BaseHook, Ownable {
                 }
             }
 
-            if (!outsideRange) lowerVirtualPrice[poolId].update(sqrtPriceAfter);
+            sqrtPriceAfter = _min(sqrtPriceAfter, TickMath.getSqrtPriceAtTick(transientPosition.tickLower));
+            upperVirtualPrice[poolId].update(sqrtPriceAfter);
         } else {
             uint160 sqrtPriceAfter;
             if (params.amountSpecified > 0) {
@@ -379,7 +380,9 @@ contract UniversalJitHook is BaseHook, Ownable {
                     hookDeltaUnspecified -= SafeCast.toInt128(uint128(bonus));
                 }
             }
-            if (!outsideRange) upperVirtualPrice[poolId].update(sqrtPriceAfter);
+            sqrtPriceAfter = _max(sqrtPriceAfter, TickMath.getSqrtPriceAtTick(transientPosition.tickUpper));
+            upperVirtualPrice[poolId].update(sqrtPriceAfter);
+            require(upperVirtualPrice[poolId].virtualSqrtPriceX96 == sqrtPriceAfter, "Virtual price is not equal to sqrt price after");
         }
 
         console.log("Hook delta unspecified:", hookDeltaUnspecified);
@@ -582,7 +585,9 @@ contract UniversalJitHook is BaseHook, Ownable {
         
         if (!zeroForOne) {
             // If the user is buying uAssets use the oracle liquidity, if selling use the balance of the pair token
-            uint256 liquidity = key.currency0 == PAIR_TOKEN ? key.currency0.balanceOf(MERCHANT) : report.liquidity;
+            uint256 liquidity = key.currency1 == PAIR_TOKEN ? key.currency0.balanceOf(MERCHANT) : report.liquidity;
+
+            console.log("Liquidity:", liquidity);
 
             // Calculate the range according to the oracle report
             int24 tickLower = report.jitUpperTick;
@@ -628,7 +633,9 @@ contract UniversalJitHook is BaseHook, Ownable {
             }
         } else {
             // If the user is buying uAssets use the oracle liquidity, if selling use the balance of the pair token
-            uint256 liquidity = key.currency1 == PAIR_TOKEN ? key.currency1.balanceOf(MERCHANT) : report.liquidity;
+            uint256 liquidity = key.currency0 == PAIR_TOKEN ? key.currency1.balanceOf(MERCHANT) : report.liquidity;
+
+            console.log("Liquidity:", liquidity);
             
             // Calculate the range according to the oracle report
             int24 tickLower = report.jitLowerTick - int24(uint24(report.jitLowerRange));
@@ -715,6 +722,14 @@ contract UniversalJitHook is BaseHook, Ownable {
     function _min3(uint256 a, uint256 b, uint256 c) private pure returns (uint256) {
         uint256 m = a < b ? a : b;
         return m < c ? m : c;
+    }
+
+    function _min(uint160 a, uint160 b) internal pure returns (uint160) {
+        return a < b ? a : b;
+    }
+
+    function _max(uint160 a, uint160 b) internal pure returns (uint160) {
+        return a > b ? a : b;
     }
 
 }

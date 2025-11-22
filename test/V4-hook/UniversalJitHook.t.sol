@@ -1774,8 +1774,8 @@ contract UniversalJitHookTest is Test, Deployers {
         uint256 uassetAfterThree = uasset.balanceOf(user);
         uint256 spentThree = usdcBefore - usdcAfterThree;
         uint256 gainedThree = uassetAfterThree - uassetBefore;
-        console.log("THREE SWAPS - USDC spent:", spentThree);
-        console.log("THREE SWAPS - uAsset gained:", gainedThree);
+
+        (uint160 sqrtPriceAfterThree,,,) = poolManager.getSlot0(poolKey.toId());
 
         // Revert to snapshot to leave state clean
         bool ok = vm.revertTo(snap);
@@ -1787,8 +1787,17 @@ contract UniversalJitHookTest is Test, Deployers {
         _performSwap(true, 3e18, user);
         uint256 spentSingle = usdcBefore - usdc.balanceOf(user);
         uint256 gainedSingle = uasset.balanceOf(user) - uassetBefore;
+
+        (uint160 sqrtPriceAfterSingle,,,) = poolManager.getSlot0(poolKey.toId());
+
+        console.log("THREE SWAPS - USDC spent:", spentThree);
+        console.log("THREE SWAPS - uAsset gained:", gainedThree);
+
         console.log("SINGLE SWAP (3e18) - USDC spent:", spentSingle);
         console.log("SINGLE SWAP (3e18) - uAsset gained:", gainedSingle);
+
+        console.log("SQRT_PRICE after THREE swaps:", uint256(sqrtPriceAfterThree));
+        console.log("SQRT_PRICE after SINGLE swap:", uint256(sqrtPriceAfterSingle));
 
         // Compare averages
         if (gainedThree > 0) {
