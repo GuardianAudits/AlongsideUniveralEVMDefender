@@ -227,10 +227,10 @@ contract UniversalJitHook is BaseHook, Ownable {
         console.log("JIT remove - exitDelta0:", exitDelta.amount0());
         console.log("JIT remove - exitDelta1:", exitDelta.amount1());
 
-        // Calculate the bonus/penalty to apply to the user using VirtualPrice functions,
+        // Calculate the bonus to apply to the user using VirtualPrice functions,
         // based on whether swap is exactInput or exactOutput
 
-        uint256 penalty = 0;
+        uint256 bonus = 0;
         uint256 simAmount;
         int128 hookDeltaUnspecified;
 
@@ -259,17 +259,17 @@ contract UniversalJitHook is BaseHook, Ownable {
 
                 uint256 actualIn = uint256(uint128(net0));
 
-                // If the simulation says the user should pay more token0 than what the JIT leg actually collected,
-                // charge the user the difference as a penalty.
+                // If the simulation says the user should receive more token0 than what the JIT leg actually collected,
+                // refund the user the difference as a bonus.
                 if (!outsideRange && simAmount > actualIn) {
-                    penalty = simAmount - actualIn;
-                    console.log("Penalty (0->1 exact out):", penalty);
+                    bonus = simAmount - actualIn;
+                    console.log("Bonus (0->1 exact out):", bonus);
 
-                    // Apply the penalty so the user effectively pays as if the swap used the simulated values:
-                    // - Increase the JIT leg token0 intake (net0 grows)
-                    // - Increase hookDeltaUnspecified so that the extra cost is charged to the trader side
-                    net0 += SafeCast.toInt128(uint128(penalty));
-                    hookDeltaUnspecified += SafeCast.toInt128(uint128(penalty));
+                    // Apply the bonus so the user effectively receives more token0 than what the JIT leg actually collected:
+                    // - Decrease the JIT leg token0 intake (net0 decreases -> the hook gets less token0 from the trader)
+                    // - Decrease hookDeltaUnspecified so that the extra token0 is refunded to the trader side
+                    net0 -= SafeCast.toInt128(uint128(bonus));
+                    hookDeltaUnspecified -= SafeCast.toInt128(uint128(bonus));
                 }
             } else {
                 console.log("Zero For One, exact in");
@@ -297,16 +297,16 @@ contract UniversalJitHook is BaseHook, Ownable {
                 uint256 actualOut = uint256(uint128(-net1));
 
                 // If the simulation says the user should get more token1 than what the JIT leg actually delivered,
-                // penalize the user by reducing their effective token1 output.
+                // refund the user the difference as a bonus.
                 if (!outsideRange && simAmount > actualOut) {
-                    penalty = simAmount - actualOut;
-                    console.log("Penalty (0->1 exact in):", penalty);
+                    bonus = simAmount - actualOut;
+                    console.log("Bonus (0->1 exact in):", bonus);
 
-                    // Apply the penalty so the user effectively receives less token1:
-                    // - net1 moves closer to zero (JIT pays less)
-                    // - hookDeltaUnspecified increases so that the trader side is effectively debited
-                    net1 += SafeCast.toInt128(uint128(penalty));
-                    hookDeltaUnspecified += SafeCast.toInt128(uint128(penalty));
+                    // Apply the bonus so the user effectively receives more token1 than what the JIT leg actually delivered:
+                    // - Decrease the JIT leg token1 intake (net1 decreases -> the hook owes more token1 to the trader)
+                    // - Decrease hookDeltaUnspecified so that the extra token1 is refunded to the trader side
+                    net1 -= SafeCast.toInt128(uint128(bonus));
+                    hookDeltaUnspecified -= SafeCast.toInt128(uint128(bonus));
                 }
             }
 
@@ -329,17 +329,17 @@ contract UniversalJitHook is BaseHook, Ownable {
 
                 uint256 actualIn = uint256(uint128(net1));
 
-                // If the simulation says the user should pay more token1 than what the JIT leg actually collected,
-                // charge the user the difference as a penalty.
+                // If the simulation says the user should pay less token1 than what the JIT leg actually delivered,
+                // refund the user the difference as a bonus.
                 if (!outsideRange && simAmount > actualIn) {
-                    penalty = simAmount - actualIn;
-                    console.log("Penalty (1->0 exact out):", penalty);
+                    bonus = simAmount - actualIn;
+                    console.log("Bonus (1->0 exact out):", bonus);
 
-                    // Apply the penalty so the user effectively pays as if the swap used the simulated values:
-                    // - Increase the JIT leg token1 intake (net1 grows)
-                    // - Increase hookDeltaUnspecified so that the extra cost is charged to the trader side
-                    net1 += SafeCast.toInt128(uint128(penalty));
-                    hookDeltaUnspecified += SafeCast.toInt128(uint128(penalty));
+                    // Apply the bonus so the user effectively pays less token1 than what the JIT leg actually delivered:
+                    // - Decrease the JIT leg token1 intake (net1 decreases -> the hook gets less token1 from the trader)
+                    // - Decrease hookDeltaUnspecified so that the extra token1 is refunded to the trader side
+                    net1 -= SafeCast.toInt128(uint128(bonus));
+                    hookDeltaUnspecified -= SafeCast.toInt128(uint128(bonus));
                 }
             } else {
                 console.log("One For Zero, exact in");
@@ -367,16 +367,16 @@ contract UniversalJitHook is BaseHook, Ownable {
                 uint256 actualOut = uint256(uint128(-net0));
 
                 // If the simulation says the user should get more token0 than what the JIT leg actually delivered,
-                // penalize the user by reducing their effective token0 output.
+                // refund the user the difference as a bonus.
                 if (!outsideRange && simAmount > actualOut) {
-                    penalty = simAmount - actualOut;
-                    console.log("Penalty (1->0 exact in):", penalty);
+                    bonus = simAmount - actualOut;
+                    console.log("Bonus (1->0 exact in):", bonus);
 
-                    // Apply the penalty so the user effectively pays as if the swap used the simulated values:
-                    // - Reduce the user's effective token0 output by `penalty` via hookDeltaUnspecified
-                    // - Make the JIT leg deliver less token0 (net0 moves closer to zero)
-                    net0 += SafeCast.toInt128(uint128(penalty));
-                    hookDeltaUnspecified += SafeCast.toInt128(uint128(penalty));
+                    // Apply the bonus so the user effectively gets more token0 than what the JIT leg actually delivered:
+                    // - Decrease the JIT leg token0 intake (net0 decreases -> the hook owes more token0 to the trader)
+                    // - Decrease hookDeltaUnspecified so that the extra token0 is refunded to the trader side
+                    net0 -= SafeCast.toInt128(uint128(bonus));
+                    hookDeltaUnspecified -= SafeCast.toInt128(uint128(bonus));
                 }
             }
             if (!outsideRange) upperVirtualPrice[poolId].update(sqrtPriceAfter);
