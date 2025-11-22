@@ -1662,6 +1662,90 @@ contract UniversalJitHookTest is Test, Deployers {
     
         assertTrue(attackerAvgPriceWad > baselineAvgPriceWad, "Attack path should be more expensive than baseline path to be considered as mitigated");
     }
+
+    function test_ThreeBuysWithAndWithoutTinyRewinds() public {
+        vm.warp(block.timestamp + 6 seconds);
+        _setOraclePrice(0, 60, 120, uint128(5_000_000 * SCALE_FACTOR));
+
+        // Baseline: 3 buys 0->1
+        uint256 snap = vm.snapshot();
+        uint256 usdcBefore = usdc.balanceOf(user);
+        uint256 uassetBefore = uasset.balanceOf(user);
+        for (uint256 i = 0; i < 3; i++) {
+            _performSwap(true, 1e18, user);
+        }
+        uint256 baselineUSDCSpent = usdcBefore - usdc.balanceOf(user);
+        uint256 baselineUAssetGained = uasset.balanceOf(user) - uassetBefore;
+        console.log("BASELINE: USDC spent:", baselineUSDCSpent);
+        console.log("BASELINE: uAsset gained:", baselineUAssetGained);
+
+        // Interleaved path: buy, tiny sell, buy, tiny sell, buy
+        bool ok = vm.revertTo(snap);
+        require(ok, "snapshot revert failed");
+        usdcBefore = usdc.balanceOf(user);
+        uassetBefore = uasset.balanceOf(user);
+        for (uint256 j = 0; j < 3; j++) {
+            _performSwap(true, 1e18, user);
+            if (j < 2) {
+                _performSwap(false, 1, user);
+            }
+        }
+        uint256 interUSDCSpent = usdcBefore - usdc.balanceOf(user);
+        uint256 interUAssetGained = uasset.balanceOf(user) - uassetBefore;
+        console.log("INTERLEAVED: USDC spent:", interUSDCSpent);
+        console.log("INTERLEAVED: uAsset gained:", interUAssetGained);
+
+        if (baselineUAssetGained > 0) {
+            uint256 baselineAvg = (baselineUSDCSpent * 1e18) / baselineUAssetGained;
+            console.log("BASELINE avg price (USDC per uAsset, 1e18):", baselineAvg);
+        }
+        if (interUAssetGained > 0) {
+            uint256 interAvg = (interUSDCSpent * 1e18) / interUAssetGained;
+            console.log("INTERLEAVED avg price (USDC per uAsset, 1e18):", interAvg);
+        }
+    }
+
+    function test_ThreeSellsWithAndWithoutTinyBuys() public {
+        vm.warp(block.timestamp + 6 seconds);
+        _setOraclePrice(0, 60, 120, uint128(5_000_000 * SCALE_FACTOR));
+
+        // Baseline: 3 sells 1->0
+        uint256 snap = vm.snapshot();
+        uint256 usdcBefore = usdc.balanceOf(user);
+        uint256 uassetBefore = uasset.balanceOf(user);
+        for (uint256 i = 0; i < 3; i++) {
+            _performSwap(false, 1e18, user);
+        }
+        uint256 baselineUSDCGained = usdc.balanceOf(user) - usdcBefore;
+        uint256 baselineUAssetSpent = uassetBefore - uasset.balanceOf(user);
+        console.log("BASELINE: USDC gained:", baselineUSDCGained);
+        console.log("BASELINE: uAsset spent:", baselineUAssetSpent);
+
+        // Interleaved path: sell, tiny buy, sell, tiny buy, sell
+        bool ok = vm.revertTo(snap);
+        require(ok, "snapshot revert failed");
+        usdcBefore = usdc.balanceOf(user);
+        uassetBefore = uasset.balanceOf(user);
+        for (uint256 j = 0; j < 3; j++) {
+            _performSwap(false, 1e18, user);
+            if (j < 2) {
+                _performSwap(true, 1, user);
+            }
+        }
+        uint256 interUSDCGained = usdc.balanceOf(user) - usdcBefore;
+        uint256 interUAssetSpent = uassetBefore - uasset.balanceOf(user);
+        console.log("INTERLEAVED: USDC gained:", interUSDCGained);
+        console.log("INTERLEAVED: uAsset spent:", interUAssetSpent);
+
+        if (baselineUAssetSpent > 0) {
+            uint256 baselineAvg = (baselineUSDCGained * 1e18) / baselineUAssetSpent;
+            console.log("BASELINE avg price (USDC per uAsset sold, 1e18):", baselineAvg);
+        }
+        if (interUAssetSpent > 0) {
+            uint256 interAvg = (interUSDCGained * 1e18) / interUAssetSpent;
+            console.log("INTERLEAVED avg price (USDC per uAsset sold, 1e18):", interAvg);
+        }
+    }
 }
 
 // Minimal controller that denies whitelist checks to trigger AssetNotAllowed
