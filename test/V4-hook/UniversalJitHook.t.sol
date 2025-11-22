@@ -124,6 +124,19 @@ contract UniversalJitHookTest is Test, Deployers {
         // Create the pool
         poolKey = PoolKey(currencyUsdc, currencyUasset, 3000, 10, IHooks(hook));
         poolId = poolKey.toId();
+
+        // Set a random price for the pool
+        vm.warp(block.timestamp + 5);
+        vm.prank(ORACLE_REPORTER_ADDRESS);
+        universalOracle.setPrice(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -20,
+            jitUpperTick: 20,
+            jitLowerRange: 40,
+            jitUpperRange: 40,
+            liquidity: 1
+        }));
+        
         poolManager.initialize(poolKey, Constants.SQRT_PRICE_1_1);
 
         vm.warp(block.timestamp + 1 days);
