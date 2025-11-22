@@ -65,6 +65,7 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     error InvalidJitUpperTick();
     error InvalidJitLowerRange();
     error InvalidJitUpperRange();
+    error ZeroLiquidity();
 
     /* ---- State Variables ---- */
     mapping(PoolId => OracleRound) private oracleReports;
@@ -110,16 +111,12 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     }
 
     function safeGetPrice(PoolId poolId) external view returns (OracleReport memory report) {
-        console.log("Oracle safeGetPrice called with poolId:", uint256(PoolId.unwrap(poolId)));
         OracleRound memory round = oracleReports[poolId];
-        console.log("Oracle round jitLowerTick:", round.jitLowerTick);
-        console.log("Oracle round jitUpperTick:", round.jitUpperTick);
-        console.log("Oracle round jitLowerRange:", round.jitLowerRange);
-        console.log("Oracle round jitUpperRange:", round.jitUpperRange);
-        console.log("Oracle round liquidity:", round.liquidity);
-        console.log("Oracle round timestamp:", round.timestamp);
         report = getPrice(poolId);
 
+        if (report.liquidity == 0) revert ZeroLiquidity();
+
+        // Check that price is not stale
         if (report.timestamp + STALE_THRESHOLD < block.timestamp) {
             revert StalePrice();
         }
@@ -128,9 +125,12 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     }
 
     function _setPrice(OracleUpdate memory update) internal {
-        // NOTE: Buy/Sell is considered  by zeroForOne, not uAsset-Pair
+        // NOTE: Sell is zeroForOne, buy is !zeroForOne, not uAsset-Pair
+
+        // The lower tick must be below the upper tick
         if (update.jitLowerTick > update.jitUpperTick) revert InvalidJitLowerTick();
 
+        // Check that the ticks are within the min and max tick
         if (!_checkTick(update.jitLowerTick)) revert InvalidJitLowerTick();
         if (!_checkTick(update.jitUpperTick)) revert InvalidJitUpperTick();
 
@@ -154,10 +154,10 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
             revert MaxDeltaTickExceeded();
         }
 
-        // // Additional checks on spread and bounds:
-        // // - Spread must be smaller than the range
-        // // - Spread must be smaller than
-        // // - tickPrice +/- spread within pool bounds
+        // Additional checks on spread and bounds:
+        // - Spread must be smaller than the range
+        // - Spread must be smaller than
+        // - tickPrice +/- spread within pool bounds
         // int24 absSpread = _abs(update.spread);
         // int24 absRange = _abs(update.range);
         // if (absSpread > absRange) revert SpreadTooSmall();
