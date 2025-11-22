@@ -1046,7 +1046,7 @@ contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Test swap with different amounts
     function test_SwapWithDifferentAmounts() public {
-        _setOraclePrice(0, 60, 120, uint128(1_000_000 * SCALE_FACTOR));
+        _setOraclePrice(0, 60, 120, uint128(1_000e18));
 
         // Small swap
         uint256 mintedBefore = _mintedUasset();
@@ -1757,6 +1757,47 @@ contract UniversalJitHookTest is Test, Deployers {
         if (interUAssetSpent > 0) {
             uint256 interAvg = (interUSDCGained * 1e18) / interUAssetSpent;
             console.log("INTERLEAVED avg price (USDC per uAsset sold, 1e18):", interAvg);
+        }
+    }
+
+    function test_ThreeSwapsVsSingleCombined() public {
+        vm.warp(block.timestamp + 6 seconds);
+        _setOraclePrice(0, 60, 120, uint128(5_000_000 * SCALE_FACTOR));
+
+        uint256 snap = vm.snapshot();
+        uint256 usdcBefore = usdc.balanceOf(user);
+        uint256 uassetBefore = uasset.balanceOf(user);
+        for (uint256 i = 0; i < 3; i++) {
+            _performSwap(true, 1e18, user);
+        }
+        uint256 usdcAfterThree = usdc.balanceOf(user);
+        uint256 uassetAfterThree = uasset.balanceOf(user);
+        uint256 spentThree = usdcBefore - usdcAfterThree;
+        uint256 gainedThree = uassetAfterThree - uassetBefore;
+        console.log("THREE SWAPS - USDC spent:", spentThree);
+        console.log("THREE SWAPS - uAsset gained:", gainedThree);
+
+        // Revert to snapshot to leave state clean
+        bool ok = vm.revertTo(snap);
+        require(ok, "snapshot revert failed");
+
+        // Single swap of 3e18
+        usdcBefore = usdc.balanceOf(user);
+        uassetBefore = uasset.balanceOf(user);
+        _performSwap(true, 3e18, user);
+        uint256 spentSingle = usdcBefore - usdc.balanceOf(user);
+        uint256 gainedSingle = uasset.balanceOf(user) - uassetBefore;
+        console.log("SINGLE SWAP (3e18) - USDC spent:", spentSingle);
+        console.log("SINGLE SWAP (3e18) - uAsset gained:", gainedSingle);
+
+        // Compare averages
+        if (gainedThree > 0) {
+            uint256 avgThree = (spentThree * 1e18) / gainedThree;
+            console.log("AVG price three swaps (USDC per uAsset, 1e18):", avgThree);
+        }
+        if (gainedSingle > 0) {
+            uint256 avgSingle = (spentSingle * 1e18) / gainedSingle;
+            console.log("AVG price single swap (USDC per uAsset, 1e18):", avgSingle);
         }
     }
 }
