@@ -190,12 +190,13 @@ contract UniversalJitHook is BaseHook, Ownable {
 
         // Compute the range and liquidity based on oracle and current pool status
         (int24 tickLower, int24 tickUpper, uint256 liquidity) = _computeReport(key, report, swapParams.zeroForOne);
-        if (liquidity == 0) return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
 
         console.log("Compute report:");
         console.log("Tick lower:", tickLower);
         console.log("Tick upper:", tickUpper);
         console.log("Liquidity:", liquidity);
+
+        if (liquidity == 0) return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
 
         // Create the JIT position
         _createJitPosition(key, swapParams.zeroForOne, tickLower, tickUpper, liquidity);
@@ -651,8 +652,12 @@ contract UniversalJitHook is BaseHook, Ownable {
                     // Calculate the liquidity clamped to the virtual price
                     // TODO: optimize by passing the sqrtPrices vs ticks
                     liquidity = VirtualPriceLibrary.clampLiquidity1(virtualPrice, liquidity, report.jitLowerTick - int24(uint24(report.jitLowerRange)), report.jitLowerTick);
+
                     console.log("Liquidity:", liquidity);
-                    console.log("Tick lower:", report.jitLowerTick);
+                    console.log("Tick lower:", tickLower);
+                    console.log("Tick upper:", tickUpper);
+
+                    return(tickLower, tickUpper, liquidity);
                 } else {
                     // Otherwise, if the virtual price is exactly the lower bound, return the reported range as is
                     return(report.jitLowerTick - int24(uint24(report.jitLowerRange)), report.jitLowerTick, liquidity);
@@ -747,6 +752,7 @@ contract UniversalJitHook is BaseHook, Ownable {
         uint160 sqrtPriceLowerX96 = TickMath.getSqrtPriceAtTick(tickLower);
         uint160 sqrtPriceUpperX96 = TickMath.getSqrtPriceAtTick(tickUpper);
 
+        console.log("Calculating liquidity delta:");
         console.log("Sqrt price lower X96: %s", sqrtPriceLowerX96);
         console.log("Sqrt price upper X96: %s", sqrtPriceUpperX96);
 

@@ -124,8 +124,6 @@ library VirtualPriceLibrary {
         console.log("Tick upper:", tickUpper);
         console.log("Tick lower:", tickLower);
 
-        if (tickUpper != virtualTick) revert InvalidVirtualRange();
-
         (uint160 sqrtLower,, uint160 sqrtCurrent) = _validateRange(tickLower, virtualTick, virtualPrice.virtualSqrtPriceX96);
         uint160 sqrtUpper = virtualPrice.virtualSqrtPriceX96;
 
