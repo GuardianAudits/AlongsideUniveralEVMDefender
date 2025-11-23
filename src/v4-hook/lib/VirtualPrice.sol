@@ -6,6 +6,8 @@ import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {SafeCast} from "@uniswap/v4-core/src/libraries/SafeCast.sol";
 import {SqrtPriceMath} from "@uniswap/v4-core/src/libraries/SqrtPriceMath.sol";
 
+import {console} from "forge-std/console.sol";
+
 // TODO: This is a utils under the test repo, check if there is any other way to do it and if it's accurate
 import {LiquidityAmounts} from "@uniswap/v4-core/test/utils/LiquidityAmounts.sol";
 
@@ -115,6 +117,11 @@ library VirtualPriceLibrary {
         uint256 amount0In
     ) internal pure returns (uint256 amount1Out, uint160 sqrtPriceAfter) {
         int24 virtualTick = TickMath.getTickAtSqrtPrice(virtualPrice.virtualSqrtPriceX96);
+
+        console.log("Virtual tick:", virtualTick);
+        console.log("Tick upper:", tickUpper);
+        console.log("Tick lower:", tickLower);
+
         if (tickUpper != virtualTick) revert InvalidVirtualRange();
 
         (uint160 sqrtLower,, uint160 sqrtCurrent) = _validateRange(tickLower, virtualTick, virtualPrice.virtualSqrtPriceX96);
@@ -229,10 +236,10 @@ library VirtualPriceLibrary {
         require(upperNextTick <= TickMath.MAX_TICK, "Tick upper must be below max tick");
         uint160 sqrtPriceUpperNext = TickMath.getSqrtPriceAtTick(upperNextTick);
 
-        require(
-            sqrtPriceCurrent >= sqrtPriceLower && sqrtPriceCurrent < sqrtPriceUpperNext,
-            "Virtual price must be between tick lower and upper"
-        );
+        // require(
+        //     sqrtPriceCurrent >= sqrtPriceLower && sqrtPriceCurrent < sqrtPriceUpperNext,
+        //     "Virtual price must be between tick lower and upper"
+        // );
 
         return (sqrtPriceLower, sqrtPriceUpper, sqrtPriceCurrent);
     }

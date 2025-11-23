@@ -52,6 +52,7 @@ contract UniversalJitHook is BaseHook, Ownable {
 
     mapping(PoolId => VirtualPrice) public upperVirtualPrice;
     mapping(PoolId => VirtualPrice) public lowerVirtualPrice;
+    mapping(PoolId => uint128) public liquidityLeft;
 
     error AssetNotAllowed();
     error PairCurrencyNotAllowed();
@@ -138,7 +139,11 @@ contract UniversalJitHook is BaseHook, Ownable {
         override
         returns (bytes4, BeforeSwapDelta, uint24)
     {
-        console.log("ENTERING BEFORE SWAP HOOK");
+        console.log("\n\nENTERING BEFORE SWAP HOOK");
+        console.log("Swap params:");
+        console.log("Zero for one:", swapParams.zeroForOne);
+        console.log("Amount specified:", swapParams.amountSpecified);
+        console.log("\n");
 
         PoolId poolId = key.toId();
 
@@ -163,17 +168,15 @@ contract UniversalJitHook is BaseHook, Ownable {
             return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
         }
 
+        // TODO: check this, we want to make sure reports in the same block are also updated
         // TODO:  Optimize by preventing double calculation of the virtual tick, also maybe pass the virtualPrice on memory and save in transient?
         // If the oracle report is newer or happened in the same block as the last update, update the virtual price
-        if (swapParams.zeroForOne && report.timestamp > lowerVirtualPrice[poolId].timestamp) {
+        if (swapParams.zeroForOne && report.timestamp > lowerVirtualPrice[poolId].timestamp ) {
             console.log("Updating upper virtual price");
             console.log("Before Update");
             console.log("Virtual price timestamp:", lowerVirtualPrice[poolId].timestamp);
             console.log("Oracle report timestamp:", report.timestamp);
             lowerVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitLowerTick));
-            console.log("After Update");
-            console.log("Virtual price timestamp:", lowerVirtualPrice[poolId].timestamp);
-            console.log("Virtual price sqrtPriceX96:", lowerVirtualPrice[poolId].virtualSqrtPriceX96);
         } else if (!swapParams.zeroForOne && report.timestamp > upperVirtualPrice[poolId].timestamp) {
             console.log("Updating lower virtual price");
             console.log("Before Update");
@@ -188,6 +191,11 @@ contract UniversalJitHook is BaseHook, Ownable {
         // Compute the range and liquidity based on oracle and current pool status
         (int24 tickLower, int24 tickUpper, uint256 liquidity) = _computeReport(key, report, swapParams.zeroForOne);
         if (liquidity == 0) return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
+
+        console.log("Compute report:");
+        console.log("Tick lower:", tickLower);
+        console.log("Tick upper:", tickUpper);
+        console.log("Liquidity:", liquidity);
 
         // Create the JIT position
         _createJitPosition(key, swapParams.zeroForOne, tickLower, tickUpper, liquidity);
@@ -276,6 +284,9 @@ contract UniversalJitHook is BaseHook, Ownable {
                 console.log("Balance delta transient amount1:", transientPosition.balanceDelta.amount1());
                 console.log("Liquidity delta:", transientPosition.liquidityDelta);
 
+                console.log("Transient position tick lower:", transientPosition.tickLower);
+                console.log("Transient position tick upper:", transientPosition.tickUpper);
+
                 uint256 inputNetOfFees = uint256(-params.amountSpecified) - uint256(uint128(feesAccrued.amount0()));
 
                 // User gets token1 for exact input token0, calculate virtual token1 out
@@ -309,9 +320,9 @@ contract UniversalJitHook is BaseHook, Ownable {
                     hookDeltaUnspecified -= SafeCast.toInt128(uint128(bonus));
                 }
             }
-
-            sqrtPriceAfter = _min(sqrtPriceAfter, TickMath.getSqrtPriceAtTick(transientPosition.tickLower));
-            upperVirtualPrice[poolId].update(sqrtPriceAfter);
+            console.log("Sqrt price after:", sqrtPriceAfter);
+            sqrtPriceAfter = _max(sqrtPriceAfter, TickMath.getSqrtPriceAtTick(transientPosition.tickLower));
+            lowerVirtualPrice[poolId].update(sqrtPriceAfter);
         } else {
             uint160 sqrtPriceAfter;
             if (params.amountSpecified > 0) {
@@ -380,7 +391,12 @@ contract UniversalJitHook is BaseHook, Ownable {
                     hookDeltaUnspecified -= SafeCast.toInt128(uint128(bonus));
                 }
             }
-            sqrtPriceAfter = _max(sqrtPriceAfter, TickMath.getSqrtPriceAtTick(transientPosition.tickUpper));
+            console.log("Sqrt price after:", sqrtPriceAfter);
+            sqrtPriceAfter = _min(sqrtPriceAfter, TickMath.getSqrtPriceAtTick(transientPosition.tickUpper));
+
+
+            console.log("Current sqrt price:", uint256(TickMath.getSqrtPriceAtTick(_tickFromSqrtPrice(key))));
+            
             upperVirtualPrice[poolId].update(sqrtPriceAfter);
             require(upperVirtualPrice[poolId].virtualSqrtPriceX96 == sqrtPriceAfter, "Virtual price is not equal to sqrt price after");
         }
@@ -446,6 +462,11 @@ contract UniversalJitHook is BaseHook, Ownable {
 
         PoolId poolId = key.toId();
         (uint160 sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, poolId);
+
+        console.log("Placing liquidity:");
+        console.log("Tick lower:", tickLower);
+        console.log("Tick upper:", tickUpper);
+        console.log("Liquidity:", liquidity);
 
         ModifyLiquidityParams memory mlParams = ModifyLiquidityParams({
             tickLower: tickLower,
@@ -583,9 +604,67 @@ contract UniversalJitHook is BaseHook, Ownable {
         int24 currentTick = _tickFromSqrtPrice(key);
         console.log("Current tick:", currentTick);
         
-        if (!zeroForOne) {
+        if (zeroForOne) {
             // If the user is buying uAssets use the oracle liquidity, if selling use the balance of the pair token
-            uint256 liquidity = key.currency1 == PAIR_TOKEN ? key.currency0.balanceOf(MERCHANT) : report.liquidity;
+            uint256 liquidity = key.currency1 == PAIR_TOKEN ? key.currency1.balanceOf(MERCHANT) : report.liquidity;
+
+            console.log("Liquidity:", liquidity);
+            
+            // Calculate the range according to the oracle report
+            int24 tickLower = report.jitLowerTick - int24(uint24(report.jitLowerRange));
+            int24 tickUpper = report.jitLowerTick;
+
+            console.log("Tick lower:", tickLower);
+            console.log("Tick upper:", tickUpper);
+
+            uint160 sqrtPriceLower = TickMath.getSqrtPriceAtTick(tickLower);
+            uint160 sqrtPriceUpper = TickMath.getSqrtPriceAtTick(tickUpper);
+
+            VirtualPrice memory virtualPrice = lowerVirtualPrice[key.toId()];
+            VirtualPrice memory virtualPrice2 = upperVirtualPrice[key.toId()];
+
+            console.log("Virtual price lower:", virtualPrice.virtualSqrtPriceX96);
+            console.log("Virtual price upper:", virtualPrice2.virtualSqrtPriceX96);
+
+            console.log("Virtual price:", virtualPrice.virtualSqrtPriceX96);
+            console.log("Sqrt price lower:", sqrtPriceLower);
+            console.log("Sqrt price upper:", sqrtPriceUpper);
+
+            // TODO: this shoud never happen, remove after testing
+            require(virtualPrice.virtualSqrtPriceX96 >= sqrtPriceLower && virtualPrice.virtualSqrtPriceX96 <= sqrtPriceUpper, "Virtual price is out of bounds");
+
+            if (virtualPrice.virtualSqrtPriceX96 > sqrtPriceLower) {
+                // Compute the tick based on the virtual price
+                int24 virtualTick = TickMath.getTickAtSqrtPrice(virtualPrice.virtualSqrtPriceX96);
+                // TODO: this should never happen, remove after testing
+                require(virtualTick <= tickUpper, "Virtual tick is above upper tick");
+
+                console.log("\nVirtual tick:", virtualTick);
+                console.log("Tick upper:", tickUpper);
+
+                if (virtualTick != tickUpper) {
+                    // Unless the virtual price happens to be exactly the upper bound, update the lower tick to the nearest lower usable tick
+                    tickUpper = TickAlignment.nearestUsableTickLower(virtualTick, key.tickSpacing);
+
+                    console.log("\nRounded tick upper:", tickUpper);
+
+                    // Calculate the liquidity clamped to the virtual price
+                    // TODO: optimize by passing the sqrtPrices vs ticks
+                    liquidity = VirtualPriceLibrary.clampLiquidity1(virtualPrice, liquidity, report.jitLowerTick - int24(uint24(report.jitLowerRange)), report.jitLowerTick);
+                    console.log("Liquidity:", liquidity);
+                    console.log("Tick lower:", report.jitLowerTick);
+                } else {
+                    // Otherwise, if the virtual price is exactly the lower bound, return the reported range as is
+                    return(report.jitLowerTick - int24(uint24(report.jitLowerRange)), report.jitLowerTick, liquidity);
+                }
+            } else {
+                revert("Virtual price is below lower bound");
+                // If virtual price already reached the upper bound, skip liquidity
+                return(0,0,0);
+            }
+        } else {
+            // If the user is buying uAssets use the oracle liquidity, if selling use the balance of the pair token
+            uint256 liquidity = key.currency0 == PAIR_TOKEN ? key.currency0.balanceOf(MERCHANT) : report.liquidity;
 
             console.log("Liquidity:", liquidity);
 
@@ -615,9 +694,14 @@ contract UniversalJitHook is BaseHook, Ownable {
                 // TODO: this should never happen, remove after testing
                 require(virtualTick >= tickLower, "Virtual tick is below lower tick");
 
+                
+                console.log("\nVirtual tick:", virtualTick);
+                console.log("Tick lower:", tickLower);
+
                 if (virtualTick != tickLower) {
                     // Unless the virtual price happens to be exactly the lower bound, update the lower tick to the nearest higher usable tick
                     tickLower = TickAlignment.nearestUsableTickUpper(virtualTick, key.tickSpacing);
+                    console.log("\nRounded tick lower:", tickLower);
 
                     // Calculate the liquidity clamped to the virtual price
                     // TODO: optimize by passing the sqrtPrices vs ticks
@@ -628,53 +712,7 @@ contract UniversalJitHook is BaseHook, Ownable {
                     return(tickLower, tickUpper, liquidity);
                 }
             } else {
-                // If virtual price already reached the upper bound, skip liquidity
-                return(0,0,0);
-            }
-        } else {
-            // If the user is buying uAssets use the oracle liquidity, if selling use the balance of the pair token
-            uint256 liquidity = key.currency0 == PAIR_TOKEN ? key.currency1.balanceOf(MERCHANT) : report.liquidity;
-
-            console.log("Liquidity:", liquidity);
-            
-            // Calculate the range according to the oracle report
-            int24 tickLower = report.jitLowerTick - int24(uint24(report.jitLowerRange));
-            int24 tickUpper = report.jitLowerTick;
-
-            uint160 sqrtPriceLower = TickMath.getSqrtPriceAtTick(tickLower);
-            uint160 sqrtPriceUpper = TickMath.getSqrtPriceAtTick(tickUpper);
-
-            VirtualPrice memory virtualPrice = lowerVirtualPrice[key.toId()];
-            VirtualPrice memory virtualPrice2 = upperVirtualPrice[key.toId()];
-
-            console.log("Virtual price lower:", virtualPrice.virtualSqrtPriceX96);
-            console.log("Virtual price upper:", virtualPrice2.virtualSqrtPriceX96);
-
-            console.log("Virtual price:", virtualPrice.virtualSqrtPriceX96);
-            console.log("Sqrt price lower:", sqrtPriceLower);
-            console.log("Sqrt price upper:", sqrtPriceUpper);
-
-            // TODO: this shoud never happen, remove after testing
-            require(virtualPrice.virtualSqrtPriceX96 >= sqrtPriceLower && virtualPrice.virtualSqrtPriceX96 <= sqrtPriceUpper, "Virtual price is out of bounds");
-
-            if (virtualPrice.virtualSqrtPriceX96 > sqrtPriceLower) {
-                // Compute the tick based on the virtual price
-                int24 virtualTick = TickMath.getTickAtSqrtPrice(virtualPrice.virtualSqrtPriceX96);
-                // TODO: this should never happen, remove after testing
-                require(virtualTick <= tickUpper, "Virtual tick is above upper tick");
-
-                if (virtualTick != tickUpper) {
-                    // Unless the virtual price happens to be exactly the upper bound, update the lower tick to the nearest lower usable tick
-                    tickUpper = TickAlignment.nearestUsableTickLower(virtualTick, key.tickSpacing);
-
-                    // Calculate the liquidity clamped to the virtual price
-                    // TODO: optimize by passing the sqrtPrices vs ticks
-                    liquidity = VirtualPriceLibrary.clampLiquidity0(virtualPrice, liquidity, tickLower, tickUpper);
-                } else {
-                    // Otherwise, if the virtual price is exactly the lower bound, return the reported range as is
-                    return(tickLower, tickUpper, liquidity);
-                }
-            } else {
+                revert("Virtual price is above upper bound");
                 // If virtual price already reached the upper bound, skip liquidity
                 return(0,0,0);
             }
@@ -712,7 +750,7 @@ contract UniversalJitHook is BaseHook, Ownable {
         console.log("Sqrt price lower X96: %s", sqrtPriceLowerX96);
         console.log("Sqrt price upper X96: %s", sqrtPriceUpperX96);
 
-        return zeroForOne ? LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity) : LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity);
+        return zeroForOne ? LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity) : LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity);
     }
 
     function _clampLiquidity(uint256 liquidity, uint24 originalRange, uint24 newRange) internal pure returns (uint256) {

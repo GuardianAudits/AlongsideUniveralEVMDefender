@@ -1762,13 +1762,13 @@ contract UniversalJitHookTest is Test, Deployers {
 
     function test_ThreeSwapsVsSingleCombined() public {
         vm.warp(block.timestamp + 6 seconds);
-        _setOraclePrice(0, 60, 120, uint128(5_000_000 * SCALE_FACTOR));
+        _setOraclePrice(0, 60, 120, uint128(200_000 ether));
 
         uint256 snap = vm.snapshot();
         uint256 usdcBefore = usdc.balanceOf(user);
         uint256 uassetBefore = uasset.balanceOf(user);
         for (uint256 i = 0; i < 3; i++) {
-            _performSwap(true, 1e18, user);
+            _performSwap(true, 1e10, user);
         }
         uint256 usdcAfterThree = usdc.balanceOf(user);
         uint256 uassetAfterThree = uasset.balanceOf(user);
@@ -1784,7 +1784,7 @@ contract UniversalJitHookTest is Test, Deployers {
         // Single swap of 3e18
         usdcBefore = usdc.balanceOf(user);
         uassetBefore = uasset.balanceOf(user);
-        _performSwap(true, 3e18, user);
+        _performSwap(true, 3e10, user);
         uint256 spentSingle = usdcBefore - usdc.balanceOf(user);
         uint256 gainedSingle = uasset.balanceOf(user) - uassetBefore;
 

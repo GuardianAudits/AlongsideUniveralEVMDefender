@@ -177,6 +177,28 @@ contract VirtualPriceTest is Test, Deployers {
         assertEq(actualToken1, expectedToken1, "token1 mismatch vs clamp");
     }
 
+    function test_VirtualPriceClampZeroForOneNearUpperBound() public {
+        // Band [-180, -60] with virtual price barely below the upper bound (-61)
+        int24 tickLower = -180;
+        int24 tickUpper = -60;
+        int24 virtualTick = -61;
+
+        uint128 uniswapLiquidity = uint128(200 ether);
+        uint160 sqrtLower = TickMath.getSqrtPriceAtTick(tickLower);
+        uint160 sqrtUpper = TickMath.getSqrtPriceAtTick(tickUpper);
+        uint160 sqrtVirtual = TickMath.getSqrtPriceAtTick(virtualTick);
+
+        // Token1 notion for the whole band and for the remaining band after virtual price shift
+        uint256 amount1Full = LiquidityAmounts.getAmount1ForLiquidity(sqrtLower, sqrtUpper, uniswapLiquidity);
+        uint256 amount1Partial = LiquidityAmounts.getAmount1ForLiquidity(sqrtVirtual, sqrtUpper, uniswapLiquidity);
+
+        VirtualPrice memory virtualPrice = VirtualPrice({timestamp: 0, virtualSqrtPriceX96: sqrtVirtual});
+        uint128 clamped = VirtualPriceLibrary.clampLiquidity1(virtualPrice, uint128(amount1Full), tickLower, tickUpper);
+
+        assertApproxEqAbs(clamped, amount1Partial, 1, "clamp should match remaining token1 capacity");
+        assertGt(clamped, 0, "clamped amount should remain positive");
+    }
+
     function _mintPosition(int24 tickLower, int24 tickUpper, uint128 liquidity)
         internal
         returns (uint256 tokenId, BalanceDelta delta)
