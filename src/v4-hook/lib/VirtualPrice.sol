@@ -81,9 +81,11 @@ library VirtualPriceLibrary {
         if (sqrtPriceCurrent == sqrtPriceUpper) return 0;
 
         // Token1 amount is proportional to sqrt differences, so scaling is linear in sqrt prices
-        uint256 amount = roundUp
+        uint256 amountUsed = roundUp
             ? FullMath.mulDivRoundingUp(liquidity, uint256(sqrtPriceUpper - sqrtPriceCurrent), uint256(sqrtPriceUpper - sqrtPriceLower))
             : FullMath.mulDiv(liquidity, uint256(sqrtPriceUpper - sqrtPriceCurrent), uint256(sqrtPriceUpper - sqrtPriceLower));
+        uint256 amount = liquidity - amountUsed;
+
         return SafeCast.toUint128(amount);
     }
 
