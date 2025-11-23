@@ -649,10 +649,12 @@ contract UniversalJitHook is BaseHook, Ownable {
 
                     console.log("\nRounded tick upper:", tickUpper);
 
-                    // Calculate the liquidity clamped to the virtual price
-                    // TODO: optimize by passing the sqrtPrices vs ticks
-                    liquidity = VirtualPriceLibrary.clampLiquidity1(virtualPrice, liquidity, report.jitLowerTick - int24(uint24(report.jitLowerRange)), report.jitLowerTick);
-
+                    // If buying uAsset clamp liquidity based on the oracle report
+                    if (key.currency0 == PAIR_TOKEN) {
+                        // Calculate the liquidity clamped to the virtual price
+                        // TODO: optimize by passing the sqrtPrices vs ticks
+                        liquidity = VirtualPriceLibrary.clampLiquidity1(virtualPrice, liquidity, report.jitLowerTick - int24(uint24(report.jitLowerRange)), report.jitLowerTick);
+                    }
                     console.log("Liquidity:", liquidity);
                     console.log("Tick lower:", tickLower);
                     console.log("Tick upper:", tickUpper);
@@ -709,9 +711,13 @@ contract UniversalJitHook is BaseHook, Ownable {
                     console.log("\nRounded tick lower:", tickLower);
 
                     // Calculate the liquidity clamped to the virtual price
-                    // TODO: optimize by passing the sqrtPrices vs ticks
-                    // TODO: maybe we should skip clamping liquidity as it will also decrease as it's being used?
-                    liquidity = VirtualPriceLibrary.clampLiquidity1(virtualPrice, liquidity, tickLower, tickUpper);
+                    if (key.currency1 == PAIR_TOKEN) {
+                        // TODO: optimize by passing the sqrtPrices vs ticks
+                        // TODO: maybe we should skip clamping liquidity as it will also decrease as it's being used?
+                        liquidity = VirtualPriceLibrary.clampLiquidity0(virtualPrice, liquidity, tickLower, tickUpper);
+                    }
+
+                    return (tickLower, tickUpper, liquidity);
                 } else {
                     // Otherwise, if the virtual price is exactly the lower bound, return the reported range as is
                     return(tickLower, tickUpper, liquidity);
