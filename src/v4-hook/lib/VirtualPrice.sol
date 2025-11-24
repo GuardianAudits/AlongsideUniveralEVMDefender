@@ -165,13 +165,19 @@ library VirtualPriceLibrary {
         if (liquidity == 0 || amount1In == 0) return (0, sqrtCurrent);
         if (sqrtPriceUpper <= sqrtCurrent) revert InvalidVirtualRange();
 
+        console.log("Quote exact input one for zero");
+        console.log("Liquidity:", liquidity);
+        console.log("Sqrt current:", sqrtCurrent);
+        console.log("Sqrt price upper:", sqrtPriceUpper);
+        console.log("Amount 1 in:", amount1In);
+
         uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtPriceUpper, liquidity, true);
         if (amount1In > maxAmount1) {
             // NOTE: Maybe in the future we can return the max amount and adjust with the delta, for now we just revert
             revert InsufficientVirtualLiquidity();
         }
 
-        uint160 sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount1In, false);
+        sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount1In, false);
         amount0Out = SqrtPriceMath.getAmount0Delta(sqrtCurrent, sqrtPriceAfter, liquidity, false);
 
         // TODO: Invariant, remove after testing

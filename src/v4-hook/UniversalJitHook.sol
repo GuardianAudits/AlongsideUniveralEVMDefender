@@ -164,10 +164,10 @@ contract UniversalJitHook is BaseHook, Ownable {
             return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
         }
 
-        // TODO: check this, we want to make sure reports in the same block are also updated
+        // TODO: check this, we want to make sure reports in the same block are also updated, however, if we do >= someone can batch swaps in the same block and keep resetting the virtual price
         // TODO:  Optimize by preventing double calculation of the virtual tick, also maybe pass the virtualPrice on memory and save in transient?
         // If the oracle report is newer or happened in the same block as the last update, update the virtual price
-        if (swapParams.zeroForOne && report.timestamp > lowerVirtualPrice[poolId].timestamp ) {
+        if (swapParams.zeroForOne && report.timestamp > lowerVirtualPrice[poolId].timestamp) {
             console.log("--------------------------------");
             console.log("Updating lower virtual price");
             console.log("Before Update");
@@ -213,6 +213,7 @@ contract UniversalJitHook is BaseHook, Ownable {
     }
 
     function _computeReportZeroForOne(PoolKey calldata key, OracleReport memory report) internal view returns (uint160, uint160, uint128) {
+        console.log("Computing report zero for one");
         int24 tickLower = report.jitLowerTick - int24(uint24(report.jitLowerRange));
         int24 tickUpper = report.jitLowerTick;
 
@@ -228,28 +229,31 @@ contract UniversalJitHook is BaseHook, Ownable {
             // TODO: maybe optimize by passing the virtual price on memory
             return (sqrtPriceLowerX96, lowerVirtualPrice[key.toId()].virtualSqrtPriceX96, liquidity);
         } else {
-            uint128 liquidity = SafeCast.toUint128(key.currency1.balanceOf(MERCHANT));
+            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, SafeCast.toUint128(key.currency1.balanceOf(MERCHANT)));
             return (sqrtPriceLowerX96, lowerVirtualPrice[key.toId()].virtualSqrtPriceX96, liquidity);
         }
     }
 
     function _computeReportOneForZero(PoolKey calldata key, OracleReport memory report) internal view returns (uint160, uint160, uint128) {
+        console.log("--------------------------------");
+        console.log("Computing report one for zero");
         int24 tickLower = report.jitUpperTick;
         int24 tickUpper = report.jitUpperTick + int24(uint24(report.jitUpperRange));
 
         console.log("Tick lower:", tickLower);
         console.log("Tick upper:", tickUpper);
+        console.log("--------------------------------");
 
         uint160 sqrtPriceLowerX96 = TickMath.getSqrtPriceAtTick(tickLower);
         uint160 sqrtPriceUpperX96 = TickMath.getSqrtPriceAtTick(tickUpper);
 
         if (key.currency1 == PAIR_TOKEN) {
             // If buying uAssets, use the oracle liquidity
-            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, report.liquidity);
+            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, report.liquidity);
             // TODO: maybe optimize by passing the virtual price on memory
             return (upperVirtualPrice[key.toId()].virtualSqrtPriceX96,  sqrtPriceUpperX96, liquidity);
         } else {
-            uint128 liquidity = SafeCast.toUint128(key.currency0.balanceOf(MERCHANT));
+            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, SafeCast.toUint128(key.currency0.balanceOf(MERCHANT)));
             return (upperVirtualPrice[key.toId()].virtualSqrtPriceX96,  sqrtPriceUpperX96, liquidity);
         }
     }
@@ -322,6 +326,7 @@ contract UniversalJitHook is BaseHook, Ownable {
     }
 
     function _exactInputOneToZero(PoolKey calldata key, uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity, uint256 amountIn) internal returns (BeforeSwapDelta delta) {
+        console.log("Quote exact input one for zero");
         (uint256 amount0Out, uint160 sqrtPriceAfter) = VirtualPriceLibrary.quoteExactInputOneForZero(
             liquidity,
             sqrtPriceLowerX96,
@@ -330,6 +335,8 @@ contract UniversalJitHook is BaseHook, Ownable {
         );
 
         upperVirtualPrice[key.toId()].update(sqrtPriceAfter);
+
+        console.log("Sqrt price after:", sqrtPriceAfter);
 
         delta = toBeforeSwapDelta(
             int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
@@ -358,13 +365,14 @@ contract UniversalJitHook is BaseHook, Ownable {
         uint128 liquidity,
         uint256 amountOut
     ) internal returns (BeforeSwapDelta delta) {
+        console.log("Quote exact output one for zero");
         (uint256 amount1In, uint160 sqrtPriceAfter) = VirtualPriceLibrary.quoteExactOutputOneForZero(
             liquidity,
             sqrtPriceLowerX96,
             sqrtPriceUpperX96,
             amountOut
         );
-
+        console.log("Sqrt price after:", sqrtPriceAfter);
         upperVirtualPrice[key.toId()].update(sqrtPriceAfter);
 
         delta = toBeforeSwapDelta(
