@@ -175,8 +175,8 @@ contract UniversalJitHook is BaseHook, Ownable {
             console.log("Oracle report timestamp:", report.timestamp);
             lowerVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitLowerTick));
             console.log("After Update");
-            console.log("Virtual price timestamp:", upperVirtualPrice[poolId].timestamp);
-            console.log("Virtual price sqrtPriceX96:",upperVirtualPrice[poolId].virtualSqrtPriceX96);
+            console.log("Virtual price timestamp:", lowerVirtualPrice[poolId].timestamp);
+            console.log("Virtual price sqrtPriceX96:",lowerVirtualPrice[poolId].virtualSqrtPriceX96);
             console.log("--------------------------------");
         } else if (!swapParams.zeroForOne && report.timestamp > upperVirtualPrice[poolId].timestamp) {
             console.log("--------------------------------");
@@ -269,7 +269,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             amountIn
         );
 
-        lowerVirtualPrice[key.toId()].update(sqrtPriceAfter);
+        lowerVirtualPrice[key.toId()].updatePrice(sqrtPriceAfter);
 
         delta = toBeforeSwapDelta(
             int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
@@ -305,7 +305,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             amountOut
         );
 
-        lowerVirtualPrice[key.toId()].update(sqrtPriceAfter);
+        lowerVirtualPrice[key.toId()].updatePrice(sqrtPriceAfter);
 
         delta = toBeforeSwapDelta(
             -int128(SafeCast.toInt128(amountOut)), // Specified amount (output provided by hook)
@@ -336,7 +336,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             amountIn
         );
 
-        upperVirtualPrice[key.toId()].update(sqrtPriceAfter);
+        upperVirtualPrice[key.toId()].updatePrice(sqrtPriceAfter);
 
         console.log("Sqrt price after:", sqrtPriceAfter);
 
@@ -375,7 +375,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             amountOut
         );
         console.log("Sqrt price after:", sqrtPriceAfter);
-        upperVirtualPrice[key.toId()].update(sqrtPriceAfter);
+        upperVirtualPrice[key.toId()].updatePrice(sqrtPriceAfter);
 
         delta = toBeforeSwapDelta(
             -int128(SafeCast.toInt128(amountOut)), // Specified amount (output provided by hook)

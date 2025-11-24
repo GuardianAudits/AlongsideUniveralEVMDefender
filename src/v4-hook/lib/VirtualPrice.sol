@@ -26,6 +26,10 @@ library VirtualPriceLibrary {
         virtualPrice.virtualSqrtPriceX96 = virtualSqrtPriceX96;
     }
 
+    function updatePrice(VirtualPrice storage virtualPrice, uint160 virtualSqrtPriceX96) internal {
+        virtualPrice.virtualSqrtPriceX96 = virtualSqrtPriceX96;
+    }
+
     // This function is used to clamp liquidity when supplying token0, this is when a !zeroForOne swap is happening
     function clampLiquidity0(VirtualPrice memory virtualPrice, uint256 liquidity, int24 tickLower, int24 tickUpper)
         internal
