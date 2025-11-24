@@ -1777,6 +1777,8 @@ interface IPermit2 {
 // }
 
 abstract contract UniversalJitHookTest is Test, Deployers {
+    using StateLibrary for IPoolManager;
+
     address immutable MERCHANT;
     address immutable USER;
     
@@ -1832,6 +1834,101 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         console.log("--------------------------------");
 
         output = uint256(int256(swapDelta.amount1()));
+    }
+
+    function test_fiveSmallSwaps_vs_twoLargerSwaps_0_to_1() public {
+        console.log("Test poolId:", uint256(PoolId.unwrap(poolId)));
+        _pushOracleUpdate(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -60,
+            jitUpperTick: 60,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
+            liquidity: 10 ether
+        }));
+
+        uint256 snap = vm.snapshot();
+
+        MockERC20 token0 = MockERC20(Currency.unwrap(poolKey.currency0));
+        MockERC20 token1 = MockERC20(Currency.unwrap(poolKey.currency1));
+
+        console.log("token0:", address(token0));
+        console.log("token1:", address(token1));
+
+        uint256 token0Before = token0.balanceOf(USER);
+        uint256 token1Before = token1.balanceOf(USER);
+
+        vm.startPrank(USER);
+        for (uint256 i = 0; i < 5; i++) {
+            swapRouter.swapExactTokensForTokens({
+                amountIn: 1e18,
+                amountOutMin: 0,
+                zeroForOne: true,
+                poolKey: poolKey,
+                hookData: Constants.ZERO_BYTES,
+                receiver: USER,
+                deadline: block.timestamp + 1
+            });
+        }
+        vm.stopPrank();
+
+        uint256 spentFive = token0Before - token0.balanceOf(USER);
+        uint256 gainedFive = token1.balanceOf(USER) - token1Before;
+
+        (uint160 sqrtPriceAfterFive,,,) = poolManager.getSlot0(poolKey.toId());
+
+        bool ok = vm.revertTo(snap);
+        require(ok, "snapshot revert failed");
+
+        token0Before = token0.balanceOf(USER);
+        token1Before = token1.balanceOf(USER);
+
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: 2e18,
+            amountOutMin: 0,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        swapRouter.swapExactTokensForTokens({
+            amountIn: 3e18,
+            amountOutMin: 0,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        uint256 spentTwo = token0Before - token0.balanceOf(USER);
+        uint256 gainedTwo = token1.balanceOf(USER) - token1Before;
+
+        (uint160 sqrtPriceAfterTwo,,,) = poolManager.getSlot0(poolKey.toId());
+
+        assertEq(spentFive, 5e18, "Five swaps should spend 5e18 of token0");
+        assertEq(spentTwo, 5e18, "Two swaps should spend 5e18 of token0");
+        assertGt(gainedFive, 0, "Five swaps should yield token1");
+        assertGt(gainedTwo, 0, "Two swaps should yield token1");
+
+        if (gainedFive > 0) {
+            uint256 avgFive = (spentFive * 1e18) / gainedFive;
+            console.log("AVG price (5 x 1e18 swaps) token0 per token1, 1e18:", avgFive);
+        }
+        if (gainedTwo > 0) {
+            uint256 avgTwo = (spentTwo * 1e18) / gainedTwo;
+            console.log("AVG price (2e18 + 3e18 swaps) token0 per token1, 1e18:", avgTwo);
+        }
+
+        console.log("SQRT_PRICE after five swaps:", uint256(sqrtPriceAfterFive));
+        console.log("SQRT_PRICE after two larger swaps:", uint256(sqrtPriceAfterTwo));
+        console.log("token0 spent (5 swaps):", spentFive);
+        console.log("token0 spent (2 swaps):", spentTwo);
+        console.log("token1 gained (5 swaps):", gainedFive);
+        console.log("token1 gained (2 swaps):", gainedTwo);
     }
 
     function test_normalSwap_0_to_1_exactOutput() public {
@@ -1937,6 +2034,108 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         console.log("Swap delta amount0:", int256(swapDelta.amount0()));
         console.log("Swap delta amount1:", int256(swapDelta.amount1()));
         console.log("--------------------------------");
+    }
+
+    function test_roundTrip_0_to_1_then_1_to_0() public {
+        console.log("Test poolId:", uint256(PoolId.unwrap(poolId)));
+        _pushOracleUpdate(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -60,
+            jitUpperTick: 60,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
+            liquidity: 10 ether
+        }));
+
+        MockERC20 token0 = MockERC20(Currency.unwrap(poolKey.currency0));
+        MockERC20 token1 = MockERC20(Currency.unwrap(poolKey.currency1));
+
+        uint256 bal0Before = token0.balanceOf(USER);
+        uint256 bal1Before = token1.balanceOf(USER);
+
+        vm.startPrank(USER);
+        BalanceDelta swap01 = swapRouter.swapExactTokensForTokens({
+            amountIn: 1e18,
+            amountOutMin: 0,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        BalanceDelta swap10 = swapRouter.swapExactTokensForTokens({
+            amountIn: 2e18,
+            amountOutMin: 0,
+            zeroForOne: false,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        console.log("Swap 0->1 delta0:", int256(swap01.amount0()));
+        console.log("Swap 0->1 delta1:", int256(swap01.amount1()));
+        console.log("Swap 1->0 delta0:", int256(swap10.amount0()));
+        console.log("Swap 1->0 delta1:", int256(swap10.amount1()));
+
+        int256 net0 = int256(token0.balanceOf(USER)) - int256(bal0Before);
+        int256 net1 = int256(token1.balanceOf(USER)) - int256(bal1Before);
+        console.log("Net token0 change:", net0);
+        console.log("Net token1 change:", net1);
+
+        assertTrue(swap01.amount1() != 0 && swap10.amount0() != 0, "Swaps should execute");
+    }
+
+    function test_roundTrip_1_to_0_then_0_to_1() public {
+        console.log("Test poolId:", uint256(PoolId.unwrap(poolId)));
+        _pushOracleUpdate(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -60,
+            jitUpperTick: 60,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
+            liquidity: 10 ether
+        }));
+
+        MockERC20 token0 = MockERC20(Currency.unwrap(poolKey.currency0));
+        MockERC20 token1 = MockERC20(Currency.unwrap(poolKey.currency1));
+
+        uint256 bal0Before = token0.balanceOf(USER);
+        uint256 bal1Before = token1.balanceOf(USER);
+
+        vm.startPrank(USER);
+        BalanceDelta swap10 = swapRouter.swapExactTokensForTokens({
+            amountIn: 1e18,
+            amountOutMin: 0,
+            zeroForOne: false,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        BalanceDelta swap01 = swapRouter.swapExactTokensForTokens({
+            amountIn: 2e18,
+            amountOutMin: 0,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        console.log("Swap 1->0 delta0:", int256(swap10.amount0()));
+        console.log("Swap 1->0 delta1:", int256(swap10.amount1()));
+        console.log("Swap 0->1 delta0:", int256(swap01.amount0()));
+        console.log("Swap 0->1 delta1:", int256(swap01.amount1()));
+
+        int256 net0 = int256(token0.balanceOf(USER)) - int256(bal0Before);
+        int256 net1 = int256(token1.balanceOf(USER)) - int256(bal1Before);
+        console.log("Net token0 change:", net0);
+        console.log("Net token1 change:", net1);
+
+        assertTrue(swap10.amount0() != 0 && swap01.amount1() != 0, "Swaps should execute");
     }
 
     function test_doubleSwap_0_to_1() public returns (uint256 output) {
@@ -2067,7 +2266,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
             jitUpperTick: 60,
             jitLowerRange: 120,
             jitUpperRange: 120,
-            liquidity: 10 ether
+            liquidity: 100 ether
         }));
 
         vm.warp(block.timestamp + 1);

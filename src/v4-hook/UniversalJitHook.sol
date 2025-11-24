@@ -229,7 +229,8 @@ contract UniversalJitHook is BaseHook, Ownable {
             // TODO: maybe optimize by passing the virtual price on memory
             return (sqrtPriceLowerX96, lowerVirtualPrice[key.toId()].virtualSqrtPriceX96, liquidity);
         } else {
-            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, SafeCast.toUint128(key.currency1.balanceOf(MERCHANT)));
+            uint256 globalUSDCBalance = _getGlobalBalance(key.currency1, key.currency1.balanceOf(MERCHANT));
+            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, SafeCast.toUint128(globalUSDCBalance));
             return (sqrtPriceLowerX96, lowerVirtualPrice[key.toId()].virtualSqrtPriceX96, liquidity);
         }
     }
@@ -253,7 +254,8 @@ contract UniversalJitHook is BaseHook, Ownable {
             // TODO: maybe optimize by passing the virtual price on memory
             return (upperVirtualPrice[key.toId()].virtualSqrtPriceX96,  sqrtPriceUpperX96, liquidity);
         } else {
-            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, SafeCast.toUint128(key.currency0.balanceOf(MERCHANT)));
+            uint256 globalUSDCBalance = _getGlobalBalance(key.currency0, key.currency0.balanceOf(MERCHANT));
+            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, SafeCast.toUint128(globalUSDCBalance));
             return (upperVirtualPrice[key.toId()].virtualSqrtPriceX96,  sqrtPriceUpperX96, liquidity);
         }
     }
@@ -396,24 +398,76 @@ contract UniversalJitHook is BaseHook, Ownable {
     }
 
     function _takeUSDC(uint256 amount) internal {
-        PAIR_TOKEN.take(poolManager, MERCHANT, amount, true);
-    }
-
-    function _settleUSDC(uint256 amount) internal {
-        PAIR_TOKEN.settle(poolManager, MERCHANT, amount, false);
+        PAIR_TOKEN.take(poolManager, address(this), amount, true);
     }
 
     function _takeUAsset(Currency asset, uint256 amount) internal {
-        asset.take(poolManager, MERCHANT, amount, true);
+        asset.take(poolManager, address(this), amount, true);
+    }
+
+    // Burns PAIR_TOKEN claims and settles the remainder to the merchant
+    function _settleUSDC(uint256 amount) internal {
+        uint256 settled = _settleWithClaims(PAIR_TOKEN, amount);
+        uint256 remain = amount - settled;
+
+        console.log("Settled USDC:", settled);
+        console.log("Remaining USDC:", remain);
+
+        if (remain > 0) {
+            PAIR_TOKEN.settle(poolManager, MERCHANT, remain, false);
+        }
     }
 
     function _settleUAsset(Currency asset, uint256 amount) internal {
-        address assetAddress = Currency.unwrap(asset);
+        uint256 settled = _settleWithClaims(asset, amount);
+        uint256 remain = amount - settled;
 
-        merchantController.mintFromHook(assetAddress, address(this), amount);
-        // TODO: Can we grant infinite approval to the pool manager whe initializing?
-        IERC20(assetAddress).approve(address(poolManager), amount);
-        asset.settle(poolManager, address(this), amount, false);
+        console.log("Settled uAsset:", settled);
+        console.log("Remaining uAsset:", remain);
+
+        if (remain > 0) {
+            address assetAddress = Currency.unwrap(asset);
+            merchantController.mintFromHook(assetAddress, address(this), remain);
+            // TODO: Can we grant infinite approval to the pool manager whe initializing?
+            IERC20(assetAddress).approve(address(poolManager), remain);
+            asset.settle(poolManager, address(this), remain, false);
+        }
+    }
+
+    function _settleWithClaims(Currency currency, uint256 amount) internal returns (uint256) {
+        if (amount == 0) return 0;
+
+        // Claims from hook for that currency
+        uint256 claims = poolManager.balanceOf(address(this), currency.toId());
+        if (claims == 0) return 0;
+
+        // Real ERC20 balance in the PoolManager (what can actually be "withdrawn")
+        address token = Currency.unwrap(currency);
+        uint256 pmBal = IERC20(token).balanceOf(address(poolManager));
+        if (pmBal == 0) return 0;
+
+        uint256 useAmt = _min3(amount, claims, pmBal);
+        if (useAmt == 0) return 0;
+
+        console.log("Offset with claims + PM inventory:", useAmt);
+        currency.settle(poolManager, address(this), useAmt, true);
+
+        return useAmt;
+    }
+
+    function _getGlobalBalance(Currency currency, uint256 extBalance) internal view returns (uint256) {
+        address token = Currency.unwrap(currency);
+        uint256 claims = poolManager.balanceOf(address(this), currency.toId());
+        uint256 pmBal = IERC20(token).balanceOf(address(poolManager));
+        uint256 usableClaims = claims < pmBal ? claims : pmBal;
+
+        console.log("Global balance:", extBalance + usableClaims);
+        console.log("External balance:", extBalance);
+        console.log("Usable claims:", usableClaims);
+        console.log("Claims:", claims);
+        console.log("PM balance:", pmBal);
+    
+        return extBalance + usableClaims; 
     }
 
     function _afterSwap(address sender, PoolKey calldata key, SwapParams calldata params, BalanceDelta, bytes calldata)
