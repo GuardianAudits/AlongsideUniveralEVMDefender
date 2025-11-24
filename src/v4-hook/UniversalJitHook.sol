@@ -226,7 +226,8 @@ contract UniversalJitHook is BaseHook, Ownable {
             // TODO: maybe optimize by passing the virtual price on memory
             return (sqrtPriceLowerX96, lowerVirtualPrice[key.toId()].virtualSqrtPriceX96, liquidity);
         } else {
-            revert("Not implemented");
+            uint128 liquidity = SafeCast.toUint128(key.currency1.balanceOf(MERCHANT));
+            return (sqrtPriceLowerX96, lowerVirtualPrice[key.toId()].virtualSqrtPriceX96, liquidity);
         }
     }
 
@@ -246,68 +247,69 @@ contract UniversalJitHook is BaseHook, Ownable {
             // TODO: maybe optimize by passing the virtual price on memory
             return (upperVirtualPrice[key.toId()].virtualSqrtPriceX96,  sqrtPriceUpperX96, liquidity);
         } else {
-            revert("Not implemented");
+            uint128 liquidity = SafeCast.toUint128(key.currency0.balanceOf(MERCHANT));
+            return (upperVirtualPrice[key.toId()].virtualSqrtPriceX96,  sqrtPriceUpperX96, liquidity);
         }
     }
 
 
-    function _exactInputZeroToOne(PoolKey calldata key, uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity, uint256 amountIn) internal returns (BeforeSwapDelta) {
+    function _exactInputZeroToOne(PoolKey calldata key, uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity, uint256 amountIn) internal returns (BeforeSwapDelta delta) {
+        (uint256 amount1Out, uint160 sqrtPriceAfter) = VirtualPriceLibrary.quoteExactInputZeroForOne(
+            liquidity,
+            sqrtPriceUpperX96,
+            sqrtPriceLowerX96,
+            amountIn
+        );
+
+        lowerVirtualPrice[key.toId()].update(sqrtPriceAfter);
+
+        delta = toBeforeSwapDelta(
+            int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
+            int128(SafeCast.toInt128(-int256(amount1Out))) // Unspecified amount (output delta)
+        );
+        console.log("Before swap delta:");
+        console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
+        console.log("Unspecified delta:", BeforeSwapDeltaLibrary.getUnspecifiedDelta(delta));
+
         if (key.currency0 == PAIR_TOKEN) {
             console.log("--- Buying uAssets ---");
-
-            (uint256 amount1Out, uint160 sqrtPriceAfter) = VirtualPriceLibrary.quoteExactInputZeroForOne(
-                liquidity,
-                sqrtPriceUpperX96,
-                sqrtPriceLowerX96,
-                amountIn
-            );
-
-            lowerVirtualPrice[key.toId()].update(sqrtPriceAfter);
-
             _takeUSDC(amountIn);
             _settleUAsset(key.currency1, amount1Out);
 
-            BeforeSwapDelta delta = toBeforeSwapDelta(
-                int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
-                int128(SafeCast.toInt128(-int256(amount1Out))) // Unspecified amount (output delta)
-            );
-            console.log("Before swap delta:");
-            console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
-            console.log("Unspecified delta:", BeforeSwapDeltaLibrary.getUnspecifiedDelta(delta));
-
-            return delta;
         } else {
-            revert("Only buying uAssets implemented");
+            console.log("--- Selling uAssets ---");
+            _takeUAsset(key.currency0, amountIn);
+            _settleUSDC(amount1Out);
         }
     }
 
-    function _exactInputOneToZero(PoolKey calldata key, uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity, uint256 amountIn) internal returns (BeforeSwapDelta) {
+    function _exactInputOneToZero(PoolKey calldata key, uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity, uint256 amountIn) internal returns (BeforeSwapDelta delta) {
+        (uint256 amount0Out, uint160 sqrtPriceAfter) = VirtualPriceLibrary.quoteExactInputOneForZero(
+            liquidity,
+            sqrtPriceLowerX96,
+            sqrtPriceUpperX96,
+            amountIn
+        );
+
+        upperVirtualPrice[key.toId()].update(sqrtPriceAfter);
+
+        delta = toBeforeSwapDelta(
+            int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
+            int128(SafeCast.toInt128(-int256(amount0Out))) // Unspecified amount (output delta)
+        );
+        console.log("Before swap delta:");
+        console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
+        console.log("Unspecified delta:", BeforeSwapDeltaLibrary.getUnspecifiedDelta(delta));
+
         if (key.currency1 == PAIR_TOKEN) {
             console.log("--- Buying uAssets ---");
-
-            (uint256 amount0Out, uint160 sqrtPriceAfter) = VirtualPriceLibrary.quoteExactInputOneForZero(
-                liquidity,
-                sqrtPriceLowerX96,
-                sqrtPriceUpperX96,
-                amountIn
-            );
-
-            upperVirtualPrice[key.toId()].update(sqrtPriceAfter);
-
             _takeUSDC(amountIn);
             _settleUAsset(key.currency0, amount0Out);
 
-            BeforeSwapDelta delta = toBeforeSwapDelta(
-                int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
-                int128(SafeCast.toInt128(-int256(amount0Out))) // Unspecified amount (output delta)
-            );
-            console.log("Before swap delta:");
-            console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
-            console.log("Unspecified delta:", BeforeSwapDeltaLibrary.getUnspecifiedDelta(delta));
-
-            return delta;
         } else {
-            revert("Only buying uAssets implemented");
+            console.log("--- Selling uAssets ---");
+            _takeUAsset(key.currency1, amountIn);
+            _settleUSDC(amount0Out);
         }
     }
 
@@ -316,11 +318,11 @@ contract UniversalJitHook is BaseHook, Ownable {
     }
 
     function _settleUSDC(uint256 amount) internal {
-        PAIR_TOKEN.settle(poolManager, MERCHANT, amount, true);
+        PAIR_TOKEN.settle(poolManager, MERCHANT, amount, false);
     }
 
     function _takeUAsset(Currency asset, uint256 amount) internal {
-        asset.take(poolManager, MERCHANT, amount, false);
+        asset.take(poolManager, MERCHANT, amount, true);
     }
 
     function _settleUAsset(Currency asset, uint256 amount) internal {
