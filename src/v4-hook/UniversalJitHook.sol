@@ -197,7 +197,8 @@ contract UniversalJitHook is BaseHook, Ownable {
                 BeforeSwapDelta delta = _exactInputZeroToOne(key, sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity, uint256(-swapParams.amountSpecified));
                 return (BaseHook.beforeSwap.selector, delta, 0);
             } else {
-                revert("Exact output not implemented");
+                BeforeSwapDelta delta = _exactOutputZeroToOne(key, sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity, uint256(swapParams.amountSpecified));
+                return (BaseHook.beforeSwap.selector, delta, 0);
             }
         } else {
             (uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity) = _computeReportOneForZero(key, report);
@@ -205,7 +206,8 @@ contract UniversalJitHook is BaseHook, Ownable {
                 BeforeSwapDelta delta = _exactInputOneToZero(key, sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity, uint256(-swapParams.amountSpecified));
                 return (BaseHook.beforeSwap.selector, delta, 0);
             } else {
-                revert("Exact output not implemented");
+                BeforeSwapDelta delta = _exactOutputOneToZero(key, sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity, uint256(swapParams.amountSpecified));
+                return (BaseHook.beforeSwap.selector, delta, 0);
             }
         }
     }
@@ -283,7 +285,67 @@ contract UniversalJitHook is BaseHook, Ownable {
         }
     }
 
+    function _exactOutputZeroToOne(PoolKey calldata key, uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity, uint256 amountOut) internal returns (BeforeSwapDelta delta) {
+        (uint256 amount0In, uint160 sqrtPriceAfter) = VirtualPriceLibrary.quoteExactOutputZeroForOne(
+            liquidity,
+            sqrtPriceUpperX96,
+            sqrtPriceLowerX96,
+            amountIn
+        );
+
+        lowerVirtualPrice[key.toId()].update(sqrtPriceAfter);
+
+        delta = toBeforeSwapDelta(
+            int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
+            int128(SafeCast.toInt128(-int256(amount1Out))) // Unspecified amount (output delta)
+        );
+        console.log("Before swap delta:");
+        console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
+        console.log("Unspecified delta:", BeforeSwapDeltaLibrary.getUnspecifiedDelta(delta));
+
+        if (key.currency0 == PAIR_TOKEN) {
+            console.log("--- Buying uAssets ---");
+            _takeUSDC(amountIn);
+            _settleUAsset(key.currency1, amount1Out);
+
+        } else {
+            console.log("--- Selling uAssets ---");
+            _takeUAsset(key.currency0, amountIn);
+            _settleUSDC(amount1Out);
+        }
+    }
+
     function _exactInputOneToZero(PoolKey calldata key, uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity, uint256 amountIn) internal returns (BeforeSwapDelta delta) {
+        (uint256 amount0Out, uint160 sqrtPriceAfter) = VirtualPriceLibrary.quoteExactInputOneForZero(
+            liquidity,
+            sqrtPriceLowerX96,
+            sqrtPriceUpperX96,
+            amountIn
+        );
+
+        upperVirtualPrice[key.toId()].update(sqrtPriceAfter);
+
+        delta = toBeforeSwapDelta(
+            int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
+            int128(SafeCast.toInt128(-int256(amount0Out))) // Unspecified amount (output delta)
+        );
+        console.log("Before swap delta:");
+        console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
+        console.log("Unspecified delta:", BeforeSwapDeltaLibrary.getUnspecifiedDelta(delta));
+
+        if (key.currency1 == PAIR_TOKEN) {
+            console.log("--- Buying uAssets ---");
+            _takeUSDC(amountIn);
+            _settleUAsset(key.currency0, amount0Out);
+
+        } else {
+            console.log("--- Selling uAssets ---");
+            _takeUAsset(key.currency1, amountIn);
+            _settleUSDC(amount0Out);
+        }
+    }
+
+    function _exactOutputOneToZero(PoolKey calldata key, uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity, uint256 amountOut) internal returns (BeforeSwapDelta delta) {
         (uint256 amount0Out, uint160 sqrtPriceAfter) = VirtualPriceLibrary.quoteExactInputOneForZero(
             liquidity,
             sqrtPriceLowerX96,
