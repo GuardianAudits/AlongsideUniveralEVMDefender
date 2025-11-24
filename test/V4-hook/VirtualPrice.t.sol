@@ -153,20 +153,10 @@ contract VirtualPriceTest is Test, Deployers {
         (, int24 currentTick,,) = StateLibrary.getSlot0(poolManager, poolId);
         assertTrue(currentTick >= tickLower && currentTick < tickUpper, "tick not inside range");
 
-        uint256 expectedToken0;
-        uint256 expectedToken1;
-        {
-            (uint160 sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, poolId);
-            (uint256 fee0, uint256 fee1) = _accruedFees(tokenId, tickLower, tickUpper);
-            VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtPriceX96});
-            // Clamp using the library under test (round up on token0 to mirror pool math for adds)
-            uint256 consumedToken0 =
-                VirtualPriceLibrary.clampLiquidity0(vp, mintedToken0Theory, tickLower, tickUpper, true);
-            uint256 remainingToken1Capacity =
-                VirtualPriceLibrary.clampLiquidity1(vp, token1Capacity, tickLower, tickUpper, true);
-            expectedToken0 = mintedToken0Theory - consumedToken0 + fee0;
-            expectedToken1 = token1Capacity - remainingToken1Capacity + fee1;
-        }
+        (uint160 sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, poolId);
+        (uint256 expectedToken0, uint256 expectedToken1) = _expectedPositionBalances(
+            tokenId, tickLower, tickUpper, sqrtPriceX96, mintedToken0Theory, token1Capacity
+        );
 
         BalanceDelta burnDelta = _decreasePosition(tokenId, TEST_LIQUIDITY);
 
@@ -197,6 +187,24 @@ contract VirtualPriceTest is Test, Deployers {
 
         assertApproxEqAbs(clamped, amount1Partial, 1, "clamp should match remaining token1 capacity");
         assertGt(clamped, 0, "clamped amount should remain positive");
+    }
+
+    function _expectedPositionBalances(
+        uint256 tokenId,
+        int24 tickLower,
+        int24 tickUpper,
+        uint160 sqrtPriceX96,
+        uint256 mintedToken0Theory,
+        uint256 token1Capacity
+    ) private view returns (uint256 expectedToken0, uint256 expectedToken1) {
+        (uint256 fee0, uint256 fee1) = _accruedFees(tokenId, tickLower, tickUpper);
+        VirtualPrice memory vp = VirtualPrice({timestamp: 0, virtualSqrtPriceX96: sqrtPriceX96});
+        uint256 consumedToken0 =
+            VirtualPriceLibrary.clampLiquidity0(vp, mintedToken0Theory, tickLower, tickUpper, true);
+        uint256 remainingToken1Capacity =
+            VirtualPriceLibrary.clampLiquidity1(vp, token1Capacity, tickLower, tickUpper, true);
+        expectedToken0 = mintedToken0Theory - consumedToken0 + fee0;
+        expectedToken1 = token1Capacity - remainingToken1Capacity + fee1;
     }
 
     function _mintPosition(int24 tickLower, int24 tickUpper, uint128 liquidity)
@@ -328,15 +336,7 @@ contract VirtualPriceTest is Test, Deployers {
         vm.stopPrank();
 
         (uint160 sqrtAfter,,,) = StateLibrary.getSlot0(poolManager, poolId);
-
-        VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtBefore});
-        uint256 netAmount0In = _netAmountAfterFee(_abs(delta.amount0()));
-        (uint256 quotedAmount1, uint160 quotedSqrt) =
-            VirtualPriceLibrary.quoteExactInputZeroForOne(liquidity, vp.virtualSqrtPriceX96, sqrtLower, netAmount0In);
-
-        assertEq(_abs(delta.amount0()), amountIn, "no fees expected");
-        assertEq(quotedSqrt, sqrtAfter, "sqrt price mismatch");
-        assertEq(quotedAmount1, _abs(delta.amount1()), "amount1 mismatch");
+        _assertQuoteExactInputZeroForOne(liquidity, sqrtLower, sqrtBefore, sqrtAfter, delta, amountIn);
     }
 
     function test_quoteExactOutputZeroForOne_matchesPoolSwap() public {
@@ -366,10 +366,8 @@ contract VirtualPriceTest is Test, Deployers {
         uint256 maxOut = SqrtPriceMath.getAmount1Delta(sqrtBefore, sqrtLower, liquidity, false);
         uint256 amountOutNet = maxOut / 2;
 
-        VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtBefore});
-        (uint256 quotedAmount0In, uint160 quotedSqrt) = VirtualPriceLibrary.quoteExactOutputZeroForOne(
-            vp, liquidity, tickLower, virtualTick, amountOutNet
-        );
+        (uint256 quotedAmount0In, uint160 quotedSqrt) =
+            VirtualPriceLibrary.quoteExactOutputZeroForOne(liquidity, sqrtBefore, sqrtLower, amountOutNet);
 
         uint256 amountInMax = _grossAmountForNet(quotedAmount0In);
         vm.startPrank(trader);
@@ -413,10 +411,8 @@ contract VirtualPriceTest is Test, Deployers {
         uint256 maxIn = SqrtPriceMath.getAmount1Delta(sqrtBefore, sqrtUpper, liquidity, true);
         uint256 amountInNet = maxIn / 2;
 
-        VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtBefore});
-        (uint256 quotedAmount0Out, uint160 quotedSqrt) = VirtualPriceLibrary.quoteExactInputOneForZero(
-            vp, liquidity, virtualTick, tickUpper, amountInNet
-        );
+        (uint256 quotedAmount0Out, uint160 quotedSqrt) =
+            VirtualPriceLibrary.quoteExactInputOneForZero(liquidity, sqrtBefore, sqrtUpper, amountInNet);
 
         uint256 amountIn = _grossAmountForNet(amountInNet);
         vm.startPrank(trader);
@@ -459,10 +455,8 @@ contract VirtualPriceTest is Test, Deployers {
         uint256 maxOut = SqrtPriceMath.getAmount0Delta(sqrtBefore, sqrtUpper, liquidity, false);
         uint256 amountOutNet = maxOut / 2;
 
-        VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtBefore});
-        (uint256 quotedAmount1In, uint160 quotedSqrt) = VirtualPriceLibrary.quoteExactOutputOneForZero(
-            vp, liquidity, virtualTick, tickUpper, amountOutNet
-        );
+        (uint256 quotedAmount1In, uint160 quotedSqrt) =
+            VirtualPriceLibrary.quoteExactOutputOneForZero(liquidity, sqrtBefore, sqrtUpper, amountOutNet);
 
         uint256 amountInMax = _grossAmountForNet(quotedAmount1In);
         vm.startPrank(trader);
@@ -477,5 +471,22 @@ contract VirtualPriceTest is Test, Deployers {
         assertEq(_abs(delta.amount0()), amountOutNet, "amount0 out mismatch");
         assertEq(actualAmount1Net, quotedAmount1In, "amount1 in mismatch (net)");
         assertEq(quotedSqrt, sqrtAfter, "sqrt price mismatch");
+    }
+
+    function _assertQuoteExactInputZeroForOne(
+        uint128 liquidity,
+        uint160 sqrtLower,
+        uint160 sqrtBefore,
+        uint160 sqrtAfter,
+        BalanceDelta delta,
+        uint256 amountIn
+    ) private view {
+        uint256 netAmount0In = _netAmountAfterFee(_abs(delta.amount0()));
+        (uint256 quotedAmount1, uint160 quotedSqrt) =
+            VirtualPriceLibrary.quoteExactInputZeroForOne(liquidity, sqrtBefore, sqrtLower, netAmount0In);
+
+        assertEq(_abs(delta.amount0()), amountIn, "no fees expected");
+        assertEq(quotedSqrt, sqrtAfter, "sqrt price mismatch");
+        assertEq(quotedAmount1, _abs(delta.amount1()), "amount1 mismatch");
     }
 }

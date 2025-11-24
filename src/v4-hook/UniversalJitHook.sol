@@ -192,23 +192,27 @@ contract UniversalJitHook is BaseHook, Ownable {
         }
 
         if (swapParams.zeroForOne) {
-            (uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity) = _computeReportZeroForOne(key, report);
-            if (swapParams.amountSpecified < 0) {
-                BeforeSwapDelta delta = _exactInputZeroToOne(key, sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity, uint256(-swapParams.amountSpecified));
-                return (BaseHook.beforeSwap.selector, delta, 0);
-            } else {
-                BeforeSwapDelta delta = _exactOutputZeroToOne(key, sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity, uint256(swapParams.amountSpecified));
-                return (BaseHook.beforeSwap.selector, delta, 0);
-            }
+            return (BaseHook.beforeSwap.selector, _zeroForOneSwap(key, report, swapParams), 0);
         } else {
-            (uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity) = _computeReportOneForZero(key, report);
-            if (swapParams.amountSpecified < 0) {
-                BeforeSwapDelta delta = _exactInputOneToZero(key, sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity, uint256(-swapParams.amountSpecified));
-                return (BaseHook.beforeSwap.selector, delta, 0);
-            } else {
-                BeforeSwapDelta delta = _exactOutputOneToZero(key, sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity, uint256(swapParams.amountSpecified));
-                return (BaseHook.beforeSwap.selector, delta, 0);
-            }
+            return (BaseHook.beforeSwap.selector, _oneForZeroSwap(key, report, swapParams), 0);
+        }
+    }
+
+    function _zeroForOneSwap(PoolKey calldata key, OracleReport memory report, SwapParams calldata swapParams) internal returns (BeforeSwapDelta delta) {
+        (uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity) = _computeReportZeroForOne(key, report);
+        if (swapParams.amountSpecified < 0) {
+            delta = _exactInputZeroToOne(key, sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity, uint256(-swapParams.amountSpecified));
+        } else {
+            delta = _exactOutputZeroToOne(key, sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity, uint256(swapParams.amountSpecified));
+        }
+    }
+
+    function _oneForZeroSwap(PoolKey calldata key, OracleReport memory report, SwapParams calldata swapParams) internal returns (BeforeSwapDelta delta) {
+        (uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity) = _computeReportOneForZero(key, report);
+        if (swapParams.amountSpecified < 0) {
+            delta = _exactInputOneToZero(key, sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity, uint256(-swapParams.amountSpecified));
+        } else {
+            delta = _exactOutputOneToZero(key, sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity, uint256(swapParams.amountSpecified));
         }
     }
 
