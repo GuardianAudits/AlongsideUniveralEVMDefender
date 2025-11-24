@@ -112,12 +112,11 @@ library VirtualPriceLibrary {
     }
 
     function quoteExactInputZeroForOne(
-        VirtualPrice memory virtualPrice,
         uint128 liquidity,
+        uint160 sqrtCurrent,
         uint160 sqrtPriceLower,
         uint256 amount0In
     ) internal pure returns (uint256 amount1Out, uint160 sqrtPriceAfter) {
-        uint160 sqrtCurrent = virtualPrice.virtualSqrtPriceX96;
         if (liquidity == 0 || amount0In == 0) return (0, sqrtCurrent);
         if (sqrtPriceLower >= sqrtCurrent) revert InvalidVirtualRange();
 
@@ -127,12 +126,33 @@ library VirtualPriceLibrary {
             revert InsufficientVirtualLiquidity();
         }
 
-        uint160 sqrtNext = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount0In, true);
-        amount1Out = SqrtPriceMath.getAmount1Delta(sqrtNext, sqrtCurrent, liquidity, false);
+        sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount0In, true);
+        amount1Out = SqrtPriceMath.getAmount1Delta(sqrtPriceAfter, sqrtCurrent, liquidity, false);
 
         // TODO: Invariant, remove after testing
-        require(sqrtNext >= sqrtPriceLower, "INVARIANT: sqrtNext >= sqrtPriceLower");
-        return (amount1Out, sqrtNext);
+        require(sqrtPriceAfter >= sqrtPriceLower, "INVARIANT: sqrtPriceAfter >= sqrtPriceLower");
+    }
+
+    function quoteExactInputOneForZero(
+        uint128 liquidity,
+        uint160 sqrtCurrent,
+        uint160 sqrtPriceUpper,
+        uint256 amount1In
+    ) internal pure returns (uint256 amount0Out, uint160 sqrtPriceAfter) {
+        if (liquidity == 0 || amount1In == 0) return (0, sqrtCurrent);
+        if (sqrtPriceUpper <= sqrtCurrent) revert InvalidVirtualRange();
+
+        uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtPriceUpper, liquidity, true);
+        if (amount1In >= maxAmount1) {
+            // NOTE: Maybe in the future we can return the max amount and adjust with the delta, for now we just revert
+            revert InsufficientVirtualLiquidity();
+        }
+
+        uint160 sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount1In, false);
+        amount0Out = SqrtPriceMath.getAmount0Delta(sqrtCurrent, sqrtPriceAfter, liquidity, false);
+
+        // TODO: Invariant, remove after testing
+        require(sqrtPriceAfter <= sqrtPriceUpper, "INVARIANT: sqrtPriceAfter <= sqrtPriceUpper");
     }
 
     function quoteExactInputOneForZero(

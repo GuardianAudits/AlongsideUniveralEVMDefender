@@ -192,80 +192,144 @@ contract UniversalJitHook is BaseHook, Ownable {
         }
 
         if (swapParams.zeroForOne) {
+            (uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity) = _computeReportZeroForOne(key, report);
             if (swapParams.amountSpecified < 0) {
-                console.log("--- Zero for one ---");
-                int24 tickLower = report.jitLowerTick - int24(uint24(report.jitLowerRange));
-                int24 tickUpper = report.jitLowerTick;
-
-                console.log("Tick lower:", tickLower);
-                console.log("Tick upper:", tickUpper);
-
-                uint160 sqrtPriceLowerX96 = TickMath.getSqrtPriceAtTick(tickLower);
-                uint160 sqrtPriceUpperX96 = TickMath.getSqrtPriceAtTick(tickUpper);
-
-                console.log("Sqrt price lower:", sqrtPriceLowerX96);
-                console.log("Sqrt price upper:", sqrtPriceUpperX96);
-
-                uint256 liquidityDelta;
-                if (key.currency1 == PAIR_TOKEN) {
-                    revert("Only buying uAssets supported");
-                } else {
-                    console.log("Buying uAssets");
-                    liquidityDelta = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, report.liquidity);
-                    console.log("Liquidity delta:", liquidityDelta);
-                }
-
-                (uint256 amount1Out, uint160 sqrtPriceAfter) = lowerVirtualPrice[poolId].quoteExactInputZeroForOne(
-                    uint128(liquidityDelta),
-                    sqrtPriceLowerX96,
-                    uint256(-swapParams.amountSpecified)
-                );
-
-                int128 net0 = SafeCast.toInt128(-swapParams.amountSpecified);
-                int128 net1 = SafeCast.toInt128(-int256(amount1Out));
-
-                key.currency0.take(poolManager, MERCHANT, uint256(-swapParams.amountSpecified), true);
-
-                address w = Currency.unwrap(key.currency1);
-                merchantController.mintFromHook(w, address(this), amount1Out);
-                IERC20(w).approve(address(poolManager), amount1Out);
-                key.currency1.settle(poolManager, address(this), amount1Out, false);
-
-                // // Cover deficits prioritizing claims and ERC20 balance of PM (INVENTORY)
-                // _settleDeficits(key, net0, net1);
-
-                // // Positive net -> claims (mint claims to hook on behalf of MERCHANT)
-                // _takeSurplusToClaims(key, net0, net1);
-
-                BeforeSwapDelta delta = toBeforeSwapDelta(
-                    int128(SafeCast.toInt128(-swapParams.amountSpecified)), // Specified amount (input delta)
-                    int128(SafeCast.toInt128(-int256(amount1Out))) // Unspecified amount (output delta)
-                );
-                console.log("Before swap delta:");
-                console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
-                console.log("Unspecified delta:", BeforeSwapDeltaLibrary.getUnspecifiedDelta(delta));
-
+                BeforeSwapDelta delta = _exactInputZeroToOne(key, sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity, uint256(-swapParams.amountSpecified));
                 return (BaseHook.beforeSwap.selector, delta, 0);
-
             } else {
-                revert("Only exact input supported");
+                revert("Exact output not implemented");
             }
         } else {
-            revert("Only zero for one supported");
+            (uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity) = _computeReportOneForZero(key, report);
+            if (swapParams.amountSpecified < 0) {
+                BeforeSwapDelta delta = _exactInputOneToZero(key, sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity, uint256(-swapParams.amountSpecified));
+                return (BaseHook.beforeSwap.selector, delta, 0);
+            } else {
+                revert("Exact output not implemented");
+            }
         }
+    }
 
-        // // Compute the range and liquidity based on oracle and current pool status
-        // (int24 tickLower, int24 tickUpper, uint256 liquidity) = _computeReport(key, report, swapParams.zeroForOne);
+    function _computeReportZeroForOne(PoolKey calldata key, OracleReport memory report) internal view returns (uint160, uint160, uint128) {
+        int24 tickLower = report.jitLowerTick - int24(uint24(report.jitLowerRange));
+        int24 tickUpper = report.jitLowerTick;
 
-        // console.log("Compute report:");
-        // console.log("Tick lower:", tickLower);
-        // console.log("Tick upper:", tickUpper);
-        // console.log("Liquidity:", liquidity);
+        console.log("Tick lower:", tickLower);
+        console.log("Tick upper:", tickUpper);
 
-        // if (liquidity == 0) return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
+        uint160 sqrtPriceLowerX96 = TickMath.getSqrtPriceAtTick(tickLower);
+        uint160 sqrtPriceUpperX96 = TickMath.getSqrtPriceAtTick(tickUpper);
 
-        // // Create the JIT position
-        // _createJitPosition(key, swapParams.zeroForOne, tickLower, tickUpper, liquidity);
+        if (key.currency0 == PAIR_TOKEN) {
+            // If buying uAssets, use the oracle liquidity
+            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, report.liquidity);
+            // TODO: maybe optimize by passing the virtual price on memory
+            return (sqrtPriceLowerX96, lowerVirtualPrice[key.toId()].virtualSqrtPriceX96, liquidity);
+        } else {
+            revert("Not implemented");
+        }
+    }
+
+    function _computeReportOneForZero(PoolKey calldata key, OracleReport memory report) internal view returns (uint160, uint160, uint128) {
+        int24 tickLower = report.jitUpperTick;
+        int24 tickUpper = report.jitUpperTick + int24(uint24(report.jitUpperRange));
+
+        console.log("Tick lower:", tickLower);
+        console.log("Tick upper:", tickUpper);
+
+        uint160 sqrtPriceLowerX96 = TickMath.getSqrtPriceAtTick(tickLower);
+        uint160 sqrtPriceUpperX96 = TickMath.getSqrtPriceAtTick(tickUpper);
+
+        if (key.currency1 == PAIR_TOKEN) {
+            // If buying uAssets, use the oracle liquidity
+            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, report.liquidity);
+            // TODO: maybe optimize by passing the virtual price on memory
+            return (upperVirtualPrice[key.toId()].virtualSqrtPriceX96,  sqrtPriceUpperX96, liquidity);
+        } else {
+            revert("Not implemented");
+        }
+    }
+
+
+    function _exactInputZeroToOne(PoolKey calldata key, uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity, uint256 amountIn) internal returns (BeforeSwapDelta) {
+        if (key.currency0 == PAIR_TOKEN) {
+            console.log("--- Buying uAssets ---");
+
+            (uint256 amount1Out, uint160 sqrtPriceAfter) = VirtualPriceLibrary.quoteExactInputZeroForOne(
+                liquidity,
+                sqrtPriceUpperX96,
+                sqrtPriceLowerX96,
+                amountIn
+            );
+
+            lowerVirtualPrice[key.toId()].update(sqrtPriceAfter);
+
+            _takeUSDC(amountIn);
+            _settleUAsset(key.currency1, amount1Out);
+
+            BeforeSwapDelta delta = toBeforeSwapDelta(
+                int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
+                int128(SafeCast.toInt128(-int256(amount1Out))) // Unspecified amount (output delta)
+            );
+            console.log("Before swap delta:");
+            console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
+            console.log("Unspecified delta:", BeforeSwapDeltaLibrary.getUnspecifiedDelta(delta));
+
+            return delta;
+        } else {
+            revert("Only buying uAssets implemented");
+        }
+    }
+
+    function _exactInputOneToZero(PoolKey calldata key, uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity, uint256 amountIn) internal returns (BeforeSwapDelta) {
+        if (key.currency1 == PAIR_TOKEN) {
+            console.log("--- Buying uAssets ---");
+
+            (uint256 amount0Out, uint160 sqrtPriceAfter) = VirtualPriceLibrary.quoteExactInputOneForZero(
+                liquidity,
+                sqrtPriceLowerX96,
+                sqrtPriceUpperX96,
+                amountIn
+            );
+
+            upperVirtualPrice[key.toId()].update(sqrtPriceAfter);
+
+            _takeUSDC(amountIn);
+            _settleUAsset(key.currency0, amount0Out);
+
+            BeforeSwapDelta delta = toBeforeSwapDelta(
+                int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
+                int128(SafeCast.toInt128(-int256(amount0Out))) // Unspecified amount (output delta)
+            );
+            console.log("Before swap delta:");
+            console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
+            console.log("Unspecified delta:", BeforeSwapDeltaLibrary.getUnspecifiedDelta(delta));
+
+            return delta;
+        } else {
+            revert("Only buying uAssets implemented");
+        }
+    }
+
+    function _takeUSDC(uint256 amount) internal {
+        PAIR_TOKEN.take(poolManager, MERCHANT, amount, true);
+    }
+
+    function _settleUSDC(uint256 amount) internal {
+        PAIR_TOKEN.settle(poolManager, MERCHANT, amount, true);
+    }
+
+    function _takeUAsset(Currency asset, uint256 amount) internal {
+        asset.take(poolManager, MERCHANT, amount, false);
+    }
+
+    function _settleUAsset(Currency asset, uint256 amount) internal {
+        address assetAddress = Currency.unwrap(asset);
+
+        merchantController.mintFromHook(assetAddress, address(this), amount);
+        // TODO: Can we grant infinite approval to the pool manager whe initializing?
+        IERC20(assetAddress).approve(address(poolManager), amount);
+        asset.settle(poolManager, address(this), amount, false);
     }
 
     function _afterSwap(address sender, PoolKey calldata key, SwapParams calldata params, BalanceDelta, bytes calldata)

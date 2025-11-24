@@ -332,7 +332,7 @@ contract VirtualPriceTest is Test, Deployers {
         VirtualPrice memory vp = VirtualPrice({timestamp: uint48(block.timestamp), virtualSqrtPriceX96: sqrtBefore});
         uint256 netAmount0In = _netAmountAfterFee(_abs(delta.amount0()));
         (uint256 quotedAmount1, uint160 quotedSqrt) =
-            VirtualPriceLibrary.quoteExactInputZeroForOne(vp, liquidity, sqrtLower, netAmount0In);
+            VirtualPriceLibrary.quoteExactInputZeroForOne(liquidity, vp.virtualSqrtPriceX96, sqrtLower, netAmount0In);
 
         assertEq(_abs(delta.amount0()), amountIn, "no fees expected");
         assertEq(quotedSqrt, sqrtAfter, "sqrt price mismatch");

@@ -57,9 +57,6 @@ contract UniswapDeployers is Test {
 
         currency0 = Currency.wrap(address(token0));
         currency1 = Currency.wrap(address(token1));
-
-        vm.label(address(token0), "Currency0 (USDC)");
-        vm.label(address(token1), "Currency1 (uAsset)");
     }
 
     function deployPermit2() internal {
