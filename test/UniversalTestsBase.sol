@@ -106,7 +106,6 @@ abstract contract UniversalTestsBase is Test, PermitSignature {
 
         for (uint256 i; i < assets.length; ++i) {
             address asset = address(assets[i]);
-            _setAssetWhitelist(asset, true);
 
             vm.prank(MULTISIG);
             merchantController.setMintLimitPrice(asset, 1 ether);
@@ -144,14 +143,6 @@ abstract contract UniversalTestsBase is Test, PermitSignature {
         assets.push(asset);
 
         return asset;
-    }
-
-    function _setAssetWhitelist(address asset, bool allowed) internal {
-        stdstore
-            .target(address(merchantController))
-            .sig("_isAssetWhitelisted(address)")
-            .with_key(asset)
-            .checked_write(allowed ? uint256(1) : uint256(0));
     }
 
     function _deployReactor() internal returns (ExclusiveDutchOrderReactor) {
