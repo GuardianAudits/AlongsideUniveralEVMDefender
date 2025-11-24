@@ -18,7 +18,7 @@ import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
 import {BalanceDelta, BalanceDeltaLibrary} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
-import {BeforeSwapDelta, BeforeSwapDeltaLibrary} from "@uniswap/v4-core/src/types/BeforeSwapDelta.sol";
+import {BeforeSwapDelta, BeforeSwapDeltaLibrary, toBeforeSwapDelta} from "@uniswap/v4-core/src/types/BeforeSwapDelta.sol";
 
 // Uniswap V4 Core Libraries
 import {Hooks} from "@uniswap/v4-core/src/libraries/Hooks.sol";
@@ -103,7 +103,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             afterSwap: true,
             beforeDonate: false,
             afterDonate: false,
-            beforeSwapReturnDelta: false,
+            beforeSwapReturnDelta: true,
             afterSwapReturnDelta: true,
             afterAddLiquidityReturnDelta: false,
             afterRemoveLiquidityReturnDelta: false
@@ -146,10 +146,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         console.log("\n");
 
         PoolId poolId = key.toId();
-
-        // Check that a liquidity position is not already active, if so, return a zero delta and skip JIT
-        // TODO: shoud we revert instead? Can we ever hit this edge case?
-        if (TransientPositionLibrary.hasActivePosition(poolId)) return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
         
         // Get the oracle report
         OracleReport memory report;
@@ -172,13 +168,19 @@ contract UniversalJitHook is BaseHook, Ownable {
         // TODO:  Optimize by preventing double calculation of the virtual tick, also maybe pass the virtualPrice on memory and save in transient?
         // If the oracle report is newer or happened in the same block as the last update, update the virtual price
         if (swapParams.zeroForOne && report.timestamp > lowerVirtualPrice[poolId].timestamp ) {
-            console.log("Updating upper virtual price");
+            console.log("--------------------------------");
+            console.log("Updating lower virtual price");
             console.log("Before Update");
             console.log("Virtual price timestamp:", lowerVirtualPrice[poolId].timestamp);
             console.log("Oracle report timestamp:", report.timestamp);
             lowerVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitLowerTick));
+            console.log("After Update");
+            console.log("Virtual price timestamp:", upperVirtualPrice[poolId].timestamp);
+            console.log("Virtual price sqrtPriceX96:",upperVirtualPrice[poolId].virtualSqrtPriceX96);
+            console.log("--------------------------------");
         } else if (!swapParams.zeroForOne && report.timestamp > upperVirtualPrice[poolId].timestamp) {
-            console.log("Updating lower virtual price");
+            console.log("--------------------------------");
+            console.log("Updating upper virtual price");
             console.log("Before Update");
             console.log("Virtual price timestamp:", upperVirtualPrice[poolId].timestamp);
             console.log("Oracle report timestamp:", report.timestamp);
@@ -186,22 +188,84 @@ contract UniversalJitHook is BaseHook, Ownable {
             console.log("After Update");
             console.log("Virtual price timestamp:", upperVirtualPrice[poolId].timestamp);
             console.log("Virtual price sqrtPriceX96:",upperVirtualPrice[poolId].virtualSqrtPriceX96);
+            console.log("--------------------------------");
         }
 
-        // Compute the range and liquidity based on oracle and current pool status
-        (int24 tickLower, int24 tickUpper, uint256 liquidity) = _computeReport(key, report, swapParams.zeroForOne);
+        if (swapParams.zeroForOne) {
+            if (swapParams.amountSpecified < 0) {
+                console.log("--- Zero for one ---");
+                int24 tickLower = report.jitLowerTick - int24(uint24(report.jitLowerRange));
+                int24 tickUpper = report.jitLowerTick;
 
-        console.log("Compute report:");
-        console.log("Tick lower:", tickLower);
-        console.log("Tick upper:", tickUpper);
-        console.log("Liquidity:", liquidity);
+                console.log("Tick lower:", tickLower);
+                console.log("Tick upper:", tickUpper);
 
-        if (liquidity == 0) return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
+                uint160 sqrtPriceLowerX96 = TickMath.getSqrtPriceAtTick(tickLower);
+                uint160 sqrtPriceUpperX96 = TickMath.getSqrtPriceAtTick(tickUpper);
 
-        // Create the JIT position
-        _createJitPosition(key, swapParams.zeroForOne, tickLower, tickUpper, liquidity);
+                console.log("Sqrt price lower:", sqrtPriceLowerX96);
+                console.log("Sqrt price upper:", sqrtPriceUpperX96);
 
-        return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
+                uint256 liquidityDelta;
+                if (key.currency1 == PAIR_TOKEN) {
+                    revert("Only buying uAssets supported");
+                } else {
+                    console.log("Buying uAssets");
+                    liquidityDelta = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, report.liquidity);
+                    console.log("Liquidity delta:", liquidityDelta);
+                }
+
+                (uint256 amount1Out, uint160 sqrtPriceAfter) = lowerVirtualPrice[poolId].quoteExactInputZeroForOne(
+                    uint128(liquidityDelta),
+                    sqrtPriceLowerX96,
+                    uint256(-swapParams.amountSpecified)
+                );
+
+                int128 net0 = SafeCast.toInt128(-swapParams.amountSpecified);
+                int128 net1 = SafeCast.toInt128(-int256(amount1Out));
+
+                key.currency0.take(poolManager, MERCHANT, uint256(-swapParams.amountSpecified), true);
+
+                address w = Currency.unwrap(key.currency1);
+                merchantController.mintFromHook(w, address(this), amount1Out);
+                IERC20(w).approve(address(poolManager), amount1Out);
+                key.currency1.settle(poolManager, address(this), amount1Out, false);
+
+                // // Cover deficits prioritizing claims and ERC20 balance of PM (INVENTORY)
+                // _settleDeficits(key, net0, net1);
+
+                // // Positive net -> claims (mint claims to hook on behalf of MERCHANT)
+                // _takeSurplusToClaims(key, net0, net1);
+
+                BeforeSwapDelta delta = toBeforeSwapDelta(
+                    int128(SafeCast.toInt128(-swapParams.amountSpecified)), // Specified amount (input delta)
+                    int128(SafeCast.toInt128(-int256(amount1Out))) // Unspecified amount (output delta)
+                );
+                console.log("Before swap delta:");
+                console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
+                console.log("Unspecified delta:", BeforeSwapDeltaLibrary.getUnspecifiedDelta(delta));
+
+                return (BaseHook.beforeSwap.selector, delta, 0);
+
+            } else {
+                revert("Only exact input supported");
+            }
+        } else {
+            revert("Only zero for one supported");
+        }
+
+        // // Compute the range and liquidity based on oracle and current pool status
+        // (int24 tickLower, int24 tickUpper, uint256 liquidity) = _computeReport(key, report, swapParams.zeroForOne);
+
+        // console.log("Compute report:");
+        // console.log("Tick lower:", tickLower);
+        // console.log("Tick upper:", tickUpper);
+        // console.log("Liquidity:", liquidity);
+
+        // if (liquidity == 0) return (BaseHook.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
+
+        // // Create the JIT position
+        // _createJitPosition(key, swapParams.zeroForOne, tickLower, tickUpper, liquidity);
     }
 
     function _afterSwap(address sender, PoolKey calldata key, SwapParams calldata params, BalanceDelta, bytes calldata)
@@ -209,211 +273,213 @@ contract UniversalJitHook is BaseHook, Ownable {
         override
         returns (bytes4, int128)
     {
-        console.log("ENTERING AFTER SWAP HOOK");
-        console.log("Sender:", sender);
+        // console.log("ENTERING AFTER SWAP HOOK");
+        // console.log("Sender:", sender);
 
-        // Debug log the current tick
-        int24 currentTick = _tickFromSqrtPrice(key);
-        console.log("AFTER SWAP - Current tick:", currentTick);
+        // // Debug log the current tick
+        // int24 currentTick = _tickFromSqrtPrice(key);
+        // console.log("AFTER SWAP - Current tick:", currentTick);
 
-        // Read the position from transient storage and return if there is no JIT position
-        PoolId poolId = key.toId();
-        TransientPosition memory transientPosition = TransientPositionLibrary.read(poolId);
-        if (transientPosition.liquidityDelta == 0) return (BaseHook.afterSwap.selector, 0);
+        // // Read the position from transient storage and return if there is no JIT position
+        // PoolId poolId = key.toId();
+        // TransientPosition memory transientPosition = TransientPositionLibrary.read(poolId);
+        // if (transientPosition.liquidityDelta == 0) return (BaseHook.afterSwap.selector, 0);
 
-        // Setup position and remove JIT
-        ModifyLiquidityParams memory mlParams = ModifyLiquidityParams({
-            tickLower: transientPosition.tickLower,
-            tickUpper: transientPosition.tickUpper,
-            liquidityDelta: - transientPosition.liquidityDelta,
-            salt: 0
-        });
-        (BalanceDelta exitDelta, BalanceDelta feesAccrued) = poolManager.modifyLiquidity(key, mlParams, bytes(""));
+        // // Setup position and remove JIT
+        // ModifyLiquidityParams memory mlParams = ModifyLiquidityParams({
+        //     tickLower: transientPosition.tickLower,
+        //     tickUpper: transientPosition.tickUpper,
+        //     liquidityDelta: - transientPosition.liquidityDelta,
+        //     salt: 0
+        // });
+        // (BalanceDelta exitDelta, BalanceDelta feesAccrued) = poolManager.modifyLiquidity(key, mlParams, bytes(""));
 
-        // Clear the position from transient storage
-        TransientPositionLibrary.clear(poolId);
+        // // Clear the position from transient storage
+        // TransientPositionLibrary.clear(poolId);
 
-        console.log("JIT remove - exitDelta0:", exitDelta.amount0());
-        console.log("JIT remove - exitDelta1:", exitDelta.amount1());
+        // console.log("JIT remove - exitDelta0:", exitDelta.amount0());
+        // console.log("JIT remove - exitDelta1:", exitDelta.amount1());
 
-        // Calculate the bonus to apply to the user using VirtualPrice functions,
-        // based on whether swap is exactInput or exactOutput
+        // // Calculate the bonus to apply to the user using VirtualPrice functions,
+        // // based on whether swap is exactInput or exactOutput
 
-        uint256 bonus = 0;
-        uint256 simAmount;
-        int128 hookDeltaUnspecified;
+        // uint256 bonus = 0;
+        // uint256 simAmount;
+        // int128 hookDeltaUnspecified;
 
-        int128 net0 = transientPosition.balanceDelta.amount0() + exitDelta.amount0();
-        int128 net1 = transientPosition.balanceDelta.amount1() + exitDelta.amount1();
-        console.log("NET delta0:", net0);
-        console.log("NET delta1:", net1);
+        // int128 net0 = transientPosition.balanceDelta.amount0() + exitDelta.amount0();
+        // int128 net1 = transientPosition.balanceDelta.amount1() + exitDelta.amount1();
+        // console.log("NET delta0:", net0);
+        // console.log("NET delta1:", net1);
 
-        bool outsideRange = currentTick < transientPosition.tickLower || currentTick > transientPosition.tickUpper;
+        // bool outsideRange = currentTick < transientPosition.tickLower || currentTick > transientPosition.tickUpper;
 
-        if (params.zeroForOne) {
-            uint160 sqrtPriceAfter;
-            if (params.amountSpecified > 0) {
-                console.log("Zero For One, exact out");
-                // User receives an exact amount of token1, pays token0 (input).
-                // Compute the virtual amount of token0 required for that output.
-                (simAmount, sqrtPriceAfter) = lowerVirtualPrice[poolId].quoteExactOutputZeroForOne(
-                    uint128(uint256(transientPosition.liquidityDelta)), // liquidity used in the position
-                    transientPosition.tickLower,
-                    transientPosition.tickUpper,
-                    uint256(params.amountSpecified)  // amount1Out
-                );
+        // if (params.zeroForOne) {
+        //     uint160 sqrtPriceAfter;
+        //     if (params.amountSpecified > 0) {
+        //         console.log("Zero For One, exact out");
+        //         // User receives an exact amount of token1, pays token0 (input).
+        //         // Compute the virtual amount of token0 required for that output.
+        //         (simAmount, sqrtPriceAfter) = lowerVirtualPrice[poolId].quoteExactOutputZeroForOne(
+        //             uint128(uint256(transientPosition.liquidityDelta)), // liquidity used in the position
+        //             transientPosition.tickLower,
+        //             transientPosition.tickUpper,
+        //             uint256(params.amountSpecified)  // amount1Out
+        //         );
 
-                // net0 is the JIT leg net exposure in token0: should be positive (hook receives token0 from the trader)
-                require(net0 > 0, "JIT: Net0 should be positive");
+        //         // net0 is the JIT leg net exposure in token0: should be positive (hook receives token0 from the trader)
+        //         require(net0 > 0, "JIT: Net0 should be positive");
 
-                uint256 actualIn = uint256(uint128(net0));
+        //         uint256 actualIn = uint256(uint128(net0));
 
-                // If the simulation says the user should receive more token0 than what the JIT leg actually collected,
-                // refund the user the difference as a bonus.
-                if (!outsideRange && simAmount > actualIn) {
-                    bonus = simAmount - actualIn;
-                    console.log("Bonus (0->1 exact out):", bonus);
+        //         // If the simulation says the user should receive more token0 than what the JIT leg actually collected,
+        //         // refund the user the difference as a bonus.
+        //         if (!outsideRange && simAmount > actualIn) {
+        //             bonus = simAmount - actualIn;
+        //             console.log("Bonus (0->1 exact out):", bonus);
 
-                    // Apply the bonus so the user effectively receives more token0 than what the JIT leg actually collected:
-                    // - Decrease the JIT leg token0 intake (net0 decreases -> the hook gets less token0 from the trader)
-                    // - Decrease hookDeltaUnspecified so that the extra token0 is refunded to the trader side
-                    net0 -= SafeCast.toInt128(uint128(bonus));
-                    hookDeltaUnspecified -= SafeCast.toInt128(uint128(bonus));
-                }
-            } else {
-                console.log("Zero For One, exact in");
-                console.log("Balance delta transient amount1:", transientPosition.balanceDelta.amount1());
-                console.log("Liquidity delta:", transientPosition.liquidityDelta);
+        //             // Apply the bonus so the user effectively receives more token0 than what the JIT leg actually collected:
+        //             // - Decrease the JIT leg token0 intake (net0 decreases -> the hook gets less token0 from the trader)
+        //             // - Decrease hookDeltaUnspecified so that the extra token0 is refunded to the trader side
+        //             net0 -= SafeCast.toInt128(uint128(bonus));
+        //             hookDeltaUnspecified -= SafeCast.toInt128(uint128(bonus));
+        //         }
+        //     } else {
+        //         console.log("Zero For One, exact in");
+        //         console.log("Balance delta transient amount1:", transientPosition.balanceDelta.amount1());
+        //         console.log("Liquidity delta:", transientPosition.liquidityDelta);
 
-                console.log("Transient position tick lower:", transientPosition.tickLower);
-                console.log("Transient position tick upper:", transientPosition.tickUpper);
+        //         console.log("Transient position tick lower:", transientPosition.tickLower);
+        //         console.log("Transient position tick upper:", transientPosition.tickUpper);
 
-                uint256 inputNetOfFees = uint256(-params.amountSpecified) - uint256(uint128(feesAccrued.amount0()));
+        //         uint256 inputNetOfFees = uint256(-params.amountSpecified) - uint256(uint128(feesAccrued.amount0()));
 
-                // User gets token1 for exact input token0, calculate virtual token1 out
-                (simAmount, sqrtPriceAfter) = lowerVirtualPrice[poolId].quoteExactInputZeroForOne(
-                    uint128(uint256(transientPosition.liquidityDelta)), // liquidity used in the position
-                    transientPosition.tickLower,
-                    transientPosition.tickUpper,
-                    inputNetOfFees // amount0In
-                );
+        //         // User gets token1 for exact input token0, calculate virtual token1 out
+        //         (simAmount, sqrtPriceAfter) = lowerVirtualPrice[poolId].quoteExactInputZeroForOne(
+        //             uint128(uint256(transientPosition.liquidityDelta)), // liquidity used in the position
+        //             transientPosition.tickLower,
+        //             transientPosition.tickUpper,
+        //             inputNetOfFees // amount0In
+        //         );
 
-                console.log("Sim amount:", simAmount);
-                console.log("Exit delta amount0:", exitDelta.amount0());
-                console.log("Exit delta amount1:", exitDelta.amount1());
+        //         console.log("Sim amount:", simAmount);
+        //         console.log("Exit delta amount0:", exitDelta.amount0());
+        //         console.log("Exit delta amount1:", exitDelta.amount1());
 
-                // net1 is the JIT leg net exposure in token1: should be negative (hook paid token1 to the trader)
-                require(net1 < 0, "JIT: Net1 should be negative");
+        //         // net1 is the JIT leg net exposure in token1: should be negative (hook paid token1 to the trader)
+        //         require(net1 < 0, "JIT: Net1 should be negative");
 
-                // Actual amount of token1 that the JIT leg delivered to the trader
-                uint256 actualOut = uint256(uint128(-net1));
+        //         // Actual amount of token1 that the JIT leg delivered to the trader
+        //         uint256 actualOut = uint256(uint128(-net1));
 
-                // If the simulation says the user should get more token1 than what the JIT leg actually delivered,
-                // refund the user the difference as a bonus.
-                if (!outsideRange && simAmount > actualOut) {
-                    bonus = simAmount - actualOut;
-                    console.log("Bonus (0->1 exact in):", bonus);
+        //         // If the simulation says the user should get more token1 than what the JIT leg actually delivered,
+        //         // refund the user the difference as a bonus.
+        //         if (!outsideRange && simAmount > actualOut) {
+        //             bonus = simAmount - actualOut;
+        //             console.log("Bonus (0->1 exact in):", bonus);
 
-                    // Apply the bonus so the user effectively receives more token1 than what the JIT leg actually delivered:
-                    // - Decrease the JIT leg token1 intake (net1 decreases -> the hook owes more token1 to the trader)
-                    // - Decrease hookDeltaUnspecified so that the extra token1 is refunded to the trader side
-                    net1 -= SafeCast.toInt128(uint128(bonus));
-                    hookDeltaUnspecified -= SafeCast.toInt128(uint128(bonus));
-                }
-            }
-            console.log("Sqrt price after:", sqrtPriceAfter);
-            sqrtPriceAfter = _max(sqrtPriceAfter, TickMath.getSqrtPriceAtTick(transientPosition.tickLower));
-            lowerVirtualPrice[poolId].update(sqrtPriceAfter);
-        } else {
-            uint160 sqrtPriceAfter;
-            if (params.amountSpecified > 0) {
-                console.log("One For Zero, exact out");
-                // User receives an exact amount of token0, pays token1 (input).
-                // Compute the virtual amount of token1 required for that output.
-                (simAmount, sqrtPriceAfter) = upperVirtualPrice[poolId].quoteExactOutputOneForZero(
-                    uint128(uint256(transientPosition.liquidityDelta)), // liquidity used in the position
-                    transientPosition.tickLower,
-                    transientPosition.tickUpper,
-                    uint256(params.amountSpecified) // amount0Out
-                );
+        //             // Apply the bonus so the user effectively receives more token1 than what the JIT leg actually delivered:
+        //             // - Decrease the JIT leg token1 intake (net1 decreases -> the hook owes more token1 to the trader)
+        //             // - Decrease hookDeltaUnspecified so that the extra token1 is refunded to the trader side
+        //             net1 -= SafeCast.toInt128(uint128(bonus));
+        //             hookDeltaUnspecified -= SafeCast.toInt128(uint128(bonus));
+        //         }
+        //     }
+        //     console.log("Sqrt price after:", sqrtPriceAfter);
+        //     sqrtPriceAfter = _max(sqrtPriceAfter, TickMath.getSqrtPriceAtTick(transientPosition.tickLower));
+        //     lowerVirtualPrice[poolId].update(sqrtPriceAfter);
+        // } else {
+        //     uint160 sqrtPriceAfter;
+        //     if (params.amountSpecified > 0) {
+        //         console.log("One For Zero, exact out");
+        //         // User receives an exact amount of token0, pays token1 (input).
+        //         // Compute the virtual amount of token1 required for that output.
+        //         (simAmount, sqrtPriceAfter) = upperVirtualPrice[poolId].quoteExactOutputOneForZero(
+        //             uint128(uint256(transientPosition.liquidityDelta)), // liquidity used in the position
+        //             transientPosition.tickLower,
+        //             transientPosition.tickUpper,
+        //             uint256(params.amountSpecified) // amount0Out
+        //         );
 
-                // net1 is the JIT leg net exposure in token1: should be positive (hook receives token1 from the trader)
-                require(net1 > 0, "JIT: Net1 should be positive");
+        //         // net1 is the JIT leg net exposure in token1: should be positive (hook receives token1 from the trader)
+        //         require(net1 > 0, "JIT: Net1 should be positive");
 
-                uint256 actualIn = uint256(uint128(net1));
+        //         uint256 actualIn = uint256(uint128(net1));
 
-                // If the simulation says the user should pay less token1 than what the JIT leg actually delivered,
-                // refund the user the difference as a bonus.
-                if (!outsideRange && simAmount > actualIn) {
-                    bonus = simAmount - actualIn;
-                    console.log("Bonus (1->0 exact out):", bonus);
+        //         // If the simulation says the user should pay less token1 than what the JIT leg actually delivered,
+        //         // refund the user the difference as a bonus.
+        //         if (!outsideRange && simAmount > actualIn) {
+        //             bonus = simAmount - actualIn;
+        //             console.log("Bonus (1->0 exact out):", bonus);
 
-                    // Apply the bonus so the user effectively pays less token1 than what the JIT leg actually delivered:
-                    // - Decrease the JIT leg token1 intake (net1 decreases -> the hook gets less token1 from the trader)
-                    // - Decrease hookDeltaUnspecified so that the extra token1 is refunded to the trader side
-                    net1 -= SafeCast.toInt128(uint128(bonus));
-                    hookDeltaUnspecified -= SafeCast.toInt128(uint128(bonus));
-                }
-            } else {
-                console.log("One For Zero, exact in");
-                console.log("Balance delta transient amount0:", transientPosition.balanceDelta.amount0());
-                console.log("Liquidity delta:", transientPosition.liquidityDelta);
+        //             // Apply the bonus so the user effectively pays less token1 than what the JIT leg actually delivered:
+        //             // - Decrease the JIT leg token1 intake (net1 decreases -> the hook gets less token1 from the trader)
+        //             // - Decrease hookDeltaUnspecified so that the extra token1 is refunded to the trader side
+        //             net1 -= SafeCast.toInt128(uint128(bonus));
+        //             hookDeltaUnspecified -= SafeCast.toInt128(uint128(bonus));
+        //         }
+        //     } else {
+        //         console.log("One For Zero, exact in");
+        //         console.log("Balance delta transient amount0:", transientPosition.balanceDelta.amount0());
+        //         console.log("Liquidity delta:", transientPosition.liquidityDelta);
 
-                uint256 inputNetOfFees = uint256(-params.amountSpecified) - uint256(uint128(feesAccrued.amount1()));
+        //         uint256 inputNetOfFees = uint256(-params.amountSpecified) - uint256(uint128(feesAccrued.amount1()));
 
-                // User gets token0 for exact input token1, calculate virtual token0 out
-                (simAmount, sqrtPriceAfter) = upperVirtualPrice[poolId].quoteExactInputOneForZero(
-                    uint128(uint256(transientPosition.liquidityDelta)), // liquidity used in the position
-                    transientPosition.tickLower,
-                    transientPosition.tickUpper,
-                    inputNetOfFees // amount1In
-                );
+        //         // User gets token0 for exact input token1, calculate virtual token0 out
+        //         (simAmount, sqrtPriceAfter) = upperVirtualPrice[poolId].quoteExactInputOneForZero(
+        //             uint128(uint256(transientPosition.liquidityDelta)), // liquidity used in the position
+        //             transientPosition.tickLower,
+        //             transientPosition.tickUpper,
+        //             inputNetOfFees // amount1In
+        //         );
 
-                console.log("Sim amount:", simAmount);
-                console.log("Exit delta amount0:", exitDelta.amount0());
-                console.log("Exit delta amount1:", exitDelta.amount1());
+        //         console.log("Sim amount:", simAmount);
+        //         console.log("Exit delta amount0:", exitDelta.amount0());
+        //         console.log("Exit delta amount1:", exitDelta.amount1());
                 
-                // net0 is the JIT leg net exposure in token0: should be negative (hook paid token0 to the trader)
-                require(net0 < 0, "JIT: Net0 should be negative");
+        //         // net0 is the JIT leg net exposure in token0: should be negative (hook paid token0 to the trader)
+        //         require(net0 < 0, "JIT: Net0 should be negative");
 
-                // Actual amount of token0 that the JIT leg delivered to the trader
-                uint256 actualOut = uint256(uint128(-net0));
+        //         // Actual amount of token0 that the JIT leg delivered to the trader
+        //         uint256 actualOut = uint256(uint128(-net0));
 
-                // If the simulation says the user should get more token0 than what the JIT leg actually delivered,
-                // refund the user the difference as a bonus.
-                if (!outsideRange && simAmount > actualOut) {
-                    bonus = simAmount - actualOut;
-                    console.log("Bonus (1->0 exact in):", bonus);
+        //         // If the simulation says the user should get more token0 than what the JIT leg actually delivered,
+        //         // refund the user the difference as a bonus.
+        //         if (!outsideRange && simAmount > actualOut) {
+        //             bonus = simAmount - actualOut;
+        //             console.log("Bonus (1->0 exact in):", bonus);
 
-                    // Apply the bonus so the user effectively gets more token0 than what the JIT leg actually delivered:
-                    // - Decrease the JIT leg token0 intake (net0 decreases -> the hook owes more token0 to the trader)
-                    // - Decrease hookDeltaUnspecified so that the extra token0 is refunded to the trader side
-                    net0 -= SafeCast.toInt128(uint128(bonus));
-                    hookDeltaUnspecified -= SafeCast.toInt128(uint128(bonus));
-                }
-            }
-            console.log("Sqrt price after:", sqrtPriceAfter);
-            sqrtPriceAfter = _min(sqrtPriceAfter, TickMath.getSqrtPriceAtTick(transientPosition.tickUpper));
+        //             // Apply the bonus so the user effectively gets more token0 than what the JIT leg actually delivered:
+        //             // - Decrease the JIT leg token0 intake (net0 decreases -> the hook owes more token0 to the trader)
+        //             // - Decrease hookDeltaUnspecified so that the extra token0 is refunded to the trader side
+        //             net0 -= SafeCast.toInt128(uint128(bonus));
+        //             hookDeltaUnspecified -= SafeCast.toInt128(uint128(bonus));
+        //         }
+        //     }
+        //     console.log("Sqrt price after:", sqrtPriceAfter);
+        //     sqrtPriceAfter = _min(sqrtPriceAfter, TickMath.getSqrtPriceAtTick(transientPosition.tickUpper));
 
 
-            console.log("Current sqrt price:", uint256(TickMath.getSqrtPriceAtTick(_tickFromSqrtPrice(key))));
+        //     console.log("Current sqrt price:", uint256(TickMath.getSqrtPriceAtTick(_tickFromSqrtPrice(key))));
             
-            upperVirtualPrice[poolId].update(sqrtPriceAfter);
-            require(upperVirtualPrice[poolId].virtualSqrtPriceX96 == sqrtPriceAfter, "Virtual price is not equal to sqrt price after");
-        }
+        //     upperVirtualPrice[poolId].update(sqrtPriceAfter);
+        //     require(upperVirtualPrice[poolId].virtualSqrtPriceX96 == sqrtPriceAfter, "Virtual price is not equal to sqrt price after");
+        // }
 
-        console.log("Hook delta unspecified:", hookDeltaUnspecified);
+        // console.log("Hook delta unspecified:", hookDeltaUnspecified);
 
-        console.log("Net0:", net0);
-        console.log("Net1:", net1);
+        // console.log("Net0:", net0);
+        // console.log("Net1:", net1);
 
-        // Cover deficits prioritizing claims and ERC20 balance of PM (INVENTORY)
-        _settleDeficits(key, net0, net1);
+        // // Cover deficits prioritizing claims and ERC20 balance of PM (INVENTORY)
+        // _settleDeficits(key, net0, net1);
 
-        // Positive net -> claims (mint claims to hook on behalf of MERCHANT)
-        _takeSurplusToClaims(key, net0, net1);
+        // // Positive net -> claims (mint claims to hook on behalf of MERCHANT)
+        // _takeSurplusToClaims(key, net0, net1);
 
-        return (BaseHook.afterSwap.selector, hookDeltaUnspecified);
+        // return (BaseHook.afterSwap.selector, hookDeltaUnspecified);
+
+        return (BaseHook.afterSwap.selector, 0);
     }
 
 

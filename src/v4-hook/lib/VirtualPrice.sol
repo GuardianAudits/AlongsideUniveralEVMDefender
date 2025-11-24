@@ -114,29 +114,24 @@ library VirtualPriceLibrary {
     function quoteExactInputZeroForOne(
         VirtualPrice memory virtualPrice,
         uint128 liquidity,
-        int24 tickLower,
-        int24 tickUpper,
+        uint160 sqrtPriceLower,
         uint256 amount0In
     ) internal pure returns (uint256 amount1Out, uint160 sqrtPriceAfter) {
-        int24 virtualTick = TickMath.getTickAtSqrtPrice(virtualPrice.virtualSqrtPriceX96);
-
-        console.log("Virtual tick:", virtualTick);
-        console.log("Tick upper:", tickUpper);
-        console.log("Tick lower:", tickLower);
-
-        (uint160 sqrtLower,, uint160 sqrtCurrent) = _validateRange(tickLower, virtualTick, virtualPrice.virtualSqrtPriceX96);
-        uint160 sqrtUpper = virtualPrice.virtualSqrtPriceX96;
-
+        uint160 sqrtCurrent = virtualPrice.virtualSqrtPriceX96;
         if (liquidity == 0 || amount0In == 0) return (0, sqrtCurrent);
+        if (sqrtPriceLower >= sqrtCurrent) revert InvalidVirtualRange();
 
-        uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtLower, sqrtCurrent, liquidity, true);
+        uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtPriceLower, sqrtCurrent, liquidity, true);
         if (amount0In >= maxAmount0) {
-            amount1Out = SqrtPriceMath.getAmount1Delta(sqrtLower, sqrtCurrent, liquidity, true);
-            return (amount1Out, sqrtLower);
+            // NOTE: Maybe in the future we can return the max amount and adjust with the delta, for now we just revert
+            revert InsufficientVirtualLiquidity();
         }
 
         uint160 sqrtNext = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount0In, true);
-        amount1Out = SqrtPriceMath.getAmount1Delta(sqrtNext, sqrtCurrent, liquidity, true);
+        amount1Out = SqrtPriceMath.getAmount1Delta(sqrtNext, sqrtCurrent, liquidity, false);
+
+        // TODO: Invariant, remove after testing
+        require(sqrtNext >= sqrtPriceLower, "INVARIANT: sqrtNext >= sqrtPriceLower");
         return (amount1Out, sqrtNext);
     }
 

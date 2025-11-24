@@ -68,7 +68,7 @@ contract UniversalJitHookTest is Test, Deployers {
         // Deploys all required artifacts.
         deployArtifacts();
         address flags = address(
-            uint160(Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG ) ^ (0x4444 << 144) // Namespace the hook to avoid collisions
+            uint160(Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG ) ^ (0x4444 << 144) // Namespace the hook to avoid collisions
         );
 
         // Deploy the oracle
@@ -140,6 +140,76 @@ contract UniversalJitHookTest is Test, Deployers {
         poolManager.initialize(poolKey, Constants.SQRT_PRICE_1_1);
 
         vm.warp(block.timestamp + 1 days);
+    }
+
+    function test_normalSwap_0_to_1() public {
+        // Report a price for the pool
+        console.log("Test poolId:", uint256(PoolId.unwrap(poolId)));
+        LegacyOracleUpdate memory update = LegacyOracleUpdate({
+            poolId: poolId,
+            tickPrice: 0,
+            spread: 60,
+            range: 120,
+            liquidity: 10 ether
+        });
+        _pushOracleUpdate(update);
+
+        // Perform a test swap
+        uint256 amountIn = 1e18;
+
+        vm.startPrank(user);
+        BalanceDelta swapDelta = swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: 0, // Very bad, but we want to allow for unlimited price impact
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: user,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        // Verify the swap completed successfully
+        console.log("--------------------------------");
+        console.log("-Swap completed successfully!");
+        console.log("Swap delta amount0:", int256(swapDelta.amount0()));
+        console.log("Swap delta amount1:", int256(swapDelta.amount1()));
+        console.log("--------------------------------");
+    }
+
+    function test_allLiquiditySwap_0_to_1() public {
+        // Report a price for the pool
+        console.log("Test poolId:", uint256(PoolId.unwrap(poolId)));
+        LegacyOracleUpdate memory update = LegacyOracleUpdate({
+            poolId: poolId,
+            tickPrice: 0,
+            spread: 60,
+            range: 120,
+            liquidity: 10 ether
+        });
+        _pushOracleUpdate(update);
+
+        // Perform a test swap
+        uint256 amountIn = 20e18;
+
+        vm.startPrank(user);
+        BalanceDelta swapDelta = swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: 0, // Very bad, but we want to allow for unlimited price impact
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: user,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        // Verify the swap completed successfully
+        console.log("--------------------------------");
+        console.log("-Swap completed successfully!");
+        console.log("Swap delta amount0:", int256(swapDelta.amount0()));
+        console.log("Swap delta amount1:", int256(swapDelta.amount1()));
+        console.log("--------------------------------");
     }
 
     function test_ReportAndSwapThroughPool_0_to_1() public {
