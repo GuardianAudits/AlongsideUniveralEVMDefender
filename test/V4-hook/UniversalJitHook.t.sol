@@ -1797,7 +1797,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     }
 
 
-    function test_normalSwap_0_to_1() public {
+    function test_normalSwap_0_to_1_exactInput() public {
         // Report a price for the pool
         console.log("Test poolId:", uint256(PoolId.unwrap(poolId)));
         _pushOracleUpdate(UniversalJITOracle.OracleUpdate({
@@ -1832,7 +1832,42 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         console.log("--------------------------------");
     }
 
-    function test_normalSwap_1_to_0() public {
+    function test_normalSwap_0_to_1_exactOutput() public {
+        // Report a price for the pool
+        console.log("Test poolId:", uint256(PoolId.unwrap(poolId)));
+        _pushOracleUpdate(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -60,
+            jitUpperTick: 60,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
+            liquidity: 10 ether
+        }));
+
+        // Perform a test swap
+        uint256 amountOut = 1e18;
+
+        vm.startPrank(USER);
+        BalanceDelta swapDelta = swapRouter.swapTokensForExactTokens({
+            amountOut: amountOut,
+            amountInMax: type(uint256).max, // Very bad, but we want to allow for unlimited price impact
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        // Verify the swap completed successfully
+        console.log("--------------------------------");
+        console.log("Swap completed successfully!");
+        console.log("Swap delta amount0:", int256(swapDelta.amount0()));
+        console.log("Swap delta amount1:", int256(swapDelta.amount1()));
+        console.log("--------------------------------");
+    }
+
+    function test_normalSwap_1_to_0_exactInput() public {
         // Report a price for the pool
         console.log("Test poolId:", uint256(PoolId.unwrap(poolId)));
         _pushOracleUpdate(UniversalJITOracle.OracleUpdate({
@@ -1851,6 +1886,41 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         BalanceDelta swapDelta = swapRouter.swapExactTokensForTokens({
             amountIn: amountIn,
             amountOutMin: 0, // Very bad, but we want to allow for unlimited price impact
+            zeroForOne: false,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        // Verify the swap completed successfully
+        console.log("--------------------------------");
+        console.log("Swap completed successfully!");
+        console.log("Swap delta amount0:", int256(swapDelta.amount0()));
+        console.log("Swap delta amount1:", int256(swapDelta.amount1()));
+        console.log("--------------------------------");
+    }
+
+    function test_normalSwap_1_to_0_exactOutput() public {
+        // Report a price for the pool
+        console.log("Test poolId:", uint256(PoolId.unwrap(poolId)));
+        _pushOracleUpdate(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -60,
+            jitUpperTick: 60,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
+            liquidity: 10 ether
+        }));
+
+        // Perform a test swap
+        uint256 amountOut = 1e18;
+
+        vm.startPrank(USER);
+        BalanceDelta swapDelta = swapRouter.swapTokensForExactTokens({
+            amountOut: amountOut,
+            amountInMax: type(uint256).max, // Very bad, but we want to allow for unlimited price impact
             zeroForOne: false,
             poolKey: poolKey,
             hookData: Constants.ZERO_BYTES,

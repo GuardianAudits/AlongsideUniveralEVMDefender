@@ -290,14 +290,14 @@ contract UniversalJitHook is BaseHook, Ownable {
             liquidity,
             sqrtPriceUpperX96,
             sqrtPriceLowerX96,
-            amountIn
+            amountOut
         );
 
         lowerVirtualPrice[key.toId()].update(sqrtPriceAfter);
 
         delta = toBeforeSwapDelta(
-            int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
-            int128(SafeCast.toInt128(-int256(amount1Out))) // Unspecified amount (output delta)
+            int128(SafeCast.toInt128(amountOut)), // Specified amount (input delta)
+            int128(SafeCast.toInt128(-int256(amount0In))) // Unspecified amount (output delta)
         );
         console.log("Before swap delta:");
         console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
@@ -305,13 +305,13 @@ contract UniversalJitHook is BaseHook, Ownable {
 
         if (key.currency0 == PAIR_TOKEN) {
             console.log("--- Buying uAssets ---");
-            _takeUSDC(amountIn);
-            _settleUAsset(key.currency1, amount1Out);
+            _takeUSDC(amountOut);
+            _settleUAsset(key.currency1, amount0In);
 
         } else {
             console.log("--- Selling uAssets ---");
-            _takeUAsset(key.currency0, amountIn);
-            _settleUSDC(amount1Out);
+            _takeUAsset(key.currency0, amountOut);
+            _settleUSDC(amount0In);
         }
     }
 
@@ -346,18 +346,18 @@ contract UniversalJitHook is BaseHook, Ownable {
     }
 
     function _exactOutputOneToZero(PoolKey calldata key, uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity, uint256 amountOut) internal returns (BeforeSwapDelta delta) {
-        (uint256 amount0Out, uint160 sqrtPriceAfter) = VirtualPriceLibrary.quoteExactInputOneForZero(
+        (uint256 amount1In, uint160 sqrtPriceAfter) = VirtualPriceLibrary.quoteExactOutputOneForZero(
             liquidity,
             sqrtPriceLowerX96,
             sqrtPriceUpperX96,
-            amountIn
+            amountOut
         );
 
         upperVirtualPrice[key.toId()].update(sqrtPriceAfter);
 
         delta = toBeforeSwapDelta(
-            int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
-            int128(SafeCast.toInt128(-int256(amount0Out))) // Unspecified amount (output delta)
+            int128(SafeCast.toInt128(amountOut)), // Specified amount (input delta)
+            int128(SafeCast.toInt128(-int256(amount1In))) // Unspecified amount (output delta)
         );
         console.log("Before swap delta:");
         console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
@@ -365,13 +365,13 @@ contract UniversalJitHook is BaseHook, Ownable {
 
         if (key.currency1 == PAIR_TOKEN) {
             console.log("--- Buying uAssets ---");
-            _takeUSDC(amountIn);
-            _settleUAsset(key.currency0, amount0Out);
+            _takeUSDC(amountOut);
+            _settleUAsset(key.currency0, amount1In);
 
         } else {
             console.log("--- Selling uAssets ---");
-            _takeUAsset(key.currency1, amountIn);
-            _settleUSDC(amount0Out);
+            _takeUAsset(key.currency1, amountOut);
+            _settleUSDC(amount1In);
         }
     }
 
