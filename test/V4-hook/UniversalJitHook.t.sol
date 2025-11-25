@@ -2138,6 +2138,137 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertTrue(swap10.amount0() != 0 && swap01.amount1() != 0, "Swaps should execute");
     }
 
+    function test_sweepAfterSwap_0_to_1_burnsClaims() public {
+        _pushOracleUpdate(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -60,
+            jitUpperTick: 60,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
+            liquidity: 10 ether
+        }));
+
+        uint256 uClaimsBefore = poolManager.balanceOf(address(hook), currencyUasset.toId());
+        uint256 pClaimsBefore = poolManager.balanceOf(address(hook), currencyUsdc.toId());
+
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: 1e18,
+            amountOutMin: 0,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        uint256 uClaimsAfterSwap = poolManager.balanceOf(address(hook), currencyUasset.toId());
+        uint256 pClaimsAfterSwap = poolManager.balanceOf(address(hook), currencyUsdc.toId());
+        assertTrue(uClaimsAfterSwap > uClaimsBefore || pClaimsAfterSwap > pClaimsBefore, "claims should increase");
+
+        uint256 supplyBeforeSweep = uasset.totalSupply();
+        hook.sweepToMerchant(poolKey);
+
+        assertEq(poolManager.balanceOf(address(hook), currencyUasset.toId()), 0, "uAsset claims cleared");
+        assertEq(poolManager.balanceOf(address(hook), currencyUsdc.toId()), 0, "USDC claims cleared");
+        // uAssets are burned via merchant controller
+        assertEq(uasset.balanceOf(address(hook)), 0, "hook should not retain uAsset");
+        // Claims burned, so poolManager should not hold uAsset for hook
+        assertEq(uasset.balanceOf(address(poolManager)), 0, "pool manager should not retain uAsset for hook");
+        assertLe(uasset.totalSupply(), supplyBeforeSweep, "total supply should not increase after burn");
+    }
+
+    function test_sweepAfterSwap_1_to_0_clearsPairClaims() public {
+        _pushOracleUpdate(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -60,
+            jitUpperTick: 60,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
+            liquidity: 10 ether
+        }));
+
+        uint256 pairClaimsBefore = poolManager.balanceOf(address(hook), currencyUsdc.toId());
+
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: 1e18,
+            amountOutMin: 0,
+            zeroForOne: false,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        uint256 pairClaimsAfterSwap = poolManager.balanceOf(address(hook), currencyUsdc.toId());
+        uint256 merchantAfterSwap = usdc.balanceOf(MERCHANT);
+        assertGe(pairClaimsAfterSwap, pairClaimsBefore, "pair claims should not decrease after swap");
+
+        hook.sweepToMerchant(poolKey);
+
+        uint256 merchantAfterSweep = usdc.balanceOf(MERCHANT);
+        assertEq(poolManager.balanceOf(address(hook), currencyUsdc.toId()), 0, "pair claims cleared");
+        assertEq(poolManager.balanceOf(address(hook), currencyUasset.toId()), 0, "uAsset claims cleared");
+        assertEq(usdc.balanceOf(address(hook)), 0, "hook should not retain USDC");
+        assertEq(merchantAfterSweep, merchantAfterSwap + pairClaimsAfterSwap, "merchant should receive pair claims");
+    }
+
+    function test_sweepAlternatingSwaps_clearsAllClaims() public {
+        _pushOracleUpdate(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -60,
+            jitUpperTick: 60,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
+            liquidity: 10 ether
+        }));
+
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: 5e17,
+            amountOutMin: 0,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        swapRouter.swapExactTokensForTokens({
+            amountIn: 5e17,
+            amountOutMin: 0,
+            zeroForOne: false,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        assertTrue(
+            poolManager.balanceOf(address(hook), currencyUsdc.toId()) > 0
+                || poolManager.balanceOf(address(hook), currencyUasset.toId()) > 0,
+            "claims should accrue before sweep"
+        );
+
+        hook.sweepToMerchant(poolKey);
+
+        assertEq(poolManager.balanceOf(address(hook), currencyUsdc.toId()), 0, "pair claims cleared");
+        assertEq(poolManager.balanceOf(address(hook), currencyUasset.toId()), 0, "uAsset claims cleared");
+    }
+
+    function test_sweepNoClaimsIsNoop() public {
+        uint256 pairBefore = poolManager.balanceOf(address(hook), currencyUsdc.toId());
+        uint256 wrappedBefore = poolManager.balanceOf(address(hook), currencyUasset.toId());
+
+        hook.sweepToMerchant(poolKey);
+
+        assertEq(poolManager.balanceOf(address(hook), currencyUsdc.toId()), pairBefore, "pair claims unchanged");
+        assertEq(poolManager.balanceOf(address(hook), currencyUasset.toId()), wrappedBefore, "wrapped claims unchanged");
+    }
+
     function test_doubleSwap_0_to_1() public returns (uint256 output) {
         // Report a price for the pool
         console.log("Test poolId:", uint256(PoolId.unwrap(poolId)));
