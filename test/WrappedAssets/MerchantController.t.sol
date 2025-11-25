@@ -3,6 +3,7 @@ pragma solidity ^0.8.20;
 
 import {UniversalTestsBase} from "test/UniversalTestsBase.sol";
 import {MerchantController} from "src/assets/MerchantController.sol";
+import {MintLimiter} from "src/assets/MintLimiter.sol";
 import {WrappedAssetV2} from "src/assets/WrappedAssetV2.sol";
 import {Nonces} from "src/assets/lib/Nonces.sol";
 import {IAccessControl} from "openzeppelin-contracts/access/IAccessControl.sol";
@@ -314,9 +315,16 @@ contract MerchantControllerTests is UniversalTestsBase {
         bytes[] memory sigs = new bytes[](1);
         sigs[0] = _sign(USER_KEY, digest);
 
-        _executeRequestWithWitnesses(
-            request, params.account, sigs, true, IAccessControl.AccessControlUnauthorizedAccount.selector
+        vm.startPrank(params.account);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IAccessControl.AccessControlUnauthorizedAccount.selector,
+                vm.addr(USER_KEY),
+                merchantController.WITNESS_ROLE()
+            )
         );
+        merchantController.request(request, sigs);
+        vm.stopPrank();
     }
 
     function testZeroAmountOperationReverts() public {
@@ -337,7 +345,7 @@ contract MerchantControllerTests is UniversalTestsBase {
             _createOperation(MerchantController.OperationType.Mint, unlisted, 100);
 
         MerchantController.Request memory request = _createRequest(operations, params.account, 1, 1);
-        _signAndExecuteRequest(request, params.account, true, MerchantController.AssetNotSupported.selector);
+        _signAndExecuteRequest(request, params.account, true, MintLimiter.AssetNotWhitelisted.selector);
     }
 
     // ======================= HELPER FUNCTIONS =======================
