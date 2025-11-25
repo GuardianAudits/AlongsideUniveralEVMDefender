@@ -39,24 +39,112 @@ contract UniversalJITOracleTest is Test {
         // create a pseudo poolId
         poolId = PoolId.wrap(bytes32(uint256(123)));
 
-        // initial valid price
+        // Initial valid timestamp
         vm.warp(1000);
+    }
+
+    // Ensure the price is set and retrieved correctly
+    function test_SetAndGetPriceReportValues() public {
+        // Prepare valid ticks and ranges
+        int24 testLowerTick = -12345;
+        int24 testUpperTick = 45678;
+        uint16 testLowerRange = 101;
+        uint16 testUpperRange = 202;
+        uint128 testLiquidity = 100_000 ether;
+
+        // Advance time to pass MIN_FREQUENCY
+        vm.warp(block.timestamp + 7);
+        uint256 setTimestamp = block.timestamp;
+
+        // Set as reporter
         vm.prank(reporter);
         oracle.setPrice(UniversalJITOracle.OracleUpdate({
             poolId: poolId,
-            jitLowerTick: -60,
-            jitUpperTick: 60,
-            jitLowerRange: 120,
-            jitUpperRange: 120,
-            liquidity: 1_000_000
+            jitLowerTick: testLowerTick,
+            jitUpperTick: testUpperTick,
+            jitLowerRange: testLowerRange,
+            jitUpperRange: testUpperRange,
+            liquidity: testLiquidity
         }));
+
+        // Check getPrice
+        OracleReport memory rpt = oracle.getPrice(poolId);
+        assertEq(rpt.jitLowerTick, testLowerTick, "jitLowerTick mismatch");
+        assertEq(rpt.jitUpperTick, testUpperTick, "jitUpperTick mismatch");
+        assertEq(rpt.jitLowerRange, testLowerRange, "jitLowerRange mismatch");
+        assertEq(rpt.jitUpperRange, testUpperRange, "jitUpperRange mismatch");
+        assertEq(rpt.liquidity, testLiquidity, "liquidity mismatch");
+        assertApproxEqAbs(rpt.timestamp, setTimestamp, 1, "timestamp mismatch (small block drift ok)");
+
+        // Check safeGetPrice returns same values & not stale/zero
+        OracleReport memory rpt2 = oracle.safeGetPrice(poolId);
+        assertEq(rpt2.jitLowerTick, testLowerTick, "jitLowerTick (safeGetPrice) mismatch");
+        assertEq(rpt2.jitUpperTick, testUpperTick, "jitUpperTick (safeGetPrice) mismatch");
+        assertEq(rpt2.jitLowerRange, testLowerRange, "jitLowerRange (safeGetPrice) mismatch");
+        assertEq(rpt2.jitUpperRange, testUpperRange, "jitUpperRange (safeGetPrice) mismatch");
+        assertEq(rpt2.liquidity, testLiquidity, "liquidity (safeGetPrice) mismatch");
+        assertApproxEqAbs(rpt2.timestamp, setTimestamp, 1, "timestamp (safeGetPrice) mismatch");
     }
 
-    // function test_OnlyHookOnUpdateRound() public {
-    //     vm.expectRevert(UniversalJITOracle.NotHook.selector);
-    //     oracle.updateRoundAfterSwap(poolId, 0, 0, true);
-    // }
+    function test_SetAndGetMultiplePriceReports() public {
+        // Advance time to pass MIN_FREQUENCY for this block
+        vm.warp(block.timestamp + 9);
+        uint256 setTimestamp = block.timestamp;
 
+        UniversalJITOracle.OracleUpdate[] memory updates = new UniversalJITOracle.OracleUpdate[](3);
+        updates[0] = UniversalJITOracle.OracleUpdate({
+            poolId: PoolId.wrap(bytes32(uint256(1001))),
+            jitLowerTick: -123,
+            jitUpperTick: 456,
+            jitLowerRange: 10,
+            jitUpperRange: 20,
+            liquidity: 111 ether
+        });
+        updates[1] = UniversalJITOracle.OracleUpdate({
+            poolId: PoolId.wrap(bytes32(uint256(1002))),
+            jitLowerTick: -789,
+            jitUpperTick: 1011,
+            jitLowerRange: 15,
+            jitUpperRange: 25,
+            liquidity: 222 ether
+        });
+        updates[2] = UniversalJITOracle.OracleUpdate({
+            poolId: PoolId.wrap(bytes32(uint256(1003))),
+            jitLowerTick: 250,
+            jitUpperTick: 370,
+            jitLowerRange: 12,
+            jitUpperRange: 36,
+            liquidity: 333 ether
+        });
+
+        // Set with reporter
+        vm.prank(reporter);
+        oracle.setPrices(updates);
+
+        // Check all prices
+        for (uint256 i = 0; i < updates.length; i++) {
+            OracleReport memory rpt = oracle.getPrice(updates[i].poolId);
+            _assertReportMatches(rpt, updates[i], setTimestamp);
+
+            OracleReport memory safeRpt = oracle.safeGetPrice(updates[i].poolId);
+            _assertReportMatches(safeRpt, updates[i], setTimestamp);
+        }
+    }
+
+    function _assertReportMatches(
+        OracleReport memory rpt,
+        UniversalJITOracle.OracleUpdate memory expected,
+        uint256 timestamp
+    ) internal {
+        assertEq(rpt.jitLowerTick, expected.jitLowerTick, "jitLowerTick mismatch");
+        assertEq(rpt.jitUpperTick, expected.jitUpperTick, "jitUpperTick mismatch");
+        assertEq(rpt.jitLowerRange, expected.jitLowerRange, "jitLowerRange mismatch");
+        assertEq(rpt.jitUpperRange, expected.jitUpperRange, "jitUpperRange mismatch");
+        assertEq(rpt.liquidity, expected.liquidity, "liquidity mismatch");
+        assertApproxEqAbs(rpt.timestamp, timestamp, 1, "timestamp mismatch");
+    }
+
+    // Ensure only the reporter can set the price
     function test_SetPriceOnlyReporter() public {
         vm.expectRevert(); // not reporter
         oracle.setPrice(UniversalJITOracle.OracleUpdate({
@@ -69,33 +157,157 @@ contract UniversalJITOracleTest is Test {
         }));
     }
 
-    function test_InvalidInputs() public {
-        vm.warp(block.timestamp + 6);
-        // invalid tick alignment
-        vm.prank(reporter);
-        vm.expectRevert(UniversalJITOracle.InvalidJitLowerTick.selector);
+    // Ensure the minimum frequency between oracle updates is enforced
+    function test_MinFrequencyAndLiquidityEnforced() public {
+
+        // Set up initial oracle price at timestamp 1000
+        vm.startPrank(reporter);
         oracle.setPrice(UniversalJITOracle.OracleUpdate({
             poolId: poolId,
-            jitLowerTick: -65, // not multiple of spacing 10
+            jitLowerTick: -60,
             jitUpperTick: 60,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
+            liquidity: 1_000_000
+        }));
+        vm.stopPrank();
+
+        // Try to update at exactly the same timestamp, should revert
+        vm.startPrank(reporter);
+
+        vm.expectRevert(UniversalJITOracle.PriceFrequency.selector);
+        oracle.setPrice(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -50,
+            jitUpperTick: 70,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
+            liquidity: 2_000_000
+        }));
+
+        // Try to update at less than MIN_FREQUENCY after last update
+        vm.warp(1004); // MIN_FREQUENCY is 5, so 1000+5=1005 needed
+        vm.expectRevert(UniversalJITOracle.PriceFrequency.selector);
+        oracle.setPrice(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -40,
+            jitUpperTick: 80,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
+            liquidity: 3_000_000
+        }));
+
+        vm.stopPrank();
+
+        // Now warp just enough to pass threshold, should succeed
+        vm.warp(1005);
+        vm.prank(reporter);
+        oracle.setPrice(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -40,
+            jitUpperTick: 80,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
+            liquidity: 3_000_000
+        }));
+    }
+
+    // Ensure invalid ticks and ranges revert
+    function test_InvalidTicksAndRanges() public {
+        // Advance time so we pass MIN_FREQUENCY check
+        vm.warp(block.timestamp + 10);
+
+        // 1. Test InvalidTicks: jitLowerTick > jitUpperTick
+        vm.prank(reporter);
+        vm.expectRevert(UniversalJITOracle.InvalidTicks.selector);
+        oracle.setPrice(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: 100,
+            jitUpperTick: 99,
             jitLowerRange: 120,
             jitUpperRange: 120,
             liquidity: 1
         }));
 
-        // invalid range (not multiple of spacing)
+        // 2. Test InvalidJitLowerRange: jitLowerRange == 0
         vm.prank(reporter);
         vm.expectRevert(UniversalJITOracle.InvalidJitLowerRange.selector);
         oracle.setPrice(UniversalJITOracle.OracleUpdate({
             poolId: poolId,
             jitLowerTick: -60,
             jitUpperTick: 60,
-            jitLowerRange: 0, // invalid
+            jitLowerRange: 0,
             jitUpperRange: 120,
+            liquidity: 1
+        }));
+
+        // 3. Test InvalidJitUpperRange: jitUpperRange == 0
+        vm.prank(reporter);
+        vm.expectRevert(UniversalJITOracle.InvalidJitUpperRange.selector);
+        oracle.setPrice(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -60,
+            jitUpperTick: 60,
+            jitLowerRange: 120,
+            jitUpperRange: 0,
+            liquidity: 1
+        }));
+
+        // 4. Test InvalidJitLowerRange: jitLowerTick - jitLowerRange < MIN_TICK
+        int24 badLowerTick = TickMath.MIN_TICK + 10;
+        uint16 largeLowerRange = 20;
+        vm.prank(reporter);
+        vm.expectRevert(UniversalJITOracle.InvalidJitLowerRange.selector);
+        oracle.setPrice(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: badLowerTick,
+            jitUpperTick: 100,
+            jitLowerRange: largeLowerRange,
+            jitUpperRange: 120,
+            liquidity: 1
+        }));
+
+        // 5. Test InvalidJitUpperRange: jitUpperTick + jitUpperRange > MAX_TICK
+        int24 badUpperTick = TickMath.MAX_TICK - 10;
+        uint16 largeUpperRange = 20;
+        vm.prank(reporter);
+        vm.expectRevert(UniversalJITOracle.InvalidJitUpperRange.selector);
+        oracle.setPrice(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -100,
+            jitUpperTick: badUpperTick,
+            jitLowerRange: 120,
+            jitUpperRange: largeUpperRange,
             liquidity: 1
         }));
     }
 
+    // Ensure safeGetPrice reverts if the price is stale
+    function test_SafeGetPriceRevertsIfStale() public {
+        // Set up fresh price, should not revert
+        vm.warp(1005);
+        vm.prank(reporter);
+        oracle.setPrice(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -80,
+            jitUpperTick: 90,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
+            liquidity: 1_234_567
+        }));
+
+        // safeGetPrice should work now
+        oracle.safeGetPrice(poolId);
+
+        // Advance time past the STALE_THRESHOLD (30 seconds)
+        vm.warp(1005 + 31);
+
+        // Now safeGetPrice should revert with StalePrice
+        vm.expectRevert(UniversalJITOracle.StalePrice.selector);
+        oracle.safeGetPrice(poolId);
+    }
+
+    // Ensure the max delta tick boundary is enforced
     function test_MaxDeltaTickBoundary() public {
         // Advance time to pass MIN_FREQUENCY
         vm.warp(block.timestamp + 6);
@@ -124,236 +336,22 @@ contract UniversalJITOracleTest is Test {
         }));
     }
 
-    function test_SafeGetPriceNotStale() public view {
-        OracleReport memory rpt = oracle.getPrice(poolId);
-        // timestamp fresh due to setUp; ensure below stale threshold
-        assertTrue(rpt.timestamp + oracle.STALE_THRESHOLD() >= block.timestamp, "should not be stale");
-    }
-
-    // function test_UpdateRoundNoChangeWhenOnBoundary() public {
-    //     // Move time to avoid PriceFrequency issues later
-    //     vm.warp(block.timestamp + 6);
-    //     // Call as hook
-    //     vm.prank(hook);
-    //     oracle.updateRoundAfterSwap(poolId, 0, -60, true); // currentTick == jitLowerTick → no change
-    //     OracleReport memory rpt = oracle.getPrice(poolId);
-    //     assertEq(rpt.jitLowerTick, -60, "jitLowerTick unchanged");
-    //     assertEq(rpt.jitLowerRange, 120, "jitLowerRange unchanged");
-    // }
-
-    // function test_UpdateRoundZeroForOnePartialRangeConsumption() public {
-    //     vm.prank(hook);
-    //     oracle.updateRoundAfterSwap(poolId, 0, -67, true);
-    //     OracleReport memory rpt = oracle.getPrice(poolId);
-    //     assertEq(rpt.jitLowerTick, -67, "jitLowerTick should move to current tick");
-    //     assertEq(rpt.jitLowerRange, 113, "jitLowerRange should shrink by consumed ticks");
-    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, rpt);
-    // }
-
-    // function test_UpdateRoundZeroForOneFullRangeConsumption() public {
-    //     OracleReport memory pre = oracle.getPrice(poolId);
-    //     int24 targetTick = pre.jitLowerTick - int24(uint24(pre.jitLowerRange));
-
-    //     vm.prank(hook);
-    //     oracle.updateRoundAfterSwap(poolId, 0, targetTick, true);
-
-    //     OracleReport memory post = oracle.getPrice(poolId);
-    //     assertEq(post.jitLowerRange, 0, "jitLowerRange should collapse");
-    //     assertEq(post.jitLowerTick, targetTick, "jitLowerTick should anchor to lower bound");
-    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, post);
-    // }
-
-    // function test_UpdateRoundOneToZeroPartialRangeConsumption() public {
-    //     vm.prank(hook);
-    //     oracle.updateRoundAfterSwap(poolId, 0, 65, false);
-    //     OracleReport memory rpt = oracle.getPrice(poolId);
-    //     assertEq(rpt.jitUpperTick, 65, "jitUpperTick should move to current tick");
-    //     assertEq(rpt.jitUpperRange, 115, "jitUpperRange should shrink by consumed ticks");
-    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, rpt);
-    // }
-
-    // function test_UpdateRoundOneToZeroFullRangeConsumption() public {
-    //     OracleReport memory pre = oracle.getPrice(poolId);
-    //     int24 targetTick = pre.jitUpperTick + int24(uint24(pre.jitUpperRange));
-
-    //     vm.prank(hook);
-    //     oracle.updateRoundAfterSwap(poolId, 0, targetTick, false);
-
-    //     OracleReport memory post = oracle.getPrice(poolId);
-    //     assertEq(post.jitUpperRange, 0, "jitUpperRange should collapse");
-    //     assertEq(post.jitUpperTick, targetTick, "jitUpperTick should anchor to upper bound");
-    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, post);
-    // }
-
-    // function testFuzz_UpdateRoundZeroForOneMaintainsInvariants(uint256 moveTicks) public {
-    //     OracleReport memory pre = oracle.getPrice(poolId);
-    //     vm.assume(pre.jitLowerRange > 0);
-    //     uint256 bounded = bound(moveTicks, 1, uint256(pre.jitLowerRange));
-    //     int24 targetTick = pre.jitLowerTick - int24(int256(bounded));
-
-    //     vm.prank(hook);
-    //     oracle.updateRoundAfterSwap(poolId, 0, targetTick, true);
-
-    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, oracle.getPrice(poolId));
-    // }
-
-    // function testFuzz_UpdateRoundOneToZeroMaintainsInvariants(uint256 moveTicks) public {
-    //     OracleReport memory pre = oracle.getPrice(poolId);
-    //     vm.assume(pre.jitUpperRange > 0);
-    //     uint256 bounded = bound(moveTicks, 1, uint256(pre.jitUpperRange));
-    //     int24 targetTick = pre.jitUpperTick + int24(int256(bounded));
-
-    //     vm.prank(hook);
-    //     oracle.updateRoundAfterSwap(poolId, 0, targetTick, false);
-
-    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, oracle.getPrice(poolId));
-    // }
-
-    // function testFuzz_RandomizedStateZeroForOne(uint256 seed, uint256 moveSeed, uint128 liquiditySeed) public {
-    //     Random rand = new Random(bytes32(seed));
-    //     _randomizeInitialOracleState(rand);
-
-    //     OracleReport memory pre = oracle.getPrice(poolId);
-    //     vm.assume(pre.jitLowerRange > 0);
-
-    //     rand.setSeed(bytes32(moveSeed));
-    //     uint24 move = _randomRange(rand, pre.jitLowerRange);
-    //     int24 targetTick =
-    //         TickAlignment.nearestUsableTickLower(pre.jitLowerTick - int24(int256(uint256(move))), TICK_SPACING);
-
-    //     uint128 usedLiquidity = _randomUsedLiquidity(pre.liquidity, liquiditySeed);
-
-    //     vm.prank(hook);
-    //     oracle.updateRoundAfterSwap(poolId, usedLiquidity, targetTick, true);
-
-    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, oracle.getPrice(poolId));
-    // }
-
-    // function testFuzz_RandomizedStateOneToZero(uint256 seed, uint256 moveSeed, uint128 liquiditySeed) public {
-    //     Random rand = new Random(bytes32(seed));
-    //     _randomizeInitialOracleState(rand);
-
-    //     OracleReport memory pre = oracle.getPrice(poolId);
-    //     vm.assume(pre.jitUpperRange > 0);
-
-    //     rand.setSeed(bytes32(moveSeed));
-    //     uint24 move = _randomRange(rand, pre.jitUpperRange);
-    //     int24 targetTick =
-    //         TickAlignment.nearestUsableTickUpper(pre.jitUpperTick + int24(int256(uint256(move))), TICK_SPACING);
-
-    //     uint128 usedLiquidity = _randomUsedLiquidity(pre.liquidity, liquiditySeed);
-
-    //     vm.prank(hook);
-    //     oracle.updateRoundAfterSwap(poolId, usedLiquidity, targetTick, false);
-
-    //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, oracle.getPrice(poolId));
-    // }
-
-    // function _randomizeInitialOracleState(Random rand) internal {
-    //     int24 minTick = TickMath.MIN_TICK + SAFE_MARGIN;
-    //     int24 maxTick = TickMath.MAX_TICK - SAFE_MARGIN;
-    //     if (minTick >= maxTick) {
-    //         minTick = TickMath.MIN_TICK + TICK_SPACING;
-    //         maxTick = TickMath.MAX_TICK - TICK_SPACING;
-    //     }
-
-    //     OracleReport memory current = oracle.getPrice(poolId);
-    //     uint256 iterations = rand.randomUint256Bounded(5) + 1;
-    //     int24 maxDeltaSlots = MAX_DELTA_TICK / TICK_SPACING;
-    //     if (maxDeltaSlots == 0) maxDeltaSlots = 1;
-
-    //     for (uint256 i = 0; i < iterations; i++) {
-    //         int256 rawSlots = rand.randomInt256Bounded(-int256(maxDeltaSlots), int256(maxDeltaSlots + 1));
-    //         if (rawSlots == 0) rawSlots = int256(int24(1));
-    //         int24 nextLower = current.jitLowerTick + int24(rawSlots) * TICK_SPACING;
-    //         if (nextLower < minTick) nextLower = minTick;
-    //         if (nextLower > maxTick - TICK_SPACING) nextLower = maxTick - TICK_SPACING;
-    //         nextLower = TickAlignment.nearestUsableTickLower(nextLower, TICK_SPACING);
-
-    //         uint256 upperSlots = rand.randomUint256Bounded(200) + 1;
-    //         int24 nextUpper = nextLower + int24(int256(upperSlots) * int256(int24(TICK_SPACING)));
-    //         if (nextUpper > maxTick) {
-    //             nextUpper = maxTick;
-    //         }
-    //         if (nextUpper <= nextLower) {
-    //             nextUpper = nextLower + TICK_SPACING;
-    //         }
-    //         nextUpper = TickAlignment.nearestUsableTickUpper(nextUpper, TICK_SPACING);
-
-    //         uint24 lowerRange = _randomRange(rand, uint24(MAX_RANGE_MULT * TICK_SPACING_U));
-    //         uint24 upperRange = _randomRange(rand, uint24(MAX_RANGE_MULT * TICK_SPACING_U));
-    //         uint128 liquidity = _randomUsedLiquidity(type(uint128).max - 1, uint128(rand.randomUint256()));
-    //         if (liquidity == 0) liquidity = 1;
-
-    //         _transitionOracleState(nextLower, nextUpper, lowerRange, upperRange, liquidity);
-    //         current = oracle.getPrice(poolId);
-    //     }
-    // }
-
-    function _randomRange(Random rand, uint24 maxRange) internal returns (uint24) {
-        uint24 slots = maxRange / TICK_SPACING_U;
-        if (slots == 0) return TICK_SPACING_U;
-        uint24 slot = uint24(rand.randomUint256Bounded(slots)) + 1;
-        return slot * TICK_SPACING_U;
-    }
-
-    function _randomUsedLiquidity(uint256 roundLiquidity, uint128 seed) internal pure returns (uint128) {
-        if (roundLiquidity == 0) return 0;
-        uint256 cap = roundLiquidity;
-        if (cap > type(uint128).max) cap = type(uint128).max;
-        return uint128(uint256(seed) % (cap + 1));
-    }
-
-    function _transitionOracleState(
-        int24 targetLowerTick,
-        int24 targetUpperTick,
-        uint24 targetLowerRange,
-        uint24 targetUpperRange,
-        uint128 liquidity
-    ) internal {
-        OracleReport memory current = oracle.getPrice(poolId);
-
-        while (current.jitLowerTick != targetLowerTick) {
-            int24 diff = targetLowerTick - current.jitLowerTick;
-            int24 step;
-            int24 spacing = TICK_SPACING;
-            int24 maxStep = (MAX_DELTA_TICK / spacing) * spacing;
-            if (maxStep == 0) maxStep = spacing;
-            int24 absDiff = diff >= 0 ? diff : -diff;
-            int24 bounded = absDiff < maxStep ? absDiff : maxStep;
-            if (bounded == 0) bounded = spacing;
-            step = diff >= 0 ? bounded : -bounded;
-
-            if (step == 0) break;
-
-            int24 nextLower = current.jitLowerTick + step;
-            _writeOracleState(nextLower, targetUpperTick, targetLowerRange, targetUpperRange, liquidity);
-            current = oracle.getPrice(poolId);
-        }
-
-        _writeOracleState(targetLowerTick, targetUpperTick, targetLowerRange, targetUpperRange, liquidity);
-    }
-
-    function _writeOracleState(
-        int24 lowerTick,
-        int24 upperTick,
-        uint24 lowerRange,
-        uint24 upperRange,
-        uint128 liquidity
-    ) internal {
-        if (liquidity == 0) liquidity = 1;
-        vm.warp(block.timestamp + oracle.MIN_FREQUENCY() + 1);
+    // Ensure safeGetPrice reverts if the liquidity is zero
+    function test_SafeGetPriceRevertsIfZeroLiquidity() public {
+        // Set price with zero liquidity
+        vm.warp(1005);
         vm.prank(reporter);
-        oracle.setPrice(
-            UniversalJITOracle.OracleUpdate({
-                poolId: poolId,
-                jitLowerTick: lowerTick,
-                jitUpperTick: upperTick,
-                jitLowerRange: uint16(lowerRange),
-                jitUpperRange: uint16(upperRange),
-                liquidity: liquidity
-            })
-        );
-    }
+        oracle.setPrice(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -80,
+            jitUpperTick: 90,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
+            liquidity: 0 // zero liquidity
+        }));
 
+        // safeGetPrice should revert with ZeroLiquidity
+        vm.expectRevert(UniversalJITOracle.ZeroLiquidity.selector);
+        oracle.safeGetPrice(poolId);
+    }
 }

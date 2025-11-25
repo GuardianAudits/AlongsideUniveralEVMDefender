@@ -55,8 +55,7 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     error SpreadTooSmall();
     error StalePrice();
 
-    error InvalidJitLowerTick();
-    error InvalidJitUpperTick();
+    error InvalidTicks();
     error InvalidJitLowerRange();
     error InvalidJitUpperRange();
     error ZeroLiquidity();
@@ -110,17 +109,8 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     }
 
     function _setPrice(OracleUpdate memory update) internal {
-        // NOTE: Sell is zeroForOne, buy is !zeroForOne, not uAsset-Pair
-
-        // The lower tick must be below the upper tick
-        if (update.jitLowerTick > update.jitUpperTick) revert InvalidJitLowerTick();
-
-        // Check that the ticks are within the min and max tick
-        if (!_checkTick(update.jitLowerTick)) revert InvalidJitLowerTick();
-        if (!_checkTick(update.jitUpperTick)) revert InvalidJitUpperTick();
-
-        if (!_checkRange(update.jitLowerRange)) revert InvalidJitLowerRange();
-        if (!_checkRange(update.jitUpperRange)) revert InvalidJitUpperRange();
+        // Check that the ticks and ranges are valid
+        _checkTicksAndRange(update);
 
         // Get the current oracle round
         OracleRound memory currentRound = oracleReports[update.poolId];
@@ -133,24 +123,13 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
             revert PriceFrequency();
         }
 
-        // Check that the delta between the current and last tick price is less than MAX_DELTA_TICK
-        int24 delta = update.jitLowerTick - currentRound.jitLowerTick;
-        if (delta > MAX_DELTA_TICK || delta < -MAX_DELTA_TICK) {
-            revert MaxDeltaTickExceeded();
+        // If not the first time being updated, check that the delta between the current and last tick price is less than MAX_DELTA_TICK
+        if (currentRound.timestamp != 0) {
+            int24 delta = update.jitLowerTick - currentRound.jitLowerTick;
+            if (delta > MAX_DELTA_TICK || delta < -MAX_DELTA_TICK) {
+                revert MaxDeltaTickExceeded();
+            }
         }
-
-        // Additional checks on spread and bounds:
-        // - Spread must be smaller than the range
-        // - Spread must be smaller than
-        // - tickPrice +/- spread within pool bounds
-        // int24 absSpread = _abs(update.spread);
-        // int24 absRange = _abs(update.range);
-        // if (absSpread > absRange) revert SpreadTooSmall();
-        // if (absSpread > TickMath.MAX_TICK) revert SpreadTooLarge();
-
-        // int24 lower = update.tickPrice - absSpread;
-        // int24 upper = update.tickPrice + absSpread;
-        // if (lower < TickMath.MIN_TICK || upper > TickMath.MAX_TICK) revert PriceOutOfBounds();
 
         oracleReports[update.poolId] = OracleRound({
             jitLowerTick: update.jitLowerTick,
@@ -162,11 +141,11 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
         });
     }
 
-    function _checkRange(uint16 range) private view returns (bool) {
-        return range != 0;
-    }
-
-    function _checkTick(int24 tick) private view returns (bool) {
-        return tick <= TickMath.MAX_TICK && tick >= TickMath.MIN_TICK;
+    function _checkTicksAndRange(OracleUpdate memory update) internal view {
+        if (update.jitLowerTick > update.jitUpperTick) revert InvalidTicks();
+        if (update.jitLowerRange == 0) revert InvalidJitLowerRange();
+        if (update.jitUpperRange == 0) revert InvalidJitUpperRange();
+        if (update.jitLowerTick - int24(uint24(update.jitLowerRange)) < TickMath.MIN_TICK) revert InvalidJitLowerRange();
+        if (update.jitUpperTick + int24(uint24(update.jitUpperRange)) > TickMath.MAX_TICK) revert InvalidJitUpperRange();
     }
 }
