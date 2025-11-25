@@ -526,38 +526,8 @@ contract UniversalJitHook is BaseHook, Ownable {
         return Currency.unwrap(currency) == Currency.unwrap(PAIR_TOKEN);
     }
 
-    function _tickFromSqrtPrice(PoolKey calldata key) internal view returns (int24 tick) {
-        (uint160 sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, key.toId());
-        // Compute the current active tick from the sqrt price
-        tick = TickMath.getTickAtSqrtPrice(sqrtPriceX96);
-    }
-
-    function _calculateLiquidityDelta(bool zeroForOne, int24 tickLower, int24 tickUpper, uint256 liquidity)
-        private
-        pure
-        returns (uint128)
-    {
-        uint160 sqrtPriceLowerX96 = TickMath.getSqrtPriceAtTick(tickLower);
-        uint160 sqrtPriceUpperX96 = TickMath.getSqrtPriceAtTick(tickUpper);
-
-        console.log("Calculating liquidity delta:");
-        console.log("Sqrt price lower X96: %s", sqrtPriceLowerX96);
-        console.log("Sqrt price upper X96: %s", sqrtPriceUpperX96);
-
-        return zeroForOne ? LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity) : LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity);
-    }
-
     function _min3(uint256 a, uint256 b, uint256 c) private pure returns (uint256) {
         uint256 m = a < b ? a : b;
         return m < c ? m : c;
     }
-
-    function _min(uint160 a, uint160 b) internal pure returns (uint160) {
-        return a < b ? a : b;
-    }
-
-    function _max(uint160 a, uint160 b) internal pure returns (uint160) {
-        return a > b ? a : b;
-    }
-
 }
