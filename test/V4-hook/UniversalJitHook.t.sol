@@ -2488,12 +2488,39 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     }
 
     function _pushOracleUpdate(UniversalJITOracle.OracleUpdate memory oracleUpdate) internal {
+
+        if (!_token0isPairToken()) {
+            oracleUpdate.jitLowerTick = 52890;
+            oracleUpdate.jitUpperTick = 52910;
+        } else {
+            oracleUpdate.jitLowerTick = -52910;
+            oracleUpdate.jitUpperTick = -52890;
+        }
+        
         vm.prank(ORACLE_REPORTER_ADDRESS);
         universalOracle.setPrice(oracleUpdate);
     }
+    
+    function _getNominalAmount(uint256 amount, bool zeroForOne) internal pure returns (uint256) {
+        if (_token0isPairToken()) {
+            if (zeroForOne) {
+                return amount / 1e12;
+            } else {
+                return amount;
+            }
+        } else {
+            return amount;
+        }
+    }
+
+    function _token0isPairToken() internal virtual returns (bool);
 }
 
 contract UniversalJitHookZeroPair is Deployers, UniversalJitHookTest {
+    function _token0isPairToken() internal override returns (bool) {
+        return true;
+    }
+
     function setUp() public {
         // Deploys all required artifacts.
         deployArtifacts();
@@ -2557,14 +2584,13 @@ contract UniversalJitHookZeroPair is Deployers, UniversalJitHookTest {
 
         // Set a random price for the pool
         vm.warp(block.timestamp + 5);
-        vm.prank(ORACLE_REPORTER_ADDRESS);
-        universalOracle.setPrice(UniversalJITOracle.OracleUpdate({
+        _pushOracleUpdate(UniversalJITOracle.OracleUpdate({
             poolId: poolId,
-            jitLowerTick: -20,
-            jitUpperTick: 20,
+            jitLowerTick: 52890,
+            jitUpperTick: 52910,
             jitLowerRange: 40,
             jitUpperRange: 40,
-            liquidity: 1
+            liquidity: 100 ether
         }));
         
         poolManager.initialize(poolKey, Constants.SQRT_PRICE_1_1);
@@ -2574,6 +2600,10 @@ contract UniversalJitHookZeroPair is Deployers, UniversalJitHookTest {
 }
 
 contract UniversalJitHookOnePair is Deployers, UniversalJitHookTest {
+    function _token0isPairToken() internal override returns (bool) {
+        return false;
+    }
+
     function setUp() public {
         // Deploys all required artifacts.
         deployArtifacts();
@@ -2637,14 +2667,13 @@ contract UniversalJitHookOnePair is Deployers, UniversalJitHookTest {
 
         // Set a random price for the pool
         vm.warp(block.timestamp + 5);
-        vm.prank(ORACLE_REPORTER_ADDRESS);
-        universalOracle.setPrice(UniversalJITOracle.OracleUpdate({
+        _pushOracleUpdate(UniversalJITOracle.OracleUpdate({
             poolId: poolId,
-            jitLowerTick: -20,
-            jitUpperTick: 20,
+            jitLowerTick: 52890,
+            jitUpperTick: 52910,
             jitLowerRange: 40,
             jitUpperRange: 40,
-            liquidity: 1
+            liquidity: 100 ether
         }));
         
         poolManager.initialize(poolKey, Constants.SQRT_PRICE_1_1);
