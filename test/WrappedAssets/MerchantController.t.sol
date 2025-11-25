@@ -7,6 +7,7 @@ import {MintLimiter} from "src/assets/MintLimiter.sol";
 import {WrappedAssetV2} from "src/assets/WrappedAssetV2.sol";
 import {Nonces} from "src/assets/lib/Nonces.sol";
 import {IAccessControl} from "openzeppelin-contracts/access/IAccessControl.sol";
+import {ERC20} from "openzeppelin-contracts/token/ERC20/ERC20.sol";
 
 contract MerchantControllerTests is UniversalTestsBase {
     struct AccountState {
@@ -269,6 +270,51 @@ contract MerchantControllerTests is UniversalTestsBase {
         assertEq(remainingLimit, expectedRemainingLimit);
     }
 
+    function testMintLimitReachedSingleRequest() public {
+        TestParameters memory params = _setupBaseTestParams();
+
+        // Lower the mint limit to a small value for this test
+        vm.prank(MULTISIG);
+        merchantController.setActorMintLimit(params.account, 100);
+
+        MerchantController.Operation[] memory operations =
+            _createOperation(MerchantController.OperationType.Mint, params.asset, 150);
+        MerchantController.Request memory request = _createRequest(operations, params.account, 1 hours, 1);
+
+        bytes[] memory sigs = new bytes[](1);
+        sigs[0] = _sign(WITNESS_KEY, merchantController.hashRequest(request));
+
+        vm.startPrank(params.account);
+        vm.expectRevert(abi.encodeWithSelector(MintLimiter.MintLimitReached.selector, 100, 150));
+        merchantController.request(request, sigs);
+        vm.stopPrank();
+    }
+
+    function testMintLimitReachedAcrossRequests() public {
+        TestParameters memory params = _setupBaseTestParams();
+
+        vm.prank(MULTISIG);
+        merchantController.setActorMintLimit(params.account, 150);
+
+        // First request within the limit
+        MerchantController.Operation[] memory ops1 =
+            _createOperation(MerchantController.OperationType.Mint, params.asset, 100);
+        MerchantController.Request memory req1 = _createRequest(ops1, params.account, 1 hours, 1);
+        _signAndExecuteRequest(req1, params.account, false, bytes4(0));
+
+        // Second request should exceed the limit
+        MerchantController.Operation[] memory ops2 =
+            _createOperation(MerchantController.OperationType.Mint, params.asset, 60);
+        MerchantController.Request memory req2 = _createRequest(ops2, params.account, 1 hours, 2);
+        bytes[] memory sigs2 = new bytes[](1);
+        sigs2[0] = _sign(WITNESS_KEY, merchantController.hashRequest(req2));
+
+        vm.startPrank(params.account);
+        vm.expectRevert(abi.encodeWithSelector(MintLimiter.MintLimitReached.selector, 150, 160));
+        merchantController.request(req2, sigs2);
+        vm.stopPrank();
+    }
+
     // ======================= AUTHENTICATION TESTS =======================
 
     function testInvalidWitnessCountWithNoSigners() public {
@@ -323,6 +369,161 @@ contract MerchantControllerTests is UniversalTestsBase {
                 merchantController.WITNESS_ROLE()
             )
         );
+        merchantController.request(request, sigs);
+        vm.stopPrank();
+    }
+
+    function testHookMintAndBurnRequireHook() public {
+        address recipient = makeAddr("recipient");
+
+        vm.expectRevert(MerchantController.InvalidRole.selector);
+        merchantController.mintFromHook(address(assets[0]), recipient, 10);
+
+        vm.expectRevert(MerchantController.InvalidRole.selector);
+        merchantController.burnFromHook(address(assets[0]), recipient, 10);
+    }
+
+    function testHookMintAndBurnSuccessWithDedicatedHook() public {
+        address hook = makeAddr("HOOK");
+        address recipient = makeAddr("recipient");
+
+        // Deploy an isolated controller with hook set
+        MerchantController.Operator[] memory operators = new MerchantController.Operator[](1);
+        operators[0] = MerchantController.Operator({role: merchantController.MERCHANT_ROLE(), operator: hook, mintLimit: 1_000_000 ether});
+        MerchantController controller =
+            new MerchantController(MULTISIG, operators, new address[](0), new uint256[](0), 1, hook);
+
+        // Grant price updater role and whitelist asset price
+        vm.startPrank(MULTISIG);
+        controller.grantRole(controller.MINT_LIMIT_ORACLE_UPDATER_ROLE(), MULTISIG);
+        vm.stopPrank();
+
+        // Deploy a simple asset bound to the new controller
+        HookAssetMock asset = new HookAssetMock(address(controller));
+
+        vm.prank(MULTISIG);
+        controller.setMintLimitPrice(address(asset), 1 ether);
+
+        // Hook can mint and burn
+        vm.prank(hook);
+        controller.mintFromHook(address(asset), recipient, 100);
+        assertEq(asset.balanceOf(recipient), 100);
+
+        vm.prank(hook);
+        controller.burnFromHook(address(asset), recipient, 40);
+        assertEq(asset.balanceOf(recipient), 60);
+    }
+
+    function testSetActorMintLimitRequiresAdmin() public {
+        TestParameters memory params = _setupBaseTestParams();
+
+        vm.prank(USER);
+        vm.expectRevert();
+        merchantController.setActorMintLimit(params.account, 1);
+    }
+
+    function testSetMintLimitPriceRequiresUpdater() public {
+        address asset = address(assets[0]);
+
+        vm.prank(USER);
+        vm.expectRevert();
+        merchantController.setMintLimitPrice(asset, 2 ether);
+    }
+
+    function testPauseAssetRequiresPauserRole() public {
+        address asset = address(assets[0]);
+
+        vm.prank(USER);
+        vm.expectRevert();
+        merchantController.pauseAsset(asset);
+    }
+
+    function testPauseAssetBlocksMint() public {
+        TestParameters memory params = _setupBaseTestParams();
+
+        vm.startPrank(MULTISIG);
+        merchantController.grantRole(merchantController.PAUSER_ROLE(), MULTISIG);
+        merchantController.pauseAsset(params.asset);
+        vm.stopPrank();
+
+        MerchantController.Operation[] memory operations =
+            _createOperation(MerchantController.OperationType.Mint, params.asset, 10);
+        MerchantController.Request memory request = _createRequest(operations, params.account, 1 hours, 1);
+
+        _signAndExecuteRequest(request, params.account, true, MintLimiter.AssetNotWhitelisted.selector);
+    }
+
+    function testPauseActorBlocksMint() public {
+        TestParameters memory params = _setupBaseTestParams();
+
+        vm.startPrank(MULTISIG);
+        merchantController.grantRole(merchantController.PAUSER_ROLE(), MULTISIG);
+        merchantController.pauseActor(params.account);
+        vm.stopPrank();
+
+        MerchantController.Operation[] memory operations =
+            _createOperation(MerchantController.OperationType.Mint, params.asset, 10);
+        MerchantController.Request memory request = _createRequest(operations, params.account, 1 hours, 1);
+
+        bytes[] memory sigs = new bytes[](1);
+        sigs[0] = _sign(WITNESS_KEY, merchantController.hashRequest(request));
+
+        vm.startPrank(params.account);
+        vm.expectRevert(abi.encodeWithSelector(MintLimiter.MintLimitReached.selector, 0, 10));
+        merchantController.request(request, sigs);
+        vm.stopPrank();
+    }
+
+    function testMintLimitReachedWithinSingleRequestMultipleOps() public {
+        TestParameters memory params = _setupBaseTestParams();
+
+        vm.prank(MULTISIG);
+        merchantController.setActorMintLimit(params.account, 120);
+
+        MerchantController.Operation[] memory operations = _createOperations(
+            MerchantController.OperationType.Mint,
+            params.asset,
+            70,
+            MerchantController.OperationType.Mint,
+            params.asset,
+            60
+        );
+
+        MerchantController.Request memory request = _createRequest(operations, params.account, 1 hours, 1);
+
+        bytes[] memory sigs = new bytes[](1);
+        sigs[0] = _sign(WITNESS_KEY, merchantController.hashRequest(request));
+
+        vm.startPrank(params.account);
+        // 70 + 60 = 130 > 120 limit
+        vm.expectRevert(abi.encodeWithSelector(MintLimiter.MintLimitReached.selector, 120, 130));
+        merchantController.request(request, sigs);
+        vm.stopPrank();
+    }
+
+    function testMintLimitNotResetByBurnInSameRequest() public {
+        TestParameters memory params = _setupBaseTestParams();
+
+        vm.prank(MULTISIG);
+        merchantController.setActorMintLimit(params.account, 100);
+
+        MerchantController.Operation[] memory operations = _createOperations(
+            MerchantController.OperationType.Mint,
+            params.asset,
+            120,
+            MerchantController.OperationType.Burn,
+            params.asset,
+            20
+        );
+
+        MerchantController.Request memory request = _createRequest(operations, params.account, 1 hours, 1);
+
+        bytes[] memory sigs = new bytes[](1);
+        sigs[0] = _sign(WITNESS_KEY, merchantController.hashRequest(request));
+
+        vm.startPrank(params.account);
+        // Mint of 120 should still revert even if followed by burn
+        vm.expectRevert(abi.encodeWithSelector(MintLimiter.MintLimitReached.selector, 100, 120));
         merchantController.request(request, sigs);
         vm.stopPrank();
     }
@@ -471,5 +672,23 @@ contract MerchantControllerTests is UniversalTestsBase {
         _signAndExecuteRequest(request, account, false, bytes4(0));
 
         return true;
+    }
+}
+
+contract HookAssetMock is ERC20 {
+    address public immutable controller;
+
+    constructor(address _controller) ERC20("Hook Asset", "HKA") {
+        controller = _controller;
+    }
+
+    function mint(address to, uint256 amount) external {
+        require(msg.sender == controller, "not controller");
+        _mint(to, amount);
+    }
+
+    function burn(address from, uint256 amount) external {
+        require(msg.sender == controller, "not controller");
+        _burn(from, amount);
     }
 }
