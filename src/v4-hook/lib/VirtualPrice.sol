@@ -30,17 +30,6 @@ library VirtualPriceLibrary {
         virtualPrice.virtualSqrtPriceX96 = virtualSqrtPriceX96;
     }
 
-    // Used when swapping from token0 to token1
-    function calculateNewVirtualPriceLower(VirtualPrice memory virtualPrice, uint256 amountIn, uint128 liquidity, int24 tickLower)
-        internal
-        pure
-        returns (uint160)
-    {
-        if (liquidity == 0 || amountIn == 0) return virtualPrice.virtualSqrtPriceX96;
-
-        return SqrtPriceMath.getNextSqrtPriceFromInput(virtualPrice.virtualSqrtPriceX96, liquidity, amountIn, true);
-    }
-
     function quoteExactInputZeroForOne(
         uint128 liquidity,
         uint160 sqrtCurrent,
