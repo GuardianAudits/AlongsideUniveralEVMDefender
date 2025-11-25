@@ -31,8 +31,6 @@ import {IMinimalJITOracle, OracleReport} from "./interfaces/IMinimalJITOracle.so
 import {IMinimalMerchantController} from "./interfaces/IMinimalMerchantController.sol";
 
 // Hook Libraries
-import {TransientPosition, TransientPositionLibrary} from "./lib/TransientPosition.sol";
-import {TickAlignment} from "./lib/TickAlignment.sol";
 import {VirtualPrice, VirtualPriceLibrary} from "./lib/VirtualPrice.sol";
 
 import {Ownable} from "solady/auth/Ownable.sol";
@@ -547,10 +545,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         console.log("Sqrt price upper X96: %s", sqrtPriceUpperX96);
 
         return zeroForOne ? LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity) : LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, liquidity);
-    }
-
-    function _clampLiquidity(uint256 liquidity, uint24 originalRange, uint24 newRange) internal pure returns (uint256) {
-        return (liquidity * newRange) / originalRange;
     }
 
     function _min3(uint256 a, uint256 b, uint256 c) private pure returns (uint256) {

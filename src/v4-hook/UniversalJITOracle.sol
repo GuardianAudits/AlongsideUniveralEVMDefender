@@ -11,9 +11,6 @@ import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 import {IMinimalJITOracle, OracleReport} from "./interfaces/IMinimalJITOracle.sol";
 import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 
-// Hook Libraries
-import {TickAlignment} from "./lib/TickAlignment.sol";
-
 // Uniswap V4 Core Libraries
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 
@@ -46,9 +43,6 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     address public immutable HOOK_ADDRESS;
     
     int24 public immutable MAX_DELTA_TICK;
-
-    int24 private immutable TICK_SPACING_I;
-    uint24 private immutable TICK_SPACING_U;
     
     /* ---- Errors ---- */
     error InvalidMaxDeltaTick();
@@ -71,18 +65,9 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     mapping(PoolId => OracleRound) private oracleReports;
 
     /* ---- Modifiers ---- */
-    modifier onlyHook() {
-        if (msg.sender != HOOK_ADDRESS) revert NotHook();
-        _;
-    }
-
     constructor(address hookAddress, int24 maxDeltaTick, uint24 tickSpacing) {
         HOOK_ADDRESS = hookAddress;
 
-        // We can typecast safely since TICK_SPACING should always be positive
-        // forge-lint: disable-next-line(unsafe-typecast)
-        TICK_SPACING_I = int24(tickSpacing);
-        TICK_SPACING_U = tickSpacing;
         MAX_DELTA_TICK = maxDeltaTick;
 
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
@@ -178,14 +163,10 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     }
 
     function _checkRange(uint16 range) private view returns (bool) {
-        return range != 0 && range % TICK_SPACING_U == 0;
+        return range != 0;
     }
 
     function _checkTick(int24 tick) private view returns (bool) {
-        return tick % TICK_SPACING_I == 0 && tick <= TickMath.MAX_TICK && tick >= TickMath.MIN_TICK;
-    }
-
-    function _abs(int24 value) private pure returns (int24) {
-        return value >= 0 ? value : -value;
+        return tick <= TickMath.MAX_TICK && tick >= TickMath.MIN_TICK;
     }
 }

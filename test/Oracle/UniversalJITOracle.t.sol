@@ -8,7 +8,6 @@ import {UniversalJITOracle} from "src/v4-hook/UniversalJITOracle.sol";
 import {IMinimalJITOracle, OracleReport} from "src/v4-hook/interfaces/IMinimalJITOracle.sol";
 import {HookInvariants} from "../V4-hook/Invariants.sol";
 import {Random} from "../Helpers/Random.sol";
-import {TickAlignment} from "src/v4-hook/lib/TickAlignment.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 
@@ -250,46 +249,46 @@ contract UniversalJITOracleTest is Test {
     //     HookInvariants.assertOracleRangeInvariant(TICK_SPACING, oracle.getPrice(poolId));
     // }
 
-    function _randomizeInitialOracleState(Random rand) internal {
-        int24 minTick = TickAlignment.nearestUsableTickUpper(TickMath.MIN_TICK + SAFE_MARGIN, TICK_SPACING);
-        int24 maxTick = TickAlignment.nearestUsableTickLower(TickMath.MAX_TICK - SAFE_MARGIN, TICK_SPACING);
-        if (minTick >= maxTick) {
-            minTick = TickMath.MIN_TICK + TICK_SPACING;
-            maxTick = TickMath.MAX_TICK - TICK_SPACING;
-        }
+    // function _randomizeInitialOracleState(Random rand) internal {
+    //     int24 minTick = TickMath.MIN_TICK + SAFE_MARGIN;
+    //     int24 maxTick = TickMath.MAX_TICK - SAFE_MARGIN;
+    //     if (minTick >= maxTick) {
+    //         minTick = TickMath.MIN_TICK + TICK_SPACING;
+    //         maxTick = TickMath.MAX_TICK - TICK_SPACING;
+    //     }
 
-        OracleReport memory current = oracle.getPrice(poolId);
-        uint256 iterations = rand.randomUint256Bounded(5) + 1;
-        int24 maxDeltaSlots = MAX_DELTA_TICK / TICK_SPACING;
-        if (maxDeltaSlots == 0) maxDeltaSlots = 1;
+    //     OracleReport memory current = oracle.getPrice(poolId);
+    //     uint256 iterations = rand.randomUint256Bounded(5) + 1;
+    //     int24 maxDeltaSlots = MAX_DELTA_TICK / TICK_SPACING;
+    //     if (maxDeltaSlots == 0) maxDeltaSlots = 1;
 
-        for (uint256 i = 0; i < iterations; i++) {
-            int256 rawSlots = rand.randomInt256Bounded(-int256(maxDeltaSlots), int256(maxDeltaSlots + 1));
-            if (rawSlots == 0) rawSlots = int256(int24(1));
-            int24 nextLower = current.jitLowerTick + int24(rawSlots) * TICK_SPACING;
-            if (nextLower < minTick) nextLower = minTick;
-            if (nextLower > maxTick - TICK_SPACING) nextLower = maxTick - TICK_SPACING;
-            nextLower = TickAlignment.nearestUsableTickLower(nextLower, TICK_SPACING);
+    //     for (uint256 i = 0; i < iterations; i++) {
+    //         int256 rawSlots = rand.randomInt256Bounded(-int256(maxDeltaSlots), int256(maxDeltaSlots + 1));
+    //         if (rawSlots == 0) rawSlots = int256(int24(1));
+    //         int24 nextLower = current.jitLowerTick + int24(rawSlots) * TICK_SPACING;
+    //         if (nextLower < minTick) nextLower = minTick;
+    //         if (nextLower > maxTick - TICK_SPACING) nextLower = maxTick - TICK_SPACING;
+    //         nextLower = TickAlignment.nearestUsableTickLower(nextLower, TICK_SPACING);
 
-            uint256 upperSlots = rand.randomUint256Bounded(200) + 1;
-            int24 nextUpper = nextLower + int24(int256(upperSlots) * int256(int24(TICK_SPACING)));
-            if (nextUpper > maxTick) {
-                nextUpper = maxTick;
-            }
-            if (nextUpper <= nextLower) {
-                nextUpper = nextLower + TICK_SPACING;
-            }
-            nextUpper = TickAlignment.nearestUsableTickUpper(nextUpper, TICK_SPACING);
+    //         uint256 upperSlots = rand.randomUint256Bounded(200) + 1;
+    //         int24 nextUpper = nextLower + int24(int256(upperSlots) * int256(int24(TICK_SPACING)));
+    //         if (nextUpper > maxTick) {
+    //             nextUpper = maxTick;
+    //         }
+    //         if (nextUpper <= nextLower) {
+    //             nextUpper = nextLower + TICK_SPACING;
+    //         }
+    //         nextUpper = TickAlignment.nearestUsableTickUpper(nextUpper, TICK_SPACING);
 
-            uint24 lowerRange = _randomRange(rand, uint24(MAX_RANGE_MULT * TICK_SPACING_U));
-            uint24 upperRange = _randomRange(rand, uint24(MAX_RANGE_MULT * TICK_SPACING_U));
-            uint128 liquidity = _randomUsedLiquidity(type(uint128).max - 1, uint128(rand.randomUint256()));
-            if (liquidity == 0) liquidity = 1;
+    //         uint24 lowerRange = _randomRange(rand, uint24(MAX_RANGE_MULT * TICK_SPACING_U));
+    //         uint24 upperRange = _randomRange(rand, uint24(MAX_RANGE_MULT * TICK_SPACING_U));
+    //         uint128 liquidity = _randomUsedLiquidity(type(uint128).max - 1, uint128(rand.randomUint256()));
+    //         if (liquidity == 0) liquidity = 1;
 
-            _transitionOracleState(nextLower, nextUpper, lowerRange, upperRange, liquidity);
-            current = oracle.getPrice(poolId);
-        }
-    }
+    //         _transitionOracleState(nextLower, nextUpper, lowerRange, upperRange, liquidity);
+    //         current = oracle.getPrice(poolId);
+    //     }
+    // }
 
     function _randomRange(Random rand, uint24 maxRange) internal returns (uint24) {
         uint24 slots = maxRange / TICK_SPACING_U;
