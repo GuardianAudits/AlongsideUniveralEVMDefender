@@ -48,6 +48,8 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     MockERC20 usdc;
     MockERC20 uasset;
 
+    Unlocker unlocker;
+
     constructor() {
         MERCHANT = makeAddr("MERCHANT");
         USER = makeAddr("USER");
@@ -239,6 +241,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     }
 
     function test_sweepAfterSwap_0_to_1_burnsClaims() public {
+        bool pairIsToken0 = _token0isPairToken();
         uint256 uClaimsBefore = poolManager.balanceOf(address(hook), currencyUasset.toId());
         uint256 pClaimsBefore = poolManager.balanceOf(address(hook), currencyUsdc.toId());
 
@@ -259,6 +262,9 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertTrue(uClaimsAfterSwap > uClaimsBefore || pClaimsAfterSwap > pClaimsBefore, "claims should increase");
 
         uint256 supplyBeforeSweep = uasset.totalSupply();
+        uint256 merchantPairBefore = usdc.balanceOf(MERCHANT);
+        uint256 pairClaims = pClaimsAfterSwap;
+
         hook.sweepToMerchant(poolKey);
 
         assertEq(poolManager.balanceOf(address(hook), currencyUasset.toId()), 0, "uAsset claims cleared");
@@ -267,11 +273,31 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertEq(uasset.balanceOf(address(hook)), 0, "hook should not retain uAsset");
         // Claims burned, so poolManager should not hold uAsset for hook
         assertEq(uasset.balanceOf(address(poolManager)), 0, "pool manager should not retain uAsset for hook");
-        assertLe(uasset.totalSupply(), supplyBeforeSweep, "total supply should not increase after burn");
+        uint256 supplyAfterSweep = uasset.totalSupply();
+
+        if (pairIsToken0) {
+            // Pair is currency0 (USDC). zeroForOne pays USDC -> claims in USDC, expect transfer to merchant
+            assertEq(supplyAfterSweep, supplyBeforeSweep, "uAsset supply should not change when paying pair token");
+            assertEq(
+                usdc.balanceOf(MERCHANT),
+                merchantPairBefore + pairClaims,
+                "merchant should receive swept pair claims"
+            );
+        } else {
+            // Pair is currency1 (USDC). zeroForOne pays uAsset -> claims in uAsset, expect burn
+            if (uClaimsAfterSwap > 0) {
+                assertLt(supplyAfterSweep, supplyBeforeSweep, "total supply should decrease after burn");
+            } else {
+                assertEq(supplyAfterSweep, supplyBeforeSweep, "supply unchanged when no uAsset claims");
+            }
+            assertEq(usdc.balanceOf(MERCHANT), merchantPairBefore, "merchant USDC should not change on burn");
+        }
     }
 
     function test_sweepAfterSwap_1_to_0_clearsPairClaims() public {
+        bool pairIsToken0 = _token0isPairToken();
         uint256 pairClaimsBefore = poolManager.balanceOf(address(hook), currencyUsdc.toId());
+        uint256 uClaimsBefore = poolManager.balanceOf(address(hook), currencyUasset.toId());
 
         vm.startPrank(USER);
         swapRouter.swapExactTokensForTokens({
@@ -286,7 +312,9 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         vm.stopPrank();
 
         uint256 pairClaimsAfterSwap = poolManager.balanceOf(address(hook), currencyUsdc.toId());
+        uint256 uClaimsAfterSwap = poolManager.balanceOf(address(hook), currencyUasset.toId());
         uint256 merchantAfterSwap = usdc.balanceOf(MERCHANT);
+        uint256 supplyBefore = uasset.totalSupply();
         assertGe(pairClaimsAfterSwap, pairClaimsBefore, "pair claims should not decrease after swap");
 
         hook.sweepToMerchant(poolKey);
@@ -295,7 +323,26 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertEq(poolManager.balanceOf(address(hook), currencyUsdc.toId()), 0, "pair claims cleared");
         assertEq(poolManager.balanceOf(address(hook), currencyUasset.toId()), 0, "uAsset claims cleared");
         assertEq(usdc.balanceOf(address(hook)), 0, "hook should not retain USDC");
-        assertEq(merchantAfterSweep, merchantAfterSwap + pairClaimsAfterSwap, "merchant should receive pair claims");
+        uint256 supplyAfter = uasset.totalSupply();
+
+        if (pairIsToken0) {
+            // Pair is currency0 (USDC). Swap 1->0 pays uAsset, so claims are uAsset and should burn.
+            assertGe(uClaimsAfterSwap, uClaimsBefore, "uAsset claims should not decrease after swap");
+            if (uClaimsAfterSwap > 0) {
+                assertLt(supplyAfter, supplyBefore, "uAsset supply should decrease after burn");
+            } else {
+                assertEq(supplyAfter, supplyBefore, "uAsset supply unchanged when no claims");
+            }
+            assertEq(merchantAfterSweep, merchantAfterSwap, "merchant USDC should not change on burn sweep");
+        } else {
+            // Pair is currency1 (USDC). Swap 1->0 pays USDC, so claims are USDC and should transfer to merchant.
+            assertEq(supplyAfter, supplyBefore, "uAsset supply should not change when sweeping pair claims");
+            assertEq(
+                merchantAfterSweep,
+                merchantAfterSwap + pairClaimsAfterSwap,
+                "merchant should receive the swept pair claims"
+            );
+        }
     }
 
     function test_sweepAlternatingSwaps_clearsAllClaims() public {
@@ -458,6 +505,140 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertApproxEqAbs(singleOutput, doubleOutput, 2, "Single and double swaps should yield the same amount of token1");
     }
 
+    function test_swapSlippage_0_to_1_succeeds() public {
+        uint256 amountIn = _getNominalAmountIn(1e18, true);
+        uint256 expectedOut = _expectedSwapOut(true, amountIn);
+        require(expectedOut > 0, "expectedOut should be > 0");
+        uint256 minOut = expectedOut - expectedOut / 20; // 5% slippage buffer
+
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: minOut,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+    }
+
+    function test_swapSlippage_0_to_1_revertsOnTooHighMin() public {
+        uint256 amountIn = _getNominalAmountIn(1e18, true);
+        uint256 expectedOut = _expectedSwapOut(true, amountIn);
+        uint256 minOut = expectedOut + 1;
+
+        vm.startPrank(USER);
+        vm.expectRevert();
+        swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: minOut,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+    }
+
+    function test_swapSlippage_1_to_0_succeeds() public {
+        uint256 amountIn = _getNominalAmountIn(1e18, false);
+        uint256 expectedOut = _expectedSwapOut(false, amountIn);
+        require(expectedOut > 0, "expectedOut should be > 0");
+        uint256 minOut = expectedOut - expectedOut / 20; // 5% slippage buffer
+
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: minOut,
+            zeroForOne: false,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+    }
+
+    function test_swapSlippage_1_to_0_revertsOnTooHighMin() public {
+        uint256 amountIn = _getNominalAmountIn(1e18, false);
+        uint256 expectedOut = _expectedSwapOut(false, amountIn);
+        uint256 minOut = expectedOut + 1;
+
+        vm.startPrank(USER);
+        vm.expectRevert();
+        swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: minOut,
+            zeroForOne: false,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+    }
+
+    function test_swapDeadline_0_to_1_succeeds() public {
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: _getNominalAmountIn(1e18, true),
+            amountOutMin: 0,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 100
+        });
+        vm.stopPrank();
+    }
+
+    function test_swapDeadline_0_to_1_revertsExpired() public {
+        vm.startPrank(USER);
+        vm.expectRevert();
+        swapRouter.swapExactTokensForTokens({
+            amountIn: _getNominalAmountIn(1e18, true),
+            amountOutMin: 0,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp - 1
+        });
+        vm.stopPrank();
+    }
+
+    function test_swapDeadline_1_to_0_succeeds() public {
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: _getNominalAmountIn(1e18, false),
+            amountOutMin: 0,
+            zeroForOne: false,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 100
+        });
+        vm.stopPrank();
+    }
+
+    function test_swapDeadline_1_to_0_revertsExpired() public {
+        vm.startPrank(USER);
+        vm.expectRevert();
+        swapRouter.swapExactTokensForTokens({
+            amountIn: _getNominalAmountIn(1e18, false),
+            amountOutMin: 0,
+            zeroForOne: false,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp - 1
+        });
+        vm.stopPrank();
+    }
+
     function test_fiveSmallSwaps_vs_twoLargerSwaps_0_to_1() public {
         uint256 snap = vm.snapshot();
 
@@ -542,6 +723,27 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         console.log("token0 spent (2 swaps):", spentTwo);
         console.log("token1 gained (5 swaps):", gainedFive);
         console.log("token1 gained (2 swaps):", gainedTwo);
+    }
+
+    function test_beforeAddLiquidity_reverts() public {
+        ModifyLiquidityParams memory params =
+            ModifyLiquidityParams({tickLower: -10, tickUpper: 10, liquidityDelta: 1, salt: 0});
+
+        vm.expectRevert();  // Returns WrappedError with UnsupportedOperation selector
+        unlocker.unlockModify(poolKey, params, Constants.ZERO_BYTES);
+    }
+
+    function test_beforeRemoveLiquidity_reverts() public {
+        ModifyLiquidityParams memory params =
+            ModifyLiquidityParams({tickLower: -10, tickUpper: 10, liquidityDelta: -1, salt: 0});
+
+        vm.expectRevert();  // Returns WrappedError with UnsupportedOperation selector
+        unlocker.unlockModify(poolKey, params, Constants.ZERO_BYTES);
+    }
+
+    function test_beforeDonate_reverts() public {
+        vm.expectRevert();  // Returns WrappedError with UnsupportedOperation selector
+        unlocker.unlockDonate(poolKey, 1, 1, Constants.ZERO_BYTES);
     }
 
     function test_fiveSmallSwaps_vs_twoLargerSwaps_1_to_0() public {
@@ -824,6 +1026,35 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         console.log("Nominal amount:", nominalAmount);
     }
 
+    function _expectedSwapOut(bool zeroForOne, uint256 amountIn) internal returns (uint256) {
+        uint256 snap = vm.snapshot();
+        MockERC20 token0 = MockERC20(Currency.unwrap(poolKey.currency0));
+        MockERC20 token1 = MockERC20(Currency.unwrap(poolKey.currency1));
+
+        uint256 before0 = token0.balanceOf(USER);
+        uint256 before1 = token1.balanceOf(USER);
+
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: 0,
+            zeroForOne: zeroForOne,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        uint256 outAmount = zeroForOne
+            ? token1.balanceOf(USER) - before1
+            : token0.balanceOf(USER) - before0;
+
+        bool ok = vm.revertTo(snap);
+        require(ok, "snapshot revert failed");
+        return outAmount;
+    }
+
 
 
     function _token0isPairToken() internal virtual pure returns (bool);
@@ -838,7 +1069,7 @@ contract UniversalJitHookZeroPair is Deployers, UniversalJitHookTest {
         // Deploys all required artifacts.
         deployArtifacts();
         address flags = address(
-            uint160(Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG ) ^ (0x4444 << 144) // Namespace the hook to avoid collisions
+            uint160(Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG | Hooks.BEFORE_ADD_LIQUIDITY_FLAG | Hooks.BEFORE_REMOVE_LIQUIDITY_FLAG | Hooks.BEFORE_DONATE_FLAG) ^ (0x4444 << 144) // Namespace the hook to avoid collisions
         );
 
         // Deploy the oracle
@@ -879,6 +1110,8 @@ contract UniversalJitHookZeroPair is Deployers, UniversalJitHookTest {
         permit2.approve(address(uasset), address(positionManager), type(uint160).max, uint48(block.timestamp + 10_000_000));
         vm.stopPrank();
 
+        unlocker = new Unlocker(poolManager);
+
         // Deploy the hook to an address with the correct flags
         bytes memory constructorArgs =
             abi.encode(poolManager, _oracleInterface(), merchantController, usdc, MERCHANT); // Add all the necessary constructor arguments from the hook
@@ -918,7 +1151,7 @@ contract UniversalJitHookOnePair is Deployers, UniversalJitHookTest {
         // Deploys all required artifacts.
         deployArtifacts();
         address flags = address(
-            uint160(Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG ) ^ (0x4444 << 144) // Namespace the hook to avoid collisions
+            uint160(Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG | Hooks.BEFORE_ADD_LIQUIDITY_FLAG | Hooks.BEFORE_REMOVE_LIQUIDITY_FLAG | Hooks.BEFORE_DONATE_FLAG) ^ (0x4444 << 144) // Namespace the hook to avoid collisions
         );
 
         // Deploy the oracle
@@ -959,6 +1192,8 @@ contract UniversalJitHookOnePair is Deployers, UniversalJitHookTest {
         permit2.approve(address(uasset), address(positionManager), type(uint160).max, uint48(block.timestamp + 10_000_000));
         vm.stopPrank();
 
+        unlocker = new Unlocker(poolManager);
+
         // Deploy the hook to an address with the correct flags
         bytes memory constructorArgs =
             abi.encode(poolManager, _oracleInterface(), merchantController, usdc, MERCHANT); // Add all the necessary constructor arguments from the hook
@@ -986,5 +1221,50 @@ contract UniversalJitHookOnePair is Deployers, UniversalJitHookTest {
         }));
         
         poolManager.initialize(poolKey, Constants.SQRT_PRICE_1_1);
+    }
+}
+
+contract Unlocker {
+    IPoolManager public immutable pm;
+
+    enum Action {
+        Modify,
+        Donate
+    }
+
+    struct Cmd {
+        Action action;
+        PoolKey key;
+        ModifyLiquidityParams params;
+        uint256 amount0;
+        uint256 amount1;
+        bytes hookData;
+    }
+
+    constructor(IPoolManager _pm) {
+        pm = _pm;
+    }
+
+    function unlockModify(PoolKey calldata key, ModifyLiquidityParams calldata params, bytes calldata hookData) external {
+        pm.unlock(abi.encode(Cmd({action: Action.Modify, key: key, params: params, amount0: 0, amount1: 0, hookData: hookData})));
+    }
+
+    function unlockDonate(PoolKey calldata key, uint256 amount0, uint256 amount1, bytes calldata hookData) external {
+        ModifyLiquidityParams memory emptyParams =
+            ModifyLiquidityParams({tickLower: 0, tickUpper: 0, liquidityDelta: 0, salt: 0});
+        pm.unlock(abi.encode(Cmd({action: Action.Donate, key: key, params: emptyParams, amount0: amount0, amount1: amount1, hookData: hookData})));
+    }
+
+    function unlockCallback(bytes calldata data) external returns (bytes memory) {
+        require(msg.sender == address(pm), "only poolManager");
+        Cmd memory cmd = abi.decode(data, (Cmd));
+        if (cmd.action == Action.Modify) {
+            pm.modifyLiquidity(cmd.key, cmd.params, cmd.hookData);
+        } else if (cmd.action == Action.Donate) {
+            pm.donate(cmd.key, cmd.amount0, cmd.amount1, cmd.hookData);
+        } else {
+            revert("unknown action");
+        }
+        return "";
     }
 }
