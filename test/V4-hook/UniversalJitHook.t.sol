@@ -505,6 +505,140 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertApproxEqAbs(singleOutput, doubleOutput, 2, "Single and double swaps should yield the same amount of token1");
     }
 
+    function test_swapSlippage_0_to_1_succeeds() public {
+        uint256 amountIn = _getNominalAmountIn(1e18, true);
+        uint256 expectedOut = _expectedSwapOut(true, amountIn);
+        require(expectedOut > 0, "expectedOut should be > 0");
+        uint256 minOut = expectedOut - expectedOut / 20; // 5% slippage buffer
+
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: minOut,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+    }
+
+    function test_swapSlippage_0_to_1_revertsOnTooHighMin() public {
+        uint256 amountIn = _getNominalAmountIn(1e18, true);
+        uint256 expectedOut = _expectedSwapOut(true, amountIn);
+        uint256 minOut = expectedOut + 1;
+
+        vm.startPrank(USER);
+        vm.expectRevert();
+        swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: minOut,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+    }
+
+    function test_swapSlippage_1_to_0_succeeds() public {
+        uint256 amountIn = _getNominalAmountIn(1e18, false);
+        uint256 expectedOut = _expectedSwapOut(false, amountIn);
+        require(expectedOut > 0, "expectedOut should be > 0");
+        uint256 minOut = expectedOut - expectedOut / 20; // 5% slippage buffer
+
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: minOut,
+            zeroForOne: false,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+    }
+
+    function test_swapSlippage_1_to_0_revertsOnTooHighMin() public {
+        uint256 amountIn = _getNominalAmountIn(1e18, false);
+        uint256 expectedOut = _expectedSwapOut(false, amountIn);
+        uint256 minOut = expectedOut + 1;
+
+        vm.startPrank(USER);
+        vm.expectRevert();
+        swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: minOut,
+            zeroForOne: false,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+    }
+
+    function test_swapDeadline_0_to_1_succeeds() public {
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: _getNominalAmountIn(1e18, true),
+            amountOutMin: 0,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 100
+        });
+        vm.stopPrank();
+    }
+
+    function test_swapDeadline_0_to_1_revertsExpired() public {
+        vm.startPrank(USER);
+        vm.expectRevert();
+        swapRouter.swapExactTokensForTokens({
+            amountIn: _getNominalAmountIn(1e18, true),
+            amountOutMin: 0,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp - 1
+        });
+        vm.stopPrank();
+    }
+
+    function test_swapDeadline_1_to_0_succeeds() public {
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: _getNominalAmountIn(1e18, false),
+            amountOutMin: 0,
+            zeroForOne: false,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 100
+        });
+        vm.stopPrank();
+    }
+
+    function test_swapDeadline_1_to_0_revertsExpired() public {
+        vm.startPrank(USER);
+        vm.expectRevert();
+        swapRouter.swapExactTokensForTokens({
+            amountIn: _getNominalAmountIn(1e18, false),
+            amountOutMin: 0,
+            zeroForOne: false,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp - 1
+        });
+        vm.stopPrank();
+    }
+
     function test_fiveSmallSwaps_vs_twoLargerSwaps_0_to_1() public {
         uint256 snap = vm.snapshot();
 
@@ -736,6 +870,35 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         }
 
         console.log("Nominal amount:", nominalAmount);
+    }
+
+    function _expectedSwapOut(bool zeroForOne, uint256 amountIn) internal returns (uint256) {
+        uint256 snap = vm.snapshot();
+        MockERC20 token0 = MockERC20(Currency.unwrap(poolKey.currency0));
+        MockERC20 token1 = MockERC20(Currency.unwrap(poolKey.currency1));
+
+        uint256 before0 = token0.balanceOf(USER);
+        uint256 before1 = token1.balanceOf(USER);
+
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: 0,
+            zeroForOne: zeroForOne,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        uint256 outAmount = zeroForOne
+            ? token1.balanceOf(USER) - before1
+            : token0.balanceOf(USER) - before0;
+
+        bool ok = vm.revertTo(snap);
+        require(ok, "snapshot revert failed");
+        return outAmount;
     }
 
 
