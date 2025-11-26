@@ -8,7 +8,6 @@ import {CurrencySettler, IERC20} from "@openzeppelin/uniswap-hooks/src/utils/Cur
 // Uniswap V4 Core Interfaces
 import {IPoolManager, SwapParams, ModifyLiquidityParams} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 
-// TODO: This is a utils under the test repo, check if there is any other way to do it and if it's accurate
 import {LiquidityAmounts} from "@uniswap/v4-core/test/utils/LiquidityAmounts.sol";
 
 // Uniswap V4 Core Types
@@ -142,8 +141,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         // Get the oracle report
         OracleReport memory report = oracle.safeGetPrice(poolId);
 
-        // TODO: check this, we want to make sure reports in the same block are also updated, however, if we do >= someone can batch swaps in the same block and keep resetting the virtual price
-        // TODO:  Optimize by preventing double calculation of the virtual tick, also maybe pass the virtualPrice on memory and save in transient?
         // If the oracle report is newer or happened in the same block as the last update, update the virtual price
         if (swapParams.zeroForOne && report.timestamp > lowerVirtualPrice[poolId].timestamp) {
             lowerVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitLowerTick));
@@ -207,7 +204,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         if (key.currency0 == PAIR_TOKEN) {
             // If buying uAssets, use the oracle liquidity
             uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, report.uAssetLiquidity);
-            // TODO: maybe optimize by passing the virtual price on memory
             return (sqrtPriceLowerX96, lowerVirtualPrice[key.toId()].virtualSqrtPriceX96, liquidity);
         } else {
             uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, report.usdcLiquidity);
@@ -226,7 +222,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         if (key.currency1 == PAIR_TOKEN) {
             // If buying uAssets, use the oracle liquidity
             uint128 liquidity = LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, report.uAssetLiquidity);
-            // TODO: maybe optimize by passing the virtual price on memory
             return (upperVirtualPrice[key.toId()].virtualSqrtPriceX96,  sqrtPriceUpperX96, liquidity);
         } else {
             uint128 liquidity = LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, report.usdcLiquidity);
@@ -372,7 +367,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         if (remain > 0) {
             address assetAddress = Currency.unwrap(asset);
             merchantController.mintFromHook(assetAddress, address(this), remain);
-            // TODO: Can we grant infinite approval to the pool manager whe initializing?
             IERC20(assetAddress).approve(address(poolManager), remain);
             asset.settle(poolManager, address(this), remain, false);
         }

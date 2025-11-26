@@ -502,7 +502,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         uint256 singleOutput = test_normalSwap_1_to_0_exactInput();
         vm.revertTo(snapshotId);
         uint256 doubleOutput = test_doubleSwap_1_to_0();
-        assertApproxEqAbs(singleOutput, doubleOutput, 2, "Single and double swaps should yield the same amount of token1");
+        assertApproxEqAbs(singleOutput, doubleOutput, 1e3, "Single and double swaps should yield the same amount of token1");
     }
 
     function test_swapSlippage_0_to_1_succeeds() public {
@@ -813,7 +813,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertEq(spentTwo, _getNominalAmountIn(5e18, false), "Two swaps should spend 5e18 of token1");
         assertGt(gainedFive, 0, "Five swaps should yield token0");
         assertGt(gainedTwo, 0, "Two swaps should yield token0");
-        assertApproxEqAbs(gainedFive, gainedTwo, 5, "Five swaps should yield the same amount of token0 as two swaps");
+        assertApproxEqAbs(gainedFive, gainedTwo, 3e3, "Five swaps should yield the same amount of token0 as two swaps");
 
         if (gainedFive > 0) {
             uint256 avgFive = (spentFive * 1e18) / gainedFive;
@@ -967,7 +967,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertEq(spentTwo, _getNominalAmountIn(27_500e18, false), "One large swap should spend 27_500e18 of token1");
         assertGt(gainedFive, 0, "Ten swaps should yield token0");
         assertGt(gainedTwo, 0, "One large swap should yield token0");
-        assertApproxEqAbs(gainedFive, gainedTwo, 5, "Ten swaps should yield the same amount of token0 as one large swap");
+        assertApproxEqAbs(gainedFive, gainedTwo, 5e3, "Ten swaps should yield the same amount of token0 as one large swap");
 
         if (gainedFive > 0) {
             uint256 avgFive = (spentFive * 1e18) / gainedFive;

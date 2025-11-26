@@ -56,13 +56,11 @@ library VirtualPriceLibrary {
         uint160 sqrtPriceLower,
         uint256 amount1Out
     ) internal pure returns (uint256 amount0In, uint160 sqrtPriceAfter) {
-        // TODO: maybe should revert?
         if (liquidity == 0 || amount1Out == 0) return (0, sqrtCurrent);
         if (sqrtPriceLower >= sqrtCurrent) revert InvalidVirtualRange();
 
         uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtPriceLower, sqrtCurrent, liquidity, false);
         if (amount1Out > maxAmount1) {
-            // NOTE: Maybe in the future we can return the max amount and adjust with the delta, for now we just revert
             revert InsufficientVirtualLiquidity();
         }
 
@@ -84,7 +82,6 @@ library VirtualPriceLibrary {
 
         uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtPriceUpper, liquidity, false);
         if (amount1In > maxAmount1) {
-            // NOTE: Maybe in the future we can return the max amount and adjust with the delta, for now we just revert
             revert InsufficientVirtualLiquidity();
         }
 
@@ -101,13 +98,11 @@ library VirtualPriceLibrary {
         uint160 sqrtPriceUpper,
         uint256 amount0Out
     ) internal pure returns (uint256 amount1In, uint160 sqrtPriceAfter) {
-        // TODO: maybe should revert?
         if (liquidity == 0 || amount0Out == 0) return (0, sqrtCurrent);
         if (sqrtPriceUpper <= sqrtCurrent) revert InvalidVirtualRange();
 
         uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtCurrent, sqrtPriceUpper, liquidity, false);
         if (amount0Out > maxAmount0) {
-            // NOTE: Maybe in the future we can return the max amount and adjust with the delta, for now we just revert
             revert InsufficientVirtualLiquidity();
         }
 

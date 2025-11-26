@@ -166,7 +166,6 @@ contract MerchantController is MintLimiter, EIP712, Nonces, IMinimalMerchantCont
      }
 
      function burnFromHook(address asset, address from, uint256 amount) external onlyHook {
-        // TODO: can we remove from to restrict burning only from the hook?
         WrappedAssetV2(asset).burn(from, amount);
      }
 
