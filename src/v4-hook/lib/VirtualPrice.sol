@@ -6,8 +6,6 @@ import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {SafeCast} from "@uniswap/v4-core/src/libraries/SafeCast.sol";
 import {SqrtPriceMath} from "@uniswap/v4-core/src/libraries/SqrtPriceMath.sol";
 
-import {console} from "forge-std/console.sol";
-
 // TODO: This is a utils under the test repo, check if there is any other way to do it and if it's accurate
 import {LiquidityAmounts} from "@uniswap/v4-core/test/utils/LiquidityAmounts.sol";
 
@@ -83,12 +81,6 @@ library VirtualPriceLibrary {
     ) internal pure returns (uint256 amount0Out, uint160 sqrtPriceAfter) {
         if (liquidity == 0 || amount1In == 0) return (0, sqrtCurrent);
         if (sqrtPriceUpper <= sqrtCurrent) revert InvalidVirtualRange();
-
-        console.log("Quote exact input one for zero");
-        console.log("Liquidity:", liquidity);
-        console.log("Sqrt current:", sqrtCurrent);
-        console.log("Sqrt price upper:", sqrtPriceUpper);
-        console.log("Amount 1 in:", amount1In);
 
         uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtPriceUpper, liquidity, true);
         if (amount1In > maxAmount1) {

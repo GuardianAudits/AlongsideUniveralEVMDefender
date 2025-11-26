@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-import {console2 as console} from "forge-std/console2.sol";
-
 // OpenZeppelin Uniswap Hooks
 import {BaseHook} from "@openzeppelin/uniswap-hooks/src/base/BaseHook.sol";
 import {CurrencySettler, IERC20} from "@openzeppelin/uniswap-hooks/src/utils/CurrencySettler.sol";
@@ -139,50 +137,18 @@ contract UniversalJitHook is BaseHook, Ownable {
         override
         returns (bytes4, BeforeSwapDelta, uint24)
     {
-        console.log("\n\nENTERING BEFORE SWAP HOOK");
-        console.log("Swap params:");
-        console.log("Zero for one:", swapParams.zeroForOne);
-        console.log("Amount specified:", swapParams.amountSpecified);
-        console.log("\n");
-
         PoolId poolId = key.toId();
         
         // Get the oracle report
         OracleReport memory report = oracle.safeGetPrice(poolId);
-        console.log("Oracle report:");
-        console.log("Oracle report timestamp:", report.timestamp);
-        console.log("Oracle report jitUpperTick:", report.jitUpperTick);
-        console.log("Oracle report jitLowerTick:", report.jitLowerTick);
-        console.log("Oracle report jitUpperRange:", report.jitUpperRange);
-        console.log("Oracle report jitLowerRange:", report.jitLowerRange);
-        console.log("Oracle report uAssetLiquidity:", report.uAssetLiquidity);
-        console.log("Oracle report usdcLiquidity:", report.usdcLiquidity);
 
         // TODO: check this, we want to make sure reports in the same block are also updated, however, if we do >= someone can batch swaps in the same block and keep resetting the virtual price
         // TODO:  Optimize by preventing double calculation of the virtual tick, also maybe pass the virtualPrice on memory and save in transient?
         // If the oracle report is newer or happened in the same block as the last update, update the virtual price
         if (swapParams.zeroForOne && report.timestamp > lowerVirtualPrice[poolId].timestamp) {
-            console.log("--------------------------------");
-            console.log("Updating lower virtual price");
-            console.log("Before Update");
-            console.log("Virtual price timestamp:", lowerVirtualPrice[poolId].timestamp);
-            console.log("Oracle report timestamp:", report.timestamp);
             lowerVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitLowerTick));
-            console.log("After Update");
-            console.log("Virtual price timestamp:", lowerVirtualPrice[poolId].timestamp);
-            console.log("Virtual price sqrtPriceX96:",lowerVirtualPrice[poolId].virtualSqrtPriceX96);
-            console.log("--------------------------------");
         } else if (!swapParams.zeroForOne && report.timestamp > upperVirtualPrice[poolId].timestamp) {
-            console.log("--------------------------------");
-            console.log("Updating upper virtual price");
-            console.log("Before Update");
-            console.log("Virtual price timestamp:", upperVirtualPrice[poolId].timestamp);
-            console.log("Oracle report timestamp:", report.timestamp);
             upperVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitUpperTick));
-            console.log("After Update");
-            console.log("Virtual price timestamp:", upperVirtualPrice[poolId].timestamp);
-            console.log("Virtual price sqrtPriceX96:",upperVirtualPrice[poolId].virtualSqrtPriceX96);
-            console.log("--------------------------------");
         }
 
         if (swapParams.zeroForOne) {
@@ -231,12 +197,9 @@ contract UniversalJitHook is BaseHook, Ownable {
     }
 
     function _computeReportZeroForOne(PoolKey calldata key, OracleReport memory report) internal view returns (uint160, uint160, uint128) {
-        console.log("Computing report zero for one");
+        // Compute the tick range based on the oracle report
         int24 tickLower = report.jitLowerTick - int24(uint24(report.jitLowerRange));
         int24 tickUpper = report.jitLowerTick;
-
-        console.log("Tick lower:", tickLower);
-        console.log("Tick upper:", tickUpper);
 
         uint160 sqrtPriceLowerX96 = TickMath.getSqrtPriceAtTick(tickLower);
         uint160 sqrtPriceUpperX96 = TickMath.getSqrtPriceAtTick(tickUpper);
@@ -253,14 +216,9 @@ contract UniversalJitHook is BaseHook, Ownable {
     }
 
     function _computeReportOneForZero(PoolKey calldata key, OracleReport memory report) internal view returns (uint160, uint160, uint128) {
-        console.log("--------------------------------");
-        console.log("Computing report one for zero");
+        // Compute the tick range based on the oracle report
         int24 tickLower = report.jitUpperTick;
         int24 tickUpper = report.jitUpperTick + int24(uint24(report.jitUpperRange));
-
-        console.log("Tick lower:", tickLower);
-        console.log("Tick upper:", tickUpper);
-        console.log("--------------------------------");
 
         uint160 sqrtPriceLowerX96 = TickMath.getSqrtPriceAtTick(tickLower);
         uint160 sqrtPriceUpperX96 = TickMath.getSqrtPriceAtTick(tickUpper);
@@ -271,7 +229,6 @@ contract UniversalJitHook is BaseHook, Ownable {
             // TODO: maybe optimize by passing the virtual price on memory
             return (upperVirtualPrice[key.toId()].virtualSqrtPriceX96,  sqrtPriceUpperX96, liquidity);
         } else {
-            console.log("USDC reported liquidity:", report.usdcLiquidity);
             uint128 liquidity = LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, report.usdcLiquidity);
             return (upperVirtualPrice[key.toId()].virtualSqrtPriceX96,  sqrtPriceUpperX96, liquidity);
         }
@@ -292,17 +249,12 @@ contract UniversalJitHook is BaseHook, Ownable {
             int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
             int128(SafeCast.toInt128(-int256(amount1Out))) // Unspecified amount (output delta)
         );
-        console.log("Before swap delta:");
-        console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
-        console.log("Unspecified delta:", BeforeSwapDeltaLibrary.getUnspecifiedDelta(delta));
 
         if (key.currency0 == PAIR_TOKEN) {
-            console.log("--- Buying uAssets ---");
             _takeUSDC(amountIn);
             _settleUAsset(key.currency1, amount1Out);
 
         } else {
-            console.log("--- Selling uAssets ---");
             _takeUAsset(key.currency0, amountIn);
             _settleUSDC(amount1Out);
         }
@@ -328,24 +280,18 @@ contract UniversalJitHook is BaseHook, Ownable {
             -int128(SafeCast.toInt128(amountOut)), // Specified amount (output provided by hook)
             int128(SafeCast.toInt128(amount0In)) // Unspecified amount (input owed to hook)
         );
-        console.log("Before swap delta:");
-        console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
-        console.log("Unspecified delta:", BeforeSwapDeltaLibrary.getUnspecifiedDelta(delta));
 
         if (key.currency0 == PAIR_TOKEN) {
-            console.log("--- Buying uAssets ---");
             _takeUSDC(amount0In);
             _settleUAsset(key.currency1, amountOut);
 
         } else {
-            console.log("--- Selling uAssets ---");
             _takeUAsset(key.currency0, amount0In);
             _settleUSDC(amountOut);
         }
     }
 
     function _exactInputOneToZero(PoolKey calldata key, uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity, uint256 amountIn) internal returns (BeforeSwapDelta delta) {
-        console.log("Quote exact input one for zero");
         (uint256 amount0Out, uint160 sqrtPriceAfter) = VirtualPriceLibrary.quoteExactInputOneForZero(
             liquidity,
             sqrtPriceLowerX96,
@@ -355,23 +301,16 @@ contract UniversalJitHook is BaseHook, Ownable {
 
         upperVirtualPrice[key.toId()].updatePrice(sqrtPriceAfter);
 
-        console.log("Sqrt price after:", sqrtPriceAfter);
-
         delta = toBeforeSwapDelta(
             int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
             int128(SafeCast.toInt128(-int256(amount0Out))) // Unspecified amount (output delta)
         );
-        console.log("Before swap delta:");
-        console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
-        console.log("Unspecified delta:", BeforeSwapDeltaLibrary.getUnspecifiedDelta(delta));
 
         if (key.currency1 == PAIR_TOKEN) {
-            console.log("--- Buying uAssets ---");
             _takeUSDC(amountIn);
             _settleUAsset(key.currency0, amount0Out);
 
         } else {
-            console.log("--- Selling uAssets ---");
             _takeUAsset(key.currency1, amountIn);
             _settleUSDC(amount0Out);
         }
@@ -384,31 +323,24 @@ contract UniversalJitHook is BaseHook, Ownable {
         uint128 liquidity,
         uint256 amountOut
     ) internal returns (BeforeSwapDelta delta) {
-        console.log("Quote exact output one for zero");
         (uint256 amount1In, uint160 sqrtPriceAfter) = VirtualPriceLibrary.quoteExactOutputOneForZero(
             liquidity,
             sqrtPriceLowerX96,
             sqrtPriceUpperX96,
             amountOut
         );
-        console.log("Sqrt price after:", sqrtPriceAfter);
         upperVirtualPrice[key.toId()].updatePrice(sqrtPriceAfter);
 
         delta = toBeforeSwapDelta(
             -int128(SafeCast.toInt128(amountOut)), // Specified amount (output provided by hook)
             int128(SafeCast.toInt128(amount1In)) // Unspecified amount (input owed to hook)
         );
-        console.log("Before swap delta:");
-        console.log("Specified delta:", BeforeSwapDeltaLibrary.getSpecifiedDelta(delta));
-        console.log("Unspecified delta:", BeforeSwapDeltaLibrary.getUnspecifiedDelta(delta));
 
         if (key.currency1 == PAIR_TOKEN) {
-            console.log("--- Buying uAssets ---");
             _takeUSDC(amount1In);
             _settleUAsset(key.currency0, amountOut);
 
         } else {
-            console.log("--- Selling uAssets ---");
             _takeUAsset(key.currency1, amount1In);
             _settleUSDC(amountOut);
         }
@@ -427,9 +359,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         uint256 settled = _settleWithClaims(PAIR_TOKEN, amount);
         uint256 remain = amount - settled;
 
-        console.log("Settled USDC:", settled);
-        console.log("Remaining USDC:", remain);
-
         if (remain > 0) {
             if (remain > PAIR_TOKEN.balanceOf(address(MERCHANT))) revert NotEnoughLiquidityUSDC();
             PAIR_TOKEN.settle(poolManager, MERCHANT, remain, false);
@@ -439,9 +368,6 @@ contract UniversalJitHook is BaseHook, Ownable {
     function _settleUAsset(Currency asset, uint256 amount) internal {
         uint256 settled = _settleWithClaims(asset, amount);
         uint256 remain = amount - settled;
-
-        console.log("Settled uAsset:", settled);
-        console.log("Remaining uAsset:", remain);
 
         if (remain > 0) {
             address assetAddress = Currency.unwrap(asset);
@@ -467,7 +393,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         uint256 useAmt = _min3(amount, claims, pmBal);
         if (useAmt == 0) return 0;
 
-        console.log("Offset with claims + PM inventory:", useAmt);
         currency.settle(poolManager, address(this), useAmt, true);
 
         return useAmt;
@@ -479,12 +404,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         uint256 pmBal = IERC20(token).balanceOf(address(poolManager));
         uint256 usableClaims = claims < pmBal ? claims : pmBal;
 
-        console.log("Global balance:", extBalance + usableClaims);
-        console.log("External balance:", extBalance);
-        console.log("Usable claims:", usableClaims);
-        console.log("Claims:", claims);
-        console.log("PM balance:", pmBal);
-    
         return extBalance + usableClaims; 
     }
 
@@ -499,7 +418,6 @@ contract UniversalJitHook is BaseHook, Ownable {
     function unlockCallback(bytes calldata data) external onlyPoolManager returns (bytes memory) {
         PoolKey memory key = abi.decode(data, (PoolKey));
 
-        console.log("ENTERING UNLOCK CALLBACK");
 
         bool pairIs0 = _isPairCurrency(key.currency0);
         Currency pairCurrency = pairIs0 ? key.currency0 : key.currency1; // USDC
@@ -508,7 +426,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         // Burn wrapped claims (take to hook and burn)
         uint256 wrappedClaims = poolManager.balanceOf(address(this), wrappedCurrency.toId());
         if (wrappedClaims > 0) {
-            console.log("Burning wrapped claims:", wrappedClaims);
             poolManager.burn(address(this), wrappedCurrency.toId(), wrappedClaims);
             wrappedCurrency.take(poolManager, address(this), wrappedClaims, false);
             merchantController.burnFromHook(Currency.unwrap(wrappedCurrency), address(this), wrappedClaims);
@@ -517,7 +434,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         // Move USDC claims to MERCHANT
         uint256 pairClaims = poolManager.balanceOf(address(this), pairCurrency.toId());
         if (pairClaims > 0) {
-            console.log("Burning USDC claims and transferring to merchant:", pairClaims);
             poolManager.burn(address(this), pairCurrency.toId(), pairClaims);
             pairCurrency.take(poolManager, MERCHANT, pairClaims, false);
         }

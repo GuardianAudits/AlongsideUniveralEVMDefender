@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-// TODO: Remove before production
-import {console2 as console} from "forge-std/console2.sol";
-
 // OpenZeppelin Contracts
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 
@@ -121,9 +118,6 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
         OracleRound memory currentRound = oracleReports[update.poolId];
 
         // Check that at least MIN_FREQUENCY has passed since the last update
-        console.log("Block timestamp:", block.timestamp);
-        console.log("Current round timestamp:", currentRound.timestamp);
-        console.log("MIN_FREQUENCY:", MIN_FREQUENCY);
         if (block.timestamp < currentRound.timestamp + MIN_FREQUENCY) {
             revert PriceFrequency();
         }
