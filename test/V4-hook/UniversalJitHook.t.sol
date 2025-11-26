@@ -48,6 +48,8 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     MockERC20 usdc;
     MockERC20 uasset;
 
+    Unlocker unlocker;
+
     constructor() {
         MERCHANT = makeAddr("MERCHANT");
         USER = makeAddr("USER");
@@ -544,6 +546,27 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         console.log("token1 gained (2 swaps):", gainedTwo);
     }
 
+    function test_beforeAddLiquidity_reverts() public {
+        ModifyLiquidityParams memory params =
+            ModifyLiquidityParams({tickLower: -10, tickUpper: 10, liquidityDelta: 1, salt: 0});
+
+        vm.expectRevert();  // Returns WrappedError with UnsupportedOperation selector
+        unlocker.unlockModify(poolKey, params, Constants.ZERO_BYTES);
+    }
+
+    function test_beforeRemoveLiquidity_reverts() public {
+        ModifyLiquidityParams memory params =
+            ModifyLiquidityParams({tickLower: -10, tickUpper: 10, liquidityDelta: -1, salt: 0});
+
+        vm.expectRevert();  // Returns WrappedError with UnsupportedOperation selector
+        unlocker.unlockModify(poolKey, params, Constants.ZERO_BYTES);
+    }
+
+    function test_beforeDonate_reverts() public {
+        vm.expectRevert();  // Returns WrappedError with UnsupportedOperation selector
+        unlocker.unlockDonate(poolKey, 1, 1, Constants.ZERO_BYTES);
+    }
+
     function test_fiveSmallSwaps_vs_twoLargerSwaps_1_to_0() public {
         uint256 snap = vm.snapshot();
 
@@ -684,7 +707,7 @@ contract UniversalJitHookZeroPair is Deployers, UniversalJitHookTest {
         // Deploys all required artifacts.
         deployArtifacts();
         address flags = address(
-            uint160(Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG ) ^ (0x4444 << 144) // Namespace the hook to avoid collisions
+            uint160(Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG | Hooks.BEFORE_ADD_LIQUIDITY_FLAG | Hooks.BEFORE_REMOVE_LIQUIDITY_FLAG | Hooks.BEFORE_DONATE_FLAG) ^ (0x4444 << 144) // Namespace the hook to avoid collisions
         );
 
         // Deploy the oracle
@@ -725,6 +748,8 @@ contract UniversalJitHookZeroPair is Deployers, UniversalJitHookTest {
         permit2.approve(address(uasset), address(positionManager), type(uint160).max, uint48(block.timestamp + 10_000_000));
         vm.stopPrank();
 
+        unlocker = new Unlocker(poolManager);
+
         // Deploy the hook to an address with the correct flags
         bytes memory constructorArgs =
             abi.encode(poolManager, _oracleInterface(), merchantController, usdc, MERCHANT); // Add all the necessary constructor arguments from the hook
@@ -764,7 +789,7 @@ contract UniversalJitHookOnePair is Deployers, UniversalJitHookTest {
         // Deploys all required artifacts.
         deployArtifacts();
         address flags = address(
-            uint160(Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG ) ^ (0x4444 << 144) // Namespace the hook to avoid collisions
+            uint160(Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.BEFORE_SWAP_RETURNS_DELTA_FLAG | Hooks.BEFORE_ADD_LIQUIDITY_FLAG | Hooks.BEFORE_REMOVE_LIQUIDITY_FLAG | Hooks.BEFORE_DONATE_FLAG) ^ (0x4444 << 144) // Namespace the hook to avoid collisions
         );
 
         // Deploy the oracle
@@ -805,6 +830,8 @@ contract UniversalJitHookOnePair is Deployers, UniversalJitHookTest {
         permit2.approve(address(uasset), address(positionManager), type(uint160).max, uint48(block.timestamp + 10_000_000));
         vm.stopPrank();
 
+        unlocker = new Unlocker(poolManager);
+
         // Deploy the hook to an address with the correct flags
         bytes memory constructorArgs =
             abi.encode(poolManager, _oracleInterface(), merchantController, usdc, MERCHANT); // Add all the necessary constructor arguments from the hook
@@ -832,5 +859,50 @@ contract UniversalJitHookOnePair is Deployers, UniversalJitHookTest {
         }));
         
         poolManager.initialize(poolKey, Constants.SQRT_PRICE_1_1);
+    }
+}
+
+contract Unlocker {
+    IPoolManager public immutable pm;
+
+    enum Action {
+        Modify,
+        Donate
+    }
+
+    struct Cmd {
+        Action action;
+        PoolKey key;
+        ModifyLiquidityParams params;
+        uint256 amount0;
+        uint256 amount1;
+        bytes hookData;
+    }
+
+    constructor(IPoolManager _pm) {
+        pm = _pm;
+    }
+
+    function unlockModify(PoolKey calldata key, ModifyLiquidityParams calldata params, bytes calldata hookData) external {
+        pm.unlock(abi.encode(Cmd({action: Action.Modify, key: key, params: params, amount0: 0, amount1: 0, hookData: hookData})));
+    }
+
+    function unlockDonate(PoolKey calldata key, uint256 amount0, uint256 amount1, bytes calldata hookData) external {
+        ModifyLiquidityParams memory emptyParams =
+            ModifyLiquidityParams({tickLower: 0, tickUpper: 0, liquidityDelta: 0, salt: 0});
+        pm.unlock(abi.encode(Cmd({action: Action.Donate, key: key, params: emptyParams, amount0: amount0, amount1: amount1, hookData: hookData})));
+    }
+
+    function unlockCallback(bytes calldata data) external returns (bytes memory) {
+        require(msg.sender == address(pm), "only poolManager");
+        Cmd memory cmd = abi.decode(data, (Cmd));
+        if (cmd.action == Action.Modify) {
+            pm.modifyLiquidity(cmd.key, cmd.params, cmd.hookData);
+        } else if (cmd.action == Action.Donate) {
+            pm.donate(cmd.key, cmd.amount0, cmd.amount1, cmd.hookData);
+        } else {
+            revert("unknown action");
+        }
+        return "";
     }
 }

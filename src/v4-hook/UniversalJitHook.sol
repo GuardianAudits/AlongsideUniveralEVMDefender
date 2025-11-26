@@ -57,6 +57,7 @@ contract UniversalJitHook is BaseHook, Ownable {
     error ZeroAddress();
     error OracleReportNotAvailable();
     error NotEnoughLiquidityUSDC();
+    error UnsupportedOperation();
 
     constructor(
         IPoolManager _poolManager,
@@ -94,13 +95,13 @@ contract UniversalJitHook is BaseHook, Ownable {
         return Hooks.Permissions({
             beforeInitialize: true,
             afterInitialize: false,
-            beforeAddLiquidity: false,
+            beforeAddLiquidity: true,
             afterAddLiquidity: false,
-            beforeRemoveLiquidity: false,
+            beforeRemoveLiquidity: true,
             afterRemoveLiquidity: false,
             beforeSwap: true,
             afterSwap: false,
-            beforeDonate: false,
+            beforeDonate: true,
             afterDonate: false,
             beforeSwapReturnDelta: true,
             afterSwapReturnDelta: false,
@@ -188,6 +189,26 @@ contract UniversalJitHook is BaseHook, Ownable {
         } else {
             return (BaseHook.beforeSwap.selector, _oneForZeroSwap(key, report, swapParams), 0);
         }
+    }
+
+    function _beforeAddLiquidity(address, PoolKey calldata, ModifyLiquidityParams calldata, bytes calldata)
+        internal
+        override
+        returns (bytes4)
+    {
+        revert UnsupportedOperation();
+    }
+
+    function _beforeRemoveLiquidity(address, PoolKey calldata, ModifyLiquidityParams calldata, bytes calldata)
+        internal
+        override
+        returns (bytes4)
+    {
+        revert UnsupportedOperation();
+    }
+    
+    function _beforeDonate(address, PoolKey calldata, uint256, uint256, bytes calldata) internal override returns (bytes4) {
+        revert UnsupportedOperation();
     }
 
     function _zeroForOneSwap(PoolKey calldata key, OracleReport memory report, SwapParams calldata swapParams) internal returns (BeforeSwapDelta delta) {
