@@ -241,6 +241,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     }
 
     function test_sweepAfterSwap_0_to_1_burnsClaims() public {
+        bool pairIsToken0 = _token0isPairToken();
         uint256 uClaimsBefore = poolManager.balanceOf(address(hook), currencyUasset.toId());
         uint256 pClaimsBefore = poolManager.balanceOf(address(hook), currencyUsdc.toId());
 
@@ -261,6 +262,9 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertTrue(uClaimsAfterSwap > uClaimsBefore || pClaimsAfterSwap > pClaimsBefore, "claims should increase");
 
         uint256 supplyBeforeSweep = uasset.totalSupply();
+        uint256 merchantPairBefore = usdc.balanceOf(MERCHANT);
+        uint256 pairClaims = pClaimsAfterSwap;
+
         hook.sweepToMerchant(poolKey);
 
         assertEq(poolManager.balanceOf(address(hook), currencyUasset.toId()), 0, "uAsset claims cleared");
@@ -269,11 +273,31 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertEq(uasset.balanceOf(address(hook)), 0, "hook should not retain uAsset");
         // Claims burned, so poolManager should not hold uAsset for hook
         assertEq(uasset.balanceOf(address(poolManager)), 0, "pool manager should not retain uAsset for hook");
-        assertLe(uasset.totalSupply(), supplyBeforeSweep, "total supply should not increase after burn");
+        uint256 supplyAfterSweep = uasset.totalSupply();
+
+        if (pairIsToken0) {
+            // Pair is currency0 (USDC). zeroForOne pays USDC -> claims in USDC, expect transfer to merchant
+            assertEq(supplyAfterSweep, supplyBeforeSweep, "uAsset supply should not change when paying pair token");
+            assertEq(
+                usdc.balanceOf(MERCHANT),
+                merchantPairBefore + pairClaims,
+                "merchant should receive swept pair claims"
+            );
+        } else {
+            // Pair is currency1 (USDC). zeroForOne pays uAsset -> claims in uAsset, expect burn
+            if (uClaimsAfterSwap > 0) {
+                assertLt(supplyAfterSweep, supplyBeforeSweep, "total supply should decrease after burn");
+            } else {
+                assertEq(supplyAfterSweep, supplyBeforeSweep, "supply unchanged when no uAsset claims");
+            }
+            assertEq(usdc.balanceOf(MERCHANT), merchantPairBefore, "merchant USDC should not change on burn");
+        }
     }
 
     function test_sweepAfterSwap_1_to_0_clearsPairClaims() public {
+        bool pairIsToken0 = _token0isPairToken();
         uint256 pairClaimsBefore = poolManager.balanceOf(address(hook), currencyUsdc.toId());
+        uint256 uClaimsBefore = poolManager.balanceOf(address(hook), currencyUasset.toId());
 
         vm.startPrank(USER);
         swapRouter.swapExactTokensForTokens({
@@ -288,7 +312,9 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         vm.stopPrank();
 
         uint256 pairClaimsAfterSwap = poolManager.balanceOf(address(hook), currencyUsdc.toId());
+        uint256 uClaimsAfterSwap = poolManager.balanceOf(address(hook), currencyUasset.toId());
         uint256 merchantAfterSwap = usdc.balanceOf(MERCHANT);
+        uint256 supplyBefore = uasset.totalSupply();
         assertGe(pairClaimsAfterSwap, pairClaimsBefore, "pair claims should not decrease after swap");
 
         hook.sweepToMerchant(poolKey);
@@ -297,7 +323,26 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertEq(poolManager.balanceOf(address(hook), currencyUsdc.toId()), 0, "pair claims cleared");
         assertEq(poolManager.balanceOf(address(hook), currencyUasset.toId()), 0, "uAsset claims cleared");
         assertEq(usdc.balanceOf(address(hook)), 0, "hook should not retain USDC");
-        assertEq(merchantAfterSweep, merchantAfterSwap + pairClaimsAfterSwap, "merchant should receive pair claims");
+        uint256 supplyAfter = uasset.totalSupply();
+
+        if (pairIsToken0) {
+            // Pair is currency0 (USDC). Swap 1->0 pays uAsset, so claims are uAsset and should burn.
+            assertGe(uClaimsAfterSwap, uClaimsBefore, "uAsset claims should not decrease after swap");
+            if (uClaimsAfterSwap > 0) {
+                assertLt(supplyAfter, supplyBefore, "uAsset supply should decrease after burn");
+            } else {
+                assertEq(supplyAfter, supplyBefore, "uAsset supply unchanged when no claims");
+            }
+            assertEq(merchantAfterSweep, merchantAfterSwap, "merchant USDC should not change on burn sweep");
+        } else {
+            // Pair is currency1 (USDC). Swap 1->0 pays USDC, so claims are USDC and should transfer to merchant.
+            assertEq(supplyAfter, supplyBefore, "uAsset supply should not change when sweeping pair claims");
+            assertEq(
+                merchantAfterSweep,
+                merchantAfterSwap + pairClaimsAfterSwap,
+                "merchant should receive the swept pair claims"
+            );
+        }
     }
 
     function test_sweepAlternatingSwaps_clearsAllClaims() public {
