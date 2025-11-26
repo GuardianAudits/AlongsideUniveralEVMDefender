@@ -22,7 +22,8 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
         int24 jitUpperTick;
         uint16 jitLowerRange;
         uint16 jitUpperRange;
-        uint128 liquidity;
+        uint72 uAssetLiquidity;
+        uint72 usdcLiquidity;
     }
 
     struct OracleRound {
@@ -30,12 +31,15 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
         int24 jitUpperTick;
         uint16 jitLowerRange;
         uint16 jitUpperRange;
-        uint128 liquidity;
-        uint48 timestamp;
+        uint72 uAssetLiquidity;
+        uint72 usdcLiquidity;
+        uint32 timestamp;
     }
 
     /* ---- Constants ---- */
     bytes32 public constant ORACLE_REPORTER_ROLE = keccak256("ORACLE_REPORTER_ROLE");
+
+    uint256 public constant UASSET_SCALE = 1e12;
 
     uint256 public constant MIN_FREQUENCY = 5 seconds;
     uint256 public constant STALE_THRESHOLD = 30 seconds;
@@ -89,7 +93,8 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
             jitUpperTick: oracleReports[poolId].jitUpperTick,
             jitLowerRange: uint24(oracleReports[poolId].jitLowerRange),
             jitUpperRange: uint24(oracleReports[poolId].jitUpperRange),
-            liquidity: uint256(oracleReports[poolId].liquidity),
+            uAssetLiquidity: _scaleuAssetLiquidity(oracleReports[poolId].uAssetLiquidity),
+            usdcLiquidity: uint256(oracleReports[poolId].usdcLiquidity),
             timestamp: uint256(oracleReports[poolId].timestamp)
         });
     }
@@ -98,7 +103,7 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
         OracleRound memory round = oracleReports[poolId];
         report = getPrice(poolId);
 
-        if (report.liquidity == 0) revert ZeroLiquidity();
+        if (report.uAssetLiquidity == 0 || report.usdcLiquidity == 0) revert ZeroLiquidity();
 
         // Check that price is not stale
         if (report.timestamp + STALE_THRESHOLD < block.timestamp) {
@@ -136,8 +141,9 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
             jitUpperTick: update.jitUpperTick,
             jitLowerRange: update.jitLowerRange,
             jitUpperRange: update.jitUpperRange,
-            liquidity: update.liquidity,
-            timestamp: uint48(block.timestamp)
+            uAssetLiquidity: update.uAssetLiquidity,
+            usdcLiquidity: update.usdcLiquidity,
+            timestamp: uint32(block.timestamp)
         });
     }
 
@@ -147,5 +153,10 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
         if (update.jitUpperRange == 0) revert InvalidJitUpperRange();
         if (update.jitLowerTick - int24(uint24(update.jitLowerRange)) < TickMath.MIN_TICK) revert InvalidJitLowerRange();
         if (update.jitUpperTick + int24(uint24(update.jitUpperRange)) > TickMath.MAX_TICK) revert InvalidJitUpperRange();
+    }
+
+    function _scaleuAssetLiquidity(uint72 liquidity) internal pure returns (uint256) {
+        uint256 scaledLiquidity = uint256(liquidity) * UASSET_SCALE;
+        return scaledLiquidity;
     }
 }

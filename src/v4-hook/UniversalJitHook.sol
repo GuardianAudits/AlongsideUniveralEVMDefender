@@ -153,7 +153,8 @@ contract UniversalJitHook is BaseHook, Ownable {
         console.log("Oracle report jitLowerTick:", report.jitLowerTick);
         console.log("Oracle report jitUpperRange:", report.jitUpperRange);
         console.log("Oracle report jitLowerRange:", report.jitLowerRange);
-        console.log("Oracle report liquidity:", report.liquidity);
+        console.log("Oracle report uAssetLiquidity:", report.uAssetLiquidity);
+        console.log("Oracle report usdcLiquidity:", report.usdcLiquidity);
 
         // TODO: check this, we want to make sure reports in the same block are also updated, however, if we do >= someone can batch swaps in the same block and keep resetting the virtual price
         // TODO:  Optimize by preventing double calculation of the virtual tick, also maybe pass the virtualPrice on memory and save in transient?
@@ -220,12 +221,11 @@ contract UniversalJitHook is BaseHook, Ownable {
 
         if (key.currency0 == PAIR_TOKEN) {
             // If buying uAssets, use the oracle liquidity
-            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, report.liquidity);
+            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, report.uAssetLiquidity);
             // TODO: maybe optimize by passing the virtual price on memory
             return (sqrtPriceLowerX96, lowerVirtualPrice[key.toId()].virtualSqrtPriceX96, liquidity);
         } else {
-            uint256 globalUSDCBalance = _getGlobalBalance(key.currency1, key.currency1.balanceOf(MERCHANT));
-            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, SafeCast.toUint128(globalUSDCBalance));
+            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount1(sqrtPriceLowerX96, sqrtPriceUpperX96, report.usdcLiquidity);
             return (sqrtPriceLowerX96, lowerVirtualPrice[key.toId()].virtualSqrtPriceX96, liquidity);
         }
     }
@@ -245,12 +245,11 @@ contract UniversalJitHook is BaseHook, Ownable {
 
         if (key.currency1 == PAIR_TOKEN) {
             // If buying uAssets, use the oracle liquidity
-            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, report.liquidity);
+            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, report.uAssetLiquidity);
             // TODO: maybe optimize by passing the virtual price on memory
             return (upperVirtualPrice[key.toId()].virtualSqrtPriceX96,  sqrtPriceUpperX96, liquidity);
         } else {
-            uint256 globalUSDCBalance = _getGlobalBalance(key.currency0, key.currency0.balanceOf(MERCHANT));
-            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, SafeCast.toUint128(globalUSDCBalance));
+            uint128 liquidity = LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, report.usdcLiquidity);
             return (upperVirtualPrice[key.toId()].virtualSqrtPriceX96,  sqrtPriceUpperX96, liquidity);
         }
     }

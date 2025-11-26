@@ -5,19 +5,21 @@ import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 
 /**
     * @notice Struct containing oracle price and range information.
-    * @param buyTick Observed tick (price) for buy side.
-    * @param sellTick Observed tick (price) for sell side.
-    * @param buyRange Range around buyTick in ticks.
-    * @param sellRange Range around sellTick in ticks.
+    * @param jitLowerTick Observed tick (price) for lower side.
+    * @param jitUpperTick Observed tick (price) for upper side.
+    * @param jitLowerRange Range around jitLowerTick in ticks.
+    * @param jitUpperRange Range around jitUpperTick in ticks.
+    * @param uAssetLiquidity Observed uAsset liquidity at the time of the report.
+    * @param usdcLiquidity Observed USDC liquidity at the time of the report.
     * @param timestamp Timestamp at which the report was produced.
-    * @param liquidity Observed liquidity at the time of the report.
     */
 struct OracleReport {
     int24 jitLowerTick;
     int24 jitUpperTick;
     uint24 jitLowerRange;
     uint24 jitUpperRange;
-    uint256 liquidity;
+    uint256 uAssetLiquidity;
+    uint256 usdcLiquidity;
     uint256 timestamp;
 }
 
