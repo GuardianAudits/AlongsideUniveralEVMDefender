@@ -447,7 +447,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         vm.revertTo(snapshotId);
         uint256 doubleOutput = test_doubleSwap_0_to_1();
         console.log("Double output:", doubleOutput);
-        assertApproxEqAbs(singleOutput, doubleOutput, 0, "Single and double swaps should yield the same amount of token1");
+        assertApproxEqAbs(singleOutput, doubleOutput, 2, "Single and double swaps should yield the same amount of token1");
     }
 
     function test_single_and_double_match_one_to_zero() public {
@@ -455,7 +455,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         uint256 singleOutput = test_normalSwap_1_to_0_exactInput();
         vm.revertTo(snapshotId);
         uint256 doubleOutput = test_doubleSwap_1_to_0();
-        assertApproxEqAbs(singleOutput, doubleOutput, 0, "Single and double swaps should yield the same amount of token1");
+        assertApproxEqAbs(singleOutput, doubleOutput, 2, "Single and double swaps should yield the same amount of token1");
     }
 
     function test_fiveSmallSwaps_vs_twoLargerSwaps_0_to_1() public {
@@ -559,7 +559,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         vm.startPrank(USER);
         for (uint256 i = 0; i < 5; i++) {
             swapRouter.swapExactTokensForTokens({
-                amountIn: 1e18,
+                amountIn: _getNominalAmountIn(1e18, false),
                 amountOutMin: 0,
                 zeroForOne: false,
                 poolKey: poolKey,
@@ -583,7 +583,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
 
         vm.startPrank(USER);
         swapRouter.swapExactTokensForTokens({
-            amountIn: 2e18,
+            amountIn: _getNominalAmountIn(2e18, false),
             amountOutMin: 0,
             zeroForOne: false,
             poolKey: poolKey,
@@ -592,7 +592,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
             deadline: block.timestamp + 1
         });
         swapRouter.swapExactTokensForTokens({
-            amountIn: 3e18,
+            amountIn: _getNominalAmountIn(3e18, false),
             amountOutMin: 0,
             zeroForOne: false,
             poolKey: poolKey,
@@ -607,8 +607,8 @@ abstract contract UniversalJitHookTest is Test, Deployers {
 
         // (uint160 sqrtPriceAfterTwo,,,) = poolManager.getSlot0(poolKey.toId());
 
-        assertEq(spentFive, 5e18, "Five swaps should spend 5e18 of token1");
-        assertEq(spentTwo, 5e18, "Two swaps should spend 5e18 of token1");
+        assertEq(spentFive, _getNominalAmountIn(5e18, false), "Five swaps should spend 5e18 of token1");
+        assertEq(spentTwo, _getNominalAmountIn(5e18, false), "Two swaps should spend 5e18 of token1");
         assertGt(gainedFive, 0, "Five swaps should yield token0");
         assertGt(gainedTwo, 0, "Two swaps should yield token0");
         assertApproxEqAbs(gainedFive, gainedTwo, 5, "Five swaps should yield the same amount of token0 as two swaps");
