@@ -82,91 +82,6 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         output = uint256(int256(swapDelta.amount1()));
     }
 
-    function test_fiveSmallSwaps_vs_twoLargerSwaps_0_to_1() public {
-        uint256 snap = vm.snapshot();
-
-        MockERC20 token0 = MockERC20(Currency.unwrap(poolKey.currency0));
-        MockERC20 token1 = MockERC20(Currency.unwrap(poolKey.currency1));
-
-        console.log("token0:", address(token0));
-        console.log("token1:", address(token1));
-
-        uint256 token0Before = token0.balanceOf(USER);
-        uint256 token1Before = token1.balanceOf(USER);
-
-        vm.startPrank(USER);
-        for (uint256 i = 0; i < 5; i++) {
-            swapRouter.swapExactTokensForTokens({
-                amountIn: _getNominalAmountIn(1e18, true),
-                amountOutMin: 0,
-                zeroForOne: true,
-                poolKey: poolKey,
-                hookData: Constants.ZERO_BYTES,
-                receiver: USER,
-                deadline: block.timestamp + 1
-            });
-        }
-        vm.stopPrank();
-
-        uint256 spentFive = token0Before - token0.balanceOf(USER);
-        uint256 gainedFive = token1.balanceOf(USER) - token1Before;
-
-        (uint160 sqrtPriceAfterFive,,,) = poolManager.getSlot0(poolKey.toId());
-
-        bool ok = vm.revertTo(snap);
-        require(ok, "snapshot revert failed");
-
-        token0Before = token0.balanceOf(USER);
-        token1Before = token1.balanceOf(USER);
-
-        vm.startPrank(USER);
-        swapRouter.swapExactTokensForTokens({
-            amountIn: _getNominalAmountIn(2e18, true),
-            amountOutMin: 0,
-            zeroForOne: true,
-            poolKey: poolKey,
-            hookData: Constants.ZERO_BYTES,
-            receiver: USER,
-            deadline: block.timestamp + 1
-        });
-        swapRouter.swapExactTokensForTokens({
-            amountIn: _getNominalAmountIn(3e18, true),
-            amountOutMin: 0,
-            zeroForOne: true,
-            poolKey: poolKey,
-            hookData: Constants.ZERO_BYTES,
-            receiver: USER,
-            deadline: block.timestamp + 1
-        });
-        vm.stopPrank();
-
-        uint256 spentTwo = token0Before - token0.balanceOf(USER);
-        uint256 gainedTwo = token1.balanceOf(USER) - token1Before;
-
-        (uint160 sqrtPriceAfterTwo,,,) = poolManager.getSlot0(poolKey.toId());
-
-        assertEq(spentFive, _getNominalAmountIn(5e18, true), "Five swaps should spend 5e18 of token0");
-        assertEq(spentTwo, _getNominalAmountIn(5e18, true), "Two swaps should spend 5e18 of token0");
-        assertGt(gainedFive, 0, "Five swaps should yield token1");
-        assertGt(gainedTwo, 0, "Two swaps should yield token1");
-
-        if (gainedFive > 0) {
-            uint256 avgFive = (spentFive * 1e18) / gainedFive;
-            console.log("AVG price (5 x 1e18 swaps) token0 per token1, 1e18:", avgFive);
-        }
-        if (gainedTwo > 0) {
-            uint256 avgTwo = (spentTwo * 1e18) / gainedTwo;
-            console.log("AVG price (2e18 + 3e18 swaps) token0 per token1, 1e18:", avgTwo);
-        }
-
-        console.log("SQRT_PRICE after five swaps:", uint256(sqrtPriceAfterFive));
-        console.log("SQRT_PRICE after two larger swaps:", uint256(sqrtPriceAfterTwo));
-        console.log("token0 spent (5 swaps):", spentFive);
-        console.log("token0 spent (2 swaps):", spentTwo);
-        console.log("token1 gained (5 swaps):", gainedFive);
-        console.log("token1 gained (2 swaps):", gainedTwo);
-    }
-
     function test_normalSwap_0_to_1_exactOutput() public {
         // Perform a test swap
         uint256 amountOut = _getNominalAmountOut(1e18, true);
@@ -503,13 +418,15 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         swapDelta = swapRouter.swapExactTokensForTokens({
             amountIn: amountIn,
             amountOutMin: 0, // Very bad, but we want to allow for unlimited price impact
-            zeroForOne: true,
+            zeroForOne: false,
             poolKey: poolKey,
             hookData: Constants.ZERO_BYTES,
             receiver: USER,
             deadline: block.timestamp + 1
         });
         vm.stopPrank();
+
+        console.log("Merchant balance of USDC:", usdc.balanceOf(MERCHANT));
 
         // Verify the swap completed successfully
         console.log("--------------------------------");
@@ -519,13 +436,17 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         console.log("--------------------------------");
 
         output += uint256(int256(swapDelta.amount0()));
+        
     }
 
     function test_single_and_double_match_zero_to_one() public {
         uint256 snapshotId = vm.snapshot();
         uint256 singleOutput = test_normalSwap_0_to_1_exactInput();
+
+        console.log("Single output:", singleOutput);
         vm.revertTo(snapshotId);
         uint256 doubleOutput = test_doubleSwap_0_to_1();
+        console.log("Double output:", doubleOutput);
         assertApproxEqAbs(singleOutput, doubleOutput, 0, "Single and double swaps should yield the same amount of token1");
     }
 
@@ -535,6 +456,92 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         vm.revertTo(snapshotId);
         uint256 doubleOutput = test_doubleSwap_1_to_0();
         assertApproxEqAbs(singleOutput, doubleOutput, 0, "Single and double swaps should yield the same amount of token1");
+    }
+
+    function test_fiveSmallSwaps_vs_twoLargerSwaps_0_to_1() public {
+        uint256 snap = vm.snapshot();
+
+        MockERC20 token0 = MockERC20(Currency.unwrap(poolKey.currency0));
+        MockERC20 token1 = MockERC20(Currency.unwrap(poolKey.currency1));
+
+        console.log("token0:", address(token0));
+        console.log("token1:", address(token1));
+
+        uint256 token0Before = token0.balanceOf(USER);
+        uint256 token1Before = token1.balanceOf(USER);
+
+        vm.startPrank(USER);
+        for (uint256 i = 0; i < 5; i++) {
+            swapRouter.swapExactTokensForTokens({
+                amountIn: _getNominalAmountIn(1e18, true),
+                amountOutMin: 0,
+                zeroForOne: true,
+                poolKey: poolKey,
+                hookData: Constants.ZERO_BYTES,
+                receiver: USER,
+                deadline: block.timestamp + 1
+            });
+        }
+        vm.stopPrank();
+
+        uint256 spentFive = token0Before - token0.balanceOf(USER);
+        uint256 gainedFive = token1.balanceOf(USER) - token1Before;
+
+        (uint160 sqrtPriceAfterFive,,,) = poolManager.getSlot0(poolKey.toId());
+
+        bool ok = vm.revertTo(snap);
+        require(ok, "snapshot revert failed");
+
+        token0Before = token0.balanceOf(USER);
+        token1Before = token1.balanceOf(USER);
+
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: _getNominalAmountIn(2e18, true),
+            amountOutMin: 0,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        swapRouter.swapExactTokensForTokens({
+            amountIn: _getNominalAmountIn(3e18, true),
+            amountOutMin: 0,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        uint256 spentTwo = token0Before - token0.balanceOf(USER);
+        uint256 gainedTwo = token1.balanceOf(USER) - token1Before;
+
+        (uint160 sqrtPriceAfterTwo,,,) = poolManager.getSlot0(poolKey.toId());
+
+        assertEq(spentFive, _getNominalAmountIn(5e18, true), "Five swaps should spend 5e18 of token0");
+        assertEq(spentTwo, _getNominalAmountIn(5e18, true), "Two swaps should spend 5e18 of token0");
+        assertGt(gainedFive, 0, "Five swaps should yield token1");
+        assertGt(gainedTwo, 0, "Two swaps should yield token1");
+        assertApproxEqAbs(gainedFive, gainedTwo, 5, "Five swaps should yield the same amount of token1 as two swaps");
+
+        if (gainedFive > 0) {
+            uint256 avgFive = (spentFive * 1e18) / gainedFive;
+            console.log("AVG price (5 x 1e18 swaps) token0 per token1, 1e18:", avgFive);
+        }
+        if (gainedTwo > 0) {
+            uint256 avgTwo = (spentTwo * 1e18) / gainedTwo;
+            console.log("AVG price (2e18 + 3e18 swaps) token0 per token1, 1e18:", avgTwo);
+        }
+
+        console.log("SQRT_PRICE after five swaps:", uint256(sqrtPriceAfterFive));
+        console.log("SQRT_PRICE after two larger swaps:", uint256(sqrtPriceAfterTwo));
+        console.log("token0 spent (5 swaps):", spentFive);
+        console.log("token0 spent (2 swaps):", spentTwo);
+        console.log("token1 gained (5 swaps):", gainedFive);
+        console.log("token1 gained (2 swaps):", gainedTwo);
     }
 
     function test_fiveSmallSwaps_vs_twoLargerSwaps_1_to_0() public {
@@ -604,7 +611,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertEq(spentTwo, 5e18, "Two swaps should spend 5e18 of token1");
         assertGt(gainedFive, 0, "Five swaps should yield token0");
         assertGt(gainedTwo, 0, "Two swaps should yield token0");
-        assertApproxEqAbs(gainedFive, gainedTwo, 800, "Five swaps should yield the same amount of token0 as two swaps");
+        assertApproxEqAbs(gainedFive, gainedTwo, 5, "Five swaps should yield the same amount of token0 as two swaps");
 
         if (gainedFive > 0) {
             uint256 avgFive = (spentFive * 1e18) / gainedFive;
