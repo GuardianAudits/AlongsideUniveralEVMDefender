@@ -39,7 +39,7 @@ library VirtualPriceLibrary {
         if (liquidity == 0 || amount0In == 0) return (0, sqrtCurrent);
         if (sqrtPriceLower >= sqrtCurrent) revert InvalidVirtualRange();
 
-        uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtPriceLower, sqrtCurrent, liquidity, true);
+        uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtPriceLower, sqrtCurrent, liquidity, false);
         if (amount0In > maxAmount0) {
             // NOTE: Maybe in the future we can return the max amount and adjust with the delta, for now we just revert
             revert InsufficientVirtualLiquidity();
@@ -90,14 +90,14 @@ library VirtualPriceLibrary {
         console.log("Sqrt price upper:", sqrtPriceUpper);
         console.log("Amount 1 in:", amount1In);
 
-        uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtPriceUpper, liquidity, true);
+        uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtPriceUpper, liquidity, false);
         if (amount1In > maxAmount1) {
             // NOTE: Maybe in the future we can return the max amount and adjust with the delta, for now we just revert
             revert InsufficientVirtualLiquidity();
         }
 
         sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount1In, false);
-        amount0Out = SqrtPriceMath.getAmount0Delta(sqrtCurrent, sqrtPriceAfter, liquidity, true);
+        amount0Out = SqrtPriceMath.getAmount0Delta(sqrtCurrent, sqrtPriceAfter, liquidity, false);
 
         // TODO: Invariant, remove after testing
         require(sqrtPriceAfter <= sqrtPriceUpper, "INVARIANT: sqrtPriceAfter <= sqrtPriceUpper");
