@@ -1135,7 +1135,8 @@ contract UniversalJitHookZeroPair is Deployers, UniversalJitHookTest {
             jitUpperTick: 52910,
             jitLowerRange: 40,
             jitUpperRange: 40,
-            liquidity: 50_000 ether
+            uAssetLiquidity: 100_000 * 1e6,
+            usdcLiquidity: 50_000 * 1e6
         }));
         
         poolManager.initialize(poolKey, Constants.SQRT_PRICE_1_1);
@@ -1217,7 +1218,8 @@ contract UniversalJitHookOnePair is Deployers, UniversalJitHookTest {
             jitUpperTick: 52910,
             jitLowerRange: 40,
             jitUpperRange: 40,
-            liquidity: 100 ether
+            uAssetLiquidity: 100_000 * 1e6,
+            usdcLiquidity: 50_000 * 1e6
         }));
         
         poolManager.initialize(poolKey, Constants.SQRT_PRICE_1_1);

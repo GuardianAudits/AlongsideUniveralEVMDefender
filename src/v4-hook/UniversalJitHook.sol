@@ -271,6 +271,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             // TODO: maybe optimize by passing the virtual price on memory
             return (upperVirtualPrice[key.toId()].virtualSqrtPriceX96,  sqrtPriceUpperX96, liquidity);
         } else {
+            console.log("USDC reported liquidity:", report.usdcLiquidity);
             uint128 liquidity = LiquidityAmounts.getLiquidityForAmount0(sqrtPriceLowerX96, sqrtPriceUpperX96, report.usdcLiquidity);
             return (upperVirtualPrice[key.toId()].virtualSqrtPriceX96,  sqrtPriceUpperX96, liquidity);
         }

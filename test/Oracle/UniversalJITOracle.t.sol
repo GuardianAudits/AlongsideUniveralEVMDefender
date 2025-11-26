@@ -50,7 +50,8 @@ contract UniversalJITOracleTest is Test {
         int24 testUpperTick = 45678;
         uint16 testLowerRange = 101;
         uint16 testUpperRange = 202;
-        uint128 testLiquidity = 100_000 ether;
+        uint72 testUAssetLiquidity = 100_000 * 1e6;
+        uint72 testUsdcLiquidity = 50_000 * 1e6;
 
         // Advance time to pass MIN_FREQUENCY
         vm.warp(block.timestamp + 7);
@@ -64,16 +65,21 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: testUpperTick,
             jitLowerRange: testLowerRange,
             jitUpperRange: testUpperRange,
-            liquidity: testLiquidity
+            uAssetLiquidity: testUAssetLiquidity,
+            usdcLiquidity: testUsdcLiquidity
         }));
 
         // Check getPrice
         OracleReport memory rpt = oracle.getPrice(poolId);
+        console.log("rpt.uAssetLiquidity:", rpt.uAssetLiquidity);
+        console.log("testUAssetLiquidity:", testUAssetLiquidity);
+        console.log("uint256(testUAssetLiquidity) * uint256(1e12):", uint256(testUAssetLiquidity) * uint256(1e12));
         assertEq(rpt.jitLowerTick, testLowerTick, "jitLowerTick mismatch");
         assertEq(rpt.jitUpperTick, testUpperTick, "jitUpperTick mismatch");
         assertEq(rpt.jitLowerRange, testLowerRange, "jitLowerRange mismatch");
         assertEq(rpt.jitUpperRange, testUpperRange, "jitUpperRange mismatch");
-        assertEq(rpt.liquidity, testLiquidity, "liquidity mismatch");
+        assertEq(rpt.uAssetLiquidity, uint256(testUAssetLiquidity) * uint256(1e12), "uAssetLiquidity mismatch");
+        assertEq(rpt.usdcLiquidity, testUsdcLiquidity, "usdcLiquidity mismatch");
         assertApproxEqAbs(rpt.timestamp, setTimestamp, 1, "timestamp mismatch (small block drift ok)");
 
         // Check safeGetPrice returns same values & not stale/zero
@@ -81,8 +87,8 @@ contract UniversalJITOracleTest is Test {
         assertEq(rpt2.jitLowerTick, testLowerTick, "jitLowerTick (safeGetPrice) mismatch");
         assertEq(rpt2.jitUpperTick, testUpperTick, "jitUpperTick (safeGetPrice) mismatch");
         assertEq(rpt2.jitLowerRange, testLowerRange, "jitLowerRange (safeGetPrice) mismatch");
-        assertEq(rpt2.jitUpperRange, testUpperRange, "jitUpperRange (safeGetPrice) mismatch");
-        assertEq(rpt2.liquidity, testLiquidity, "liquidity (safeGetPrice) mismatch");
+        assertEq(rpt.uAssetLiquidity, uint256(testUAssetLiquidity) * uint256(1e12), "uAssetLiquidity mismatch");
+        assertEq(rpt.usdcLiquidity, testUsdcLiquidity, "usdcLiquidity mismatch");
         assertApproxEqAbs(rpt2.timestamp, setTimestamp, 1, "timestamp (safeGetPrice) mismatch");
     }
 
@@ -98,7 +104,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: 456,
             jitLowerRange: 10,
             jitUpperRange: 20,
-            liquidity: 111 ether
+            uAssetLiquidity: 100 * 1e6,
+            usdcLiquidity: 50 * 1e6
         });
         updates[1] = UniversalJITOracle.OracleUpdate({
             poolId: PoolId.wrap(bytes32(uint256(1002))),
@@ -106,7 +113,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: 1011,
             jitLowerRange: 15,
             jitUpperRange: 25,
-            liquidity: 222 ether
+            uAssetLiquidity: 200 * 1e6,
+            usdcLiquidity: 100 * 1e6
         });
         updates[2] = UniversalJITOracle.OracleUpdate({
             poolId: PoolId.wrap(bytes32(uint256(1003))),
@@ -114,7 +122,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: 370,
             jitLowerRange: 12,
             jitUpperRange: 36,
-            liquidity: 333 ether
+            uAssetLiquidity: 300 * 1e6,
+            usdcLiquidity: 150 * 1e6
         });
 
         // Set with reporter
@@ -140,7 +149,8 @@ contract UniversalJITOracleTest is Test {
         assertEq(rpt.jitUpperTick, expected.jitUpperTick, "jitUpperTick mismatch");
         assertEq(rpt.jitLowerRange, expected.jitLowerRange, "jitLowerRange mismatch");
         assertEq(rpt.jitUpperRange, expected.jitUpperRange, "jitUpperRange mismatch");
-        assertEq(rpt.liquidity, expected.liquidity, "liquidity mismatch");
+        assertEq(rpt.uAssetLiquidity, expected.uAssetLiquidity * 1e12, "uAssetLiquidity mismatch");
+        assertEq(rpt.usdcLiquidity, expected.usdcLiquidity, "usdcLiquidity mismatch");
         assertApproxEqAbs(rpt.timestamp, timestamp, 1, "timestamp mismatch");
     }
 
@@ -153,7 +163,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: 60,
             jitLowerRange: 120,
             jitUpperRange: 120,
-            liquidity: 1_000_000
+            uAssetLiquidity: 100_000 * 1e6,
+            usdcLiquidity: 50_000 * 1e6
         }));
     }
 
@@ -168,7 +179,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: 60,
             jitLowerRange: 120,
             jitUpperRange: 120,
-            liquidity: 1_000_000
+            uAssetLiquidity: 100_000 * 1e6,
+            usdcLiquidity: 50_000 * 1e6
         }));
         vm.stopPrank();
 
@@ -182,7 +194,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: 70,
             jitLowerRange: 120,
             jitUpperRange: 120,
-            liquidity: 2_000_000
+            uAssetLiquidity: 200_000 * 1e6,
+            usdcLiquidity: 100_000 * 1e6
         }));
 
         // Try to update at less than MIN_FREQUENCY after last update
@@ -194,7 +207,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: 80,
             jitLowerRange: 120,
             jitUpperRange: 120,
-            liquidity: 3_000_000
+            uAssetLiquidity: 300_000 * 1e6,
+            usdcLiquidity: 150_000 * 1e6
         }));
 
         vm.stopPrank();
@@ -208,7 +222,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: 80,
             jitLowerRange: 120,
             jitUpperRange: 120,
-            liquidity: 3_000_000
+            uAssetLiquidity: 300_000 * 1e6,
+            usdcLiquidity: 150_000 * 1e6
         }));
     }
 
@@ -226,7 +241,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: 99,
             jitLowerRange: 120,
             jitUpperRange: 120,
-            liquidity: 1
+            uAssetLiquidity: 100_000 * 1e6,
+            usdcLiquidity: 50_000 * 1e6
         }));
 
         // 2. Test InvalidJitLowerRange: jitLowerRange == 0
@@ -238,7 +254,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: 60,
             jitLowerRange: 0,
             jitUpperRange: 120,
-            liquidity: 1
+            uAssetLiquidity: 100_000 * 1e6,
+            usdcLiquidity: 50_000 * 1e6
         }));
 
         // 3. Test InvalidJitUpperRange: jitUpperRange == 0
@@ -250,7 +267,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: 60,
             jitLowerRange: 120,
             jitUpperRange: 0,
-            liquidity: 1
+            uAssetLiquidity: 100_000 * 1e6,
+            usdcLiquidity: 50_000 * 1e6
         }));
 
         // 4. Test InvalidJitLowerRange: jitLowerTick - jitLowerRange < MIN_TICK
@@ -264,7 +282,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: 100,
             jitLowerRange: largeLowerRange,
             jitUpperRange: 120,
-            liquidity: 1
+            uAssetLiquidity: 100_000 * 1e6,
+            usdcLiquidity: 50_000 * 1e6
         }));
 
         // 5. Test InvalidJitUpperRange: jitUpperTick + jitUpperRange > MAX_TICK
@@ -278,7 +297,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: badUpperTick,
             jitLowerRange: 120,
             jitUpperRange: largeUpperRange,
-            liquidity: 1
+            uAssetLiquidity: 100_000 * 1e6,
+            usdcLiquidity: 50_000 * 1e6
         }));
     }
 
@@ -293,7 +313,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: 90,
             jitLowerRange: 120,
             jitUpperRange: 120,
-            liquidity: 1_234_567
+            uAssetLiquidity: 100_000 * 1e6,
+            usdcLiquidity: 50_000 * 1e6
         }));
 
         // safeGetPrice should work now
@@ -319,7 +340,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: 60 + MAX_DELTA_TICK,
             jitLowerRange: 120,
             jitUpperRange: 120,
-            liquidity: 1
+            uAssetLiquidity: 100_000 * 1e6,
+            usdcLiquidity: 50_000 * 1e6
         }));
 
         // Next update with delta = MAX_DELTA_TICK + 10 (aligned) should revert, measured from currentRound.jitLowerTick (which is -60 + MAX_DELTA_TICK)
@@ -332,7 +354,8 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: (60 + MAX_DELTA_TICK) + (MAX_DELTA_TICK + 10),
             jitLowerRange: 120,
             jitUpperRange: 120,
-            liquidity: 1
+            uAssetLiquidity: 100_000 * 1e6,
+            usdcLiquidity: 50_000 * 1e6
         }));
     }
 
@@ -347,7 +370,25 @@ contract UniversalJITOracleTest is Test {
             jitUpperTick: 90,
             jitLowerRange: 120,
             jitUpperRange: 120,
-            liquidity: 0 // zero liquidity
+            uAssetLiquidity: 0,
+            usdcLiquidity: 50_000 * 1e6
+        }));
+
+        // safeGetPrice should revert with ZeroLiquidity
+        vm.expectRevert(UniversalJITOracle.ZeroLiquidity.selector);
+        oracle.safeGetPrice(poolId);
+
+        // Set price with zero liquidity
+        vm.warp(1010);
+        vm.prank(reporter);
+        oracle.setPrice(UniversalJITOracle.OracleUpdate({
+            poolId: poolId,
+            jitLowerTick: -80,
+            jitUpperTick: 90,
+            jitLowerRange: 120,
+            jitUpperRange: 120,
+            uAssetLiquidity: 100_000 * 1e6,
+            usdcLiquidity: 0
         }));
 
         // safeGetPrice should revert with ZeroLiquidity
