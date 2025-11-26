@@ -56,6 +56,7 @@ contract UniversalJitHook is BaseHook, Ownable {
     error PairCurrencyNotAllowed();
     error ZeroAddress();
     error OracleReportNotAvailable();
+    error NotEnoughLiquidityUSDC();
 
     constructor(
         IPoolManager _poolManager,
@@ -409,6 +410,7 @@ contract UniversalJitHook is BaseHook, Ownable {
         console.log("Remaining USDC:", remain);
 
         if (remain > 0) {
+            if (remain > PAIR_TOKEN.balanceOf(address(MERCHANT))) revert NotEnoughLiquidityUSDC();
             PAIR_TOKEN.settle(poolManager, MERCHANT, remain, false);
         }
     }
