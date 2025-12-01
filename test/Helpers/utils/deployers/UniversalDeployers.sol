@@ -23,7 +23,7 @@ contract UniversalDeployers is Test {
     }
 
     function deployUniversalOracle(address hookAddress) internal {
-        UniversalJITOracle oracle = new UniversalJITOracle(hookAddress, MAX_DELTA_TICK, uint24(uint24(TICK_SPACING)));
+        UniversalJITOracle oracle = new UniversalJITOracle(MAX_DELTA_TICK);
         universalOracle = oracle;
 
         oracle.grantRole(oracle.ORACLE_REPORTER_ROLE(), ORACLE_REPORTER_ADDRESS);

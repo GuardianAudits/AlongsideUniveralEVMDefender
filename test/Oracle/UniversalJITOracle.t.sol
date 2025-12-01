@@ -32,7 +32,7 @@ contract UniversalJITOracleTest is Test {
     function setUp() public {
         // deploy dummy hook and oracle
         hook = address(new DummyHook());
-        oracle = new UniversalJITOracle(hook, MAX_DELTA_TICK, uint24(uint24(TICK_SPACING)));
+        oracle = new UniversalJITOracle(MAX_DELTA_TICK);
         reporter = makeAddr("REPORTER");
         oracle.grantRole(oracle.ORACLE_REPORTER_ROLE(), reporter);
 
