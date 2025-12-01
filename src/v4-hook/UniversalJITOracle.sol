@@ -40,8 +40,6 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
 
     uint256 public constant MIN_FREQUENCY = 5 seconds;
     uint256 public constant STALE_THRESHOLD = 30 seconds;
-
-    address public immutable HOOK_ADDRESS;
     
     int24 public immutable MAX_DELTA_TICK;
     
@@ -65,9 +63,7 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     mapping(PoolId => OracleRound) private oracleReports;
 
     /* ---- Modifiers ---- */
-    constructor(address hookAddress, int24 maxDeltaTick, uint24 tickSpacing) {
-        HOOK_ADDRESS = hookAddress;
-
+    constructor(int24 maxDeltaTick, uint24 tickSpacing) {
         MAX_DELTA_TICK = maxDeltaTick;
 
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
