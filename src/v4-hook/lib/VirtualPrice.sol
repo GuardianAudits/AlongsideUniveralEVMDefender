@@ -19,8 +19,8 @@ error InsufficientVirtualLiquidity();
 error InvalidVirtualRange();
 
 library VirtualPriceLibrary {
-    function update(VirtualPrice storage virtualPrice, uint160 virtualSqrtPriceX96) internal {
-        virtualPrice.timestamp = uint48(block.timestamp);
+    function update(VirtualPrice storage virtualPrice, uint160 virtualSqrtPriceX96, uint48 timestamp) internal {
+        virtualPrice.timestamp = timestamp;
         virtualPrice.virtualSqrtPriceX96 = virtualSqrtPriceX96;
     }
 

@@ -92,7 +92,7 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
             jitUpperRange: uint24(oracleReports[poolId].jitUpperRange),
             uAssetLiquidity: _scaleuAssetLiquidity(oracleReports[poolId].uAssetLiquidity),
             usdcLiquidity: uint256(oracleReports[poolId].usdcLiquidity),
-            timestamp: uint256(oracleReports[poolId].timestamp)
+            timestamp: uint48(oracleReports[poolId].timestamp)
         });
     }
 

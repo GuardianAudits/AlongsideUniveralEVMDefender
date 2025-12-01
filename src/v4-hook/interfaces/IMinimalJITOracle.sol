@@ -20,7 +20,7 @@ struct OracleReport {
     uint24 jitUpperRange;
     uint256 uAssetLiquidity;
     uint256 usdcLiquidity;
-    uint256 timestamp;
+    uint48 timestamp;
 }
 
 /**

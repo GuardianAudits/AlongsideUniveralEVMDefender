@@ -143,9 +143,9 @@ contract UniversalJitHook is BaseHook, Ownable {
 
         // If the oracle report is newer or happened in the same block as the last update, update the virtual price
         if (swapParams.zeroForOne && report.timestamp > lowerVirtualPrice[poolId].timestamp) {
-            lowerVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitLowerTick));
+            lowerVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitLowerTick), report.timestamp);
         } else if (!swapParams.zeroForOne && report.timestamp > upperVirtualPrice[poolId].timestamp) {
-            upperVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitUpperTick));
+            upperVirtualPrice[poolId].update(TickMath.getSqrtPriceAtTick(report.jitUpperTick), report.timestamp);
         }
 
         if (swapParams.zeroForOne) {
