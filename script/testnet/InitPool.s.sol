@@ -11,20 +11,22 @@ import {AddressConstants} from "hookmate/constants/AddressConstants.sol";
 
 /// @notice Initializes a Uniswap V4 pool with a hook using hookmate PoolManager.
 /// @dev Env vars:
-/// CURRENCY0, CURRENCY1, HOOK,
-/// FEE (uint24, default 0), TICK_SPACING (int24, default 1),
-/// SQRT_PRICE (uint160),
+/// HOOK, FEE (uint24, default 0), TICK_SPACING (int24, default 1),
 /// POOL_MANAGER optional: if unset, resolved from AddressConstants for current chain.
 contract InitPool is Script {
+    address internal constant CURRENCY0 = 0x0000000000000000000000000000000000000000;
+    address internal constant CURRENCY1 = 0x0000000000000000000000000000000000000000;
+    uint256 internal constant SQRT_PRICE = 0;
+
     function run() external {
-        Currency currency0 = Currency.wrap(vm.envAddress("CURRENCY0"));
-        Currency currency1 = Currency.wrap(vm.envAddress("CURRENCY1"));
+        Currency currency0 = Currency.wrap(CURRENCY0);
+        Currency currency1 = Currency.wrap(CURRENCY1);
 
         require(currency0 < currency1, "Currency0 must be less than Currency1");
 
         address hook = vm.envAddress("HOOK");
 
-        uint160 sqrtPriceX96 = uint160(vm.envUint("SQRT_PRICE"));
+        uint160 sqrtPriceX96 = uint160(SQRT_PRICE);
         uint24 fee = uint24(vm.envOr("FEE", uint256(0)));
         int24 tickSpacing = int24(int256(vm.envOr("TICK_SPACING", uint256(1))));
 
