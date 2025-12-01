@@ -63,7 +63,7 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     mapping(PoolId => OracleRound) private oracleReports;
 
     /* ---- Modifiers ---- */
-    constructor(int24 maxDeltaTick, uint24 tickSpacing) {
+    constructor(int24 maxDeltaTick) {
         MAX_DELTA_TICK = maxDeltaTick;
 
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
