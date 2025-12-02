@@ -138,7 +138,10 @@ contract UniversalJitHook is BaseHook, Ownable {
         override
         returns (bytes4, BeforeSwapDelta, uint24)
     {
+        // Check if the currency is whitelisted and the caller is not blacklisted
+        if (!merchantController.isAssetWhitelisted(Currency.unwrap(key.currency0 == PAIR_TOKEN ? key.currency1 : key.currency0))) revert BlacklistedUser();
         if (_isCallerBlacklisted(key.currency0 == PAIR_TOKEN ? key.currency1 : key.currency0)) revert BlacklistedUser();
+        
         PoolId poolId = key.toId();
         
         // Get the oracle report
