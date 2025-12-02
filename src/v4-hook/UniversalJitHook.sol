@@ -389,7 +389,22 @@ contract UniversalJitHook is BaseHook, Ownable {
         uint256 useAmt = amount < claims ? amount : claims;
         currency.settle(poolManager, address(this), useAmt, true);
 
+        // Clean up leftover claims
+        if (claims > useAmt) {
+            _clearCurrencyClaims(currency, claims - useAmt);
+        }
+        
         return useAmt;
+    }
+
+    function _clearCurrencyClaims(Currency currency, uint256 amount) internal {
+        poolManager.burn(address(this), currency.toId(), amount);
+        if (_isPairCurrency(currency)) {
+            currency.take(poolManager, MERCHANT, amount, false);
+        } else {
+            currency.take(poolManager, address(this), amount, false);
+            merchantController.burnFromHook(Currency.unwrap(currency), address(this), amount);
+        }
     }
 
     // ==============================================

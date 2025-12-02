@@ -429,6 +429,103 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertEq(poolManager.balanceOf(address(hook), currencyUasset.toId()), wrappedBefore, "wrapped claims unchanged");
     }
 
+    function test_clearCurrencyClaims_pairClaims_are_cleared_and_sent() public {
+        bool pairIsToken0 = _token0isPairToken();
+
+        // First swap: create a large amount of pair-token (USDC) claims on the hook
+        uint256 createAmount = _getNominalAmountIn(5e18, pairIsToken0 ? true : false);
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: createAmount,
+            amountOutMin: 0,
+            zeroForOne: pairIsToken0, // zero-for-one when pair is token0, one-for-zero otherwise
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        uint256 pairClaimsBefore = poolManager.balanceOf(address(hook), currencyUsdc.toId());
+        assertGt(pairClaimsBefore, 0, "pair claims should accrue after first swap");
+
+        // Second swap: require the hook to settle a smaller USDC amount, forcing _clearCurrencyClaims to clean leftovers
+        bool consumeZeroForOne = !pairIsToken0; // opposite direction so hook pays out pair token
+        uint256 consumeAmount = _getNominalAmountIn(5e17, consumeZeroForOne);
+        uint256 expectedPairOut = _expectedSwapOut(consumeZeroForOne, consumeAmount);
+        assertLt(expectedPairOut, pairClaimsBefore, "expected payout should be below existing claims to trigger clearing");
+
+        uint256 merchantBefore = usdc.balanceOf(MERCHANT);
+
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: consumeAmount,
+            amountOutMin: 0,
+            zeroForOne: consumeZeroForOne,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        assertEq(
+            poolManager.balanceOf(address(hook), currencyUsdc.toId()),
+            0,
+            "pair claims should be cleared immediately"
+        );
+        assertGt(usdc.balanceOf(MERCHANT), merchantBefore, "merchant should receive cleared pair claims");
+    }
+
+    function test_clearCurrencyClaims_uassetClaims_are_cleared_and_burned() public {
+        bool pairIsToken0 = _token0isPairToken();
+
+        // First swap: create a large amount of uAsset claims on the hook
+        bool createZeroForOne = !pairIsToken0; // mint uAsset claims: one-for-zero when pair is token0, zero-for-one otherwise
+        uint256 createAmount = _getNominalAmountIn(5e18, createZeroForOne);
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: createAmount,
+            amountOutMin: 0,
+            zeroForOne: createZeroForOne,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        uint256 uClaimsBefore = poolManager.balanceOf(address(hook), currencyUasset.toId());
+        assertGt(uClaimsBefore, 0, "uAsset claims should accrue after first swap");
+
+        // Second swap: require the hook to pay out fewer uAssets than outstanding claims to trigger clearing and burn
+        bool settleZeroForOne = pairIsToken0; // pay out uAsset: zero-for-one when pair is token0, one-for-zero otherwise
+        uint256 consumeAmount = _getNominalAmountIn(5e17, settleZeroForOne);
+        uint256 expectedUOut = _expectedSwapOut(settleZeroForOne, consumeAmount);
+        assertLt(expectedUOut, uClaimsBefore, "expected uAsset payout should be below claims to trigger clearing");
+
+        uint256 supplyBefore = uasset.totalSupply();
+
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: consumeAmount,
+            amountOutMin: 0,
+            zeroForOne: settleZeroForOne,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        assertEq(
+            poolManager.balanceOf(address(hook), currencyUasset.toId()),
+            0,
+            "uAsset claims should be cleared immediately"
+        );
+        assertLt(uasset.totalSupply(), supplyBefore, "clearing uAsset claims should burn supply");
+    }
+
     function test_doubleSwap_0_to_1() public returns (uint256 output) {
         // Perform a test swap
         uint256 amountIn = _getNominalAmount(0.5e18, true);
