@@ -61,10 +61,11 @@ contract UniversalJitHook is BaseHook, Ownable {
         IMinimalJITOracle _oracle,
         IMinimalMerchantController _merchantController,
         IERC20 _pairToken,
+        address _owner,
         address _merchant
     ) BaseHook(_poolManager) {
         // Initialize owner
-        _initializeOwner(msg.sender);
+        _initializeOwner(_owner);
 
         // Set the oracle and merchant controller
         _setOracle(_oracle);
