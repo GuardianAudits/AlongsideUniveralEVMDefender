@@ -385,16 +385,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         return useAmt;
     }
 
-    function _getGlobalBalance(Currency currency, uint256 extBalance) internal view returns (uint256) {
-        address token = Currency.unwrap(currency);
-        uint256 claims = poolManager.balanceOf(address(this), currency.toId());
-        uint256 pmBal = IERC20(token).balanceOf(address(poolManager));
-        uint256 usableClaims = claims < pmBal ? claims : pmBal;
-
-        return extBalance + usableClaims; 
-    }
-
-
     // ==============================================
     // ========== Post-swap sweeping (TX 2) =========
     // ==============================================
