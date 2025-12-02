@@ -26,6 +26,7 @@ import {SafeCast} from "@uniswap/v4-core/src/libraries/SafeCast.sol";
 // Hook Interfaces
 import {IMinimalJITOracle, OracleReport} from "./interfaces/IMinimalJITOracle.sol";
 import {IMinimalMerchantController} from "./interfaces/IMinimalMerchantController.sol";
+import {IMinimalWrappedAssetV2} from "./interfaces/IMinimalWrappedAssetV2.sol";
 
 // Hook Libraries
 import {VirtualPrice, VirtualPriceLibrary} from "./lib/VirtualPrice.sol";
@@ -55,6 +56,7 @@ contract UniversalJitHook is BaseHook, Ownable {
     error OracleReportNotAvailable();
     error NotEnoughLiquidityUSDC();
     error UnsupportedOperation();
+    error BlacklistedUser();
 
     constructor(
         IPoolManager _poolManager,
@@ -136,6 +138,7 @@ contract UniversalJitHook is BaseHook, Ownable {
         override
         returns (bytes4, BeforeSwapDelta, uint24)
     {
+        if (_isCallerBlacklisted(key.currency0 == PAIR_TOKEN ? key.currency1 : key.currency0)) revert BlacklistedUser();
         PoolId poolId = key.toId();
         
         // Get the oracle report
@@ -433,5 +436,10 @@ contract UniversalJitHook is BaseHook, Ownable {
 
     function _isPairCurrency(Currency currency) private view returns (bool) {
         return Currency.unwrap(currency) == Currency.unwrap(PAIR_TOKEN);
+    }
+
+    function _isCallerBlacklisted(Currency currency) private view returns (bool) {
+        IMinimalWrappedAssetV2 token = IMinimalWrappedAssetV2(Currency.unwrap(currency));
+        return token.getUserBlacklist(tx.origin);
     }
 }
