@@ -379,14 +379,7 @@ contract UniversalJitHook is BaseHook, Ownable {
         uint256 claims = poolManager.balanceOf(address(this), currency.toId());
         if (claims == 0) return 0;
 
-        // Real ERC20 balance in the PoolManager (what can actually be "withdrawn")
-        address token = Currency.unwrap(currency);
-        uint256 pmBal = IERC20(token).balanceOf(address(poolManager));
-        if (pmBal == 0) return 0;
-
-        uint256 useAmt = _min3(amount, claims, pmBal);
-        if (useAmt == 0) return 0;
-
+        uint256 useAmt = amount < claims ? amount : claims;
         currency.settle(poolManager, address(this), useAmt, true);
 
         return useAmt;
@@ -450,10 +443,5 @@ contract UniversalJitHook is BaseHook, Ownable {
 
     function _isPairCurrency(Currency currency) private view returns (bool) {
         return Currency.unwrap(currency) == Currency.unwrap(PAIR_TOKEN);
-    }
-
-    function _min3(uint256 a, uint256 b, uint256 c) private pure returns (uint256) {
-        uint256 m = a < b ? a : b;
-        return m < c ? m : c;
     }
 }
