@@ -57,6 +57,7 @@ contract UniversalJitHook is BaseHook, Ownable {
     error NotEnoughLiquidityUSDC();
     error UnsupportedOperation();
     error BlacklistedUser();
+    error InvalidHook();
 
     constructor(
         IPoolManager _poolManager,
@@ -395,6 +396,17 @@ contract UniversalJitHook is BaseHook, Ownable {
     // ========== Post-swap sweeping (TX 2) =========
     // ==============================================
     function sweepToMerchant(PoolKey calldata key) external {
+        if (address(key.hooks) != address(this)) revert InvalidHook();
+
+        // Check if the currency is whitelisted
+        if (_isPairCurrency(key.currency0)) {
+            if (!merchantController.isAssetWhitelisted(address(Currency.unwrap(key.currency1)))) revert AssetNotAllowed();
+        } else if (_isPairCurrency(key.currency1)) {
+            if (!merchantController.isAssetWhitelisted(address(Currency.unwrap(key.currency0)))) revert AssetNotAllowed();
+        } else {
+            revert PairCurrencyNotAllowed();
+        }
+        
         poolManager.unlock(abi.encode(key));
     }
 
