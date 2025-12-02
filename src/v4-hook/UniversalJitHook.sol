@@ -26,6 +26,7 @@ import {SafeCast} from "@uniswap/v4-core/src/libraries/SafeCast.sol";
 // Hook Interfaces
 import {IMinimalJITOracle, OracleReport} from "./interfaces/IMinimalJITOracle.sol";
 import {IMinimalMerchantController} from "./interfaces/IMinimalMerchantController.sol";
+import {IMinimalWrappedAssetV2} from "./interfaces/IMinimalWrappedAssetV2.sol";
 
 // Hook Libraries
 import {VirtualPrice, VirtualPriceLibrary} from "./lib/VirtualPrice.sol";
@@ -55,6 +56,8 @@ contract UniversalJitHook is BaseHook, Ownable {
     error OracleReportNotAvailable();
     error NotEnoughLiquidityUSDC();
     error UnsupportedOperation();
+    error BlacklistedUser();
+    error InvalidHook();
 
     constructor(
         IPoolManager _poolManager,
@@ -137,6 +140,10 @@ contract UniversalJitHook is BaseHook, Ownable {
         override
         returns (bytes4, BeforeSwapDelta, uint24)
     {
+        // Check if the currency is whitelisted and the caller is not blacklisted
+        if (!merchantController.isAssetWhitelisted(Currency.unwrap(key.currency0 == PAIR_TOKEN ? key.currency1 : key.currency0))) revert BlacklistedUser();
+        if (_isCallerBlacklisted(key.currency0 == PAIR_TOKEN ? key.currency1 : key.currency0)) revert BlacklistedUser();
+        
         PoolId poolId = key.toId();
         
         // Get the oracle report
@@ -380,33 +387,42 @@ contract UniversalJitHook is BaseHook, Ownable {
         uint256 claims = poolManager.balanceOf(address(this), currency.toId());
         if (claims == 0) return 0;
 
-        // Real ERC20 balance in the PoolManager (what can actually be "withdrawn")
-        address token = Currency.unwrap(currency);
-        uint256 pmBal = IERC20(token).balanceOf(address(poolManager));
-        if (pmBal == 0) return 0;
-
-        uint256 useAmt = _min3(amount, claims, pmBal);
-        if (useAmt == 0) return 0;
-
+        uint256 useAmt = amount < claims ? amount : claims;
         currency.settle(poolManager, address(this), useAmt, true);
 
+        // Clean up leftover claims
+        if (claims > useAmt) {
+            _clearCurrencyClaims(currency, claims - useAmt);
+        }
+        
         return useAmt;
     }
 
-    function _getGlobalBalance(Currency currency, uint256 extBalance) internal view returns (uint256) {
-        address token = Currency.unwrap(currency);
-        uint256 claims = poolManager.balanceOf(address(this), currency.toId());
-        uint256 pmBal = IERC20(token).balanceOf(address(poolManager));
-        uint256 usableClaims = claims < pmBal ? claims : pmBal;
-
-        return extBalance + usableClaims; 
+    function _clearCurrencyClaims(Currency currency, uint256 amount) internal {
+        poolManager.burn(address(this), currency.toId(), amount);
+        if (_isPairCurrency(currency)) {
+            currency.take(poolManager, MERCHANT, amount, false);
+        } else {
+            currency.take(poolManager, address(this), amount, false);
+            merchantController.burnFromHook(Currency.unwrap(currency), address(this), amount);
+        }
     }
-
 
     // ==============================================
     // ========== Post-swap sweeping (TX 2) =========
     // ==============================================
     function sweepToMerchant(PoolKey calldata key) external {
+        if (address(key.hooks) != address(this)) revert InvalidHook();
+
+        // Check if the currency is whitelisted
+        if (_isPairCurrency(key.currency0)) {
+            if (!merchantController.isAssetWhitelisted(address(Currency.unwrap(key.currency1)))) revert AssetNotAllowed();
+        } else if (_isPairCurrency(key.currency1)) {
+            if (!merchantController.isAssetWhitelisted(address(Currency.unwrap(key.currency0)))) revert AssetNotAllowed();
+        } else {
+            revert PairCurrencyNotAllowed();
+        }
+        
         poolManager.unlock(abi.encode(key));
     }
 
@@ -453,8 +469,8 @@ contract UniversalJitHook is BaseHook, Ownable {
         return Currency.unwrap(currency) == Currency.unwrap(PAIR_TOKEN);
     }
 
-    function _min3(uint256 a, uint256 b, uint256 c) private pure returns (uint256) {
-        uint256 m = a < b ? a : b;
-        return m < c ? m : c;
+    function _isCallerBlacklisted(Currency currency) private view returns (bool) {
+        IMinimalWrappedAssetV2 token = IMinimalWrappedAssetV2(Currency.unwrap(currency));
+        return token.getUserBlacklist(tx.origin);
     }
 }

@@ -22,7 +22,7 @@ import {Deployers} from "../Helpers/utils/Deployers.sol";
 
 import {UniversalJITOracle} from "src/v4-hook/UniversalJITOracle.sol";
 import {UniversalJitHook} from "src/v4-hook/UniversalJitHook.sol";
-import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
+import {BlacklistWrappedAssetMock} from "../Mocks/BlacklistWrappedAssetMock.sol";
 import {IMinimalJITOracle, OracleReport} from "src/v4-hook/interfaces/IMinimalJITOracle.sol";
 import {MockMerchantController} from "../Helpers/utils/mocks/MockMerchantController.sol";
 import {IMinimalMerchantController} from "src/v4-hook/interfaces/IMinimalMerchantController.sol";
@@ -45,14 +45,54 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     UniversalJitHook hook;
     PoolId poolId;
 
-    MockERC20 usdc;
-    MockERC20 uasset;
+    BlacklistWrappedAssetMock usdc;
+    BlacklistWrappedAssetMock uasset;
 
     Unlocker unlocker;
 
     constructor() {
         MERCHANT = makeAddr("MERCHANT");
         USER = makeAddr("USER");
+    }
+
+    function test_blacklisted_user_cannot_swap_zero_for_one() public {
+        // Blacklist the USER on the uAsset token (non-pair token)
+        uasset.setUserBlacklist(USER, true);
+        console.log("User blacklisted:", USER);
+        uint256 amountIn = _getNominalAmountIn(1e18, true);
+
+        vm.startPrank(USER, USER);
+        vm.expectRevert();
+        swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: 0,
+            zeroForOne: true,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+    }
+
+    function test_blacklisted_user_cannot_swap_one_for_zero() public {
+        // Blacklist the USER on the uAsset token (non-pair token)
+        uasset.setUserBlacklist(USER, true);
+
+        uint256 amountIn = _getNominalAmountIn(1e18, false);
+
+        vm.startPrank(USER, USER);
+        vm.expectRevert();
+        swapRouter.swapExactTokensForTokens({
+            amountIn: amountIn,
+            amountOutMin: 0,
+            zeroForOne: false,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
     }
 
 
@@ -159,8 +199,8 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     }
 
     function test_roundTrip_0_to_1_then_1_to_0() public {
-        MockERC20 token0 = MockERC20(Currency.unwrap(poolKey.currency0));
-        MockERC20 token1 = MockERC20(Currency.unwrap(poolKey.currency1));
+        BlacklistWrappedAssetMock token0 = BlacklistWrappedAssetMock(Currency.unwrap(poolKey.currency0));
+        BlacklistWrappedAssetMock token1 = BlacklistWrappedAssetMock(Currency.unwrap(poolKey.currency1));
 
         uint256 bal0Before = token0.balanceOf(USER);
         uint256 bal1Before = token1.balanceOf(USER);
@@ -200,8 +240,8 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     }
 
     function test_roundTrip_1_to_0_then_0_to_1() public {
-        MockERC20 token0 = MockERC20(Currency.unwrap(poolKey.currency0));
-        MockERC20 token1 = MockERC20(Currency.unwrap(poolKey.currency1));
+        BlacklistWrappedAssetMock token0 = BlacklistWrappedAssetMock(Currency.unwrap(poolKey.currency0));
+        BlacklistWrappedAssetMock token1 = BlacklistWrappedAssetMock(Currency.unwrap(poolKey.currency1));
 
         uint256 bal0Before = token0.balanceOf(USER);
         uint256 bal1Before = token1.balanceOf(USER);
@@ -387,6 +427,103 @@ abstract contract UniversalJitHookTest is Test, Deployers {
 
         assertEq(poolManager.balanceOf(address(hook), currencyUsdc.toId()), pairBefore, "pair claims unchanged");
         assertEq(poolManager.balanceOf(address(hook), currencyUasset.toId()), wrappedBefore, "wrapped claims unchanged");
+    }
+
+    function test_clearCurrencyClaims_pairClaims_are_cleared_and_sent() public {
+        bool pairIsToken0 = _token0isPairToken();
+
+        // First swap: create a large amount of pair-token (USDC) claims on the hook
+        uint256 createAmount = _getNominalAmountIn(5e18, pairIsToken0 ? true : false);
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: createAmount,
+            amountOutMin: 0,
+            zeroForOne: pairIsToken0, // zero-for-one when pair is token0, one-for-zero otherwise
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        uint256 pairClaimsBefore = poolManager.balanceOf(address(hook), currencyUsdc.toId());
+        assertGt(pairClaimsBefore, 0, "pair claims should accrue after first swap");
+
+        // Second swap: require the hook to settle a smaller USDC amount, forcing _clearCurrencyClaims to clean leftovers
+        bool consumeZeroForOne = !pairIsToken0; // opposite direction so hook pays out pair token
+        uint256 consumeAmount = _getNominalAmountIn(5e17, consumeZeroForOne);
+        uint256 expectedPairOut = _expectedSwapOut(consumeZeroForOne, consumeAmount);
+        assertLt(expectedPairOut, pairClaimsBefore, "expected payout should be below existing claims to trigger clearing");
+
+        uint256 merchantBefore = usdc.balanceOf(MERCHANT);
+
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: consumeAmount,
+            amountOutMin: 0,
+            zeroForOne: consumeZeroForOne,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        assertEq(
+            poolManager.balanceOf(address(hook), currencyUsdc.toId()),
+            0,
+            "pair claims should be cleared immediately"
+        );
+        assertGt(usdc.balanceOf(MERCHANT), merchantBefore, "merchant should receive cleared pair claims");
+    }
+
+    function test_clearCurrencyClaims_uassetClaims_are_cleared_and_burned() public {
+        bool pairIsToken0 = _token0isPairToken();
+
+        // First swap: create a large amount of uAsset claims on the hook
+        bool createZeroForOne = !pairIsToken0; // mint uAsset claims: one-for-zero when pair is token0, zero-for-one otherwise
+        uint256 createAmount = _getNominalAmountIn(5e18, createZeroForOne);
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: createAmount,
+            amountOutMin: 0,
+            zeroForOne: createZeroForOne,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        uint256 uClaimsBefore = poolManager.balanceOf(address(hook), currencyUasset.toId());
+        assertGt(uClaimsBefore, 0, "uAsset claims should accrue after first swap");
+
+        // Second swap: require the hook to pay out fewer uAssets than outstanding claims to trigger clearing and burn
+        bool settleZeroForOne = pairIsToken0; // pay out uAsset: zero-for-one when pair is token0, one-for-zero otherwise
+        uint256 consumeAmount = _getNominalAmountIn(5e17, settleZeroForOne);
+        uint256 expectedUOut = _expectedSwapOut(settleZeroForOne, consumeAmount);
+        assertLt(expectedUOut, uClaimsBefore, "expected uAsset payout should be below claims to trigger clearing");
+
+        uint256 supplyBefore = uasset.totalSupply();
+
+        vm.startPrank(USER);
+        swapRouter.swapExactTokensForTokens({
+            amountIn: consumeAmount,
+            amountOutMin: 0,
+            zeroForOne: settleZeroForOne,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        assertEq(
+            poolManager.balanceOf(address(hook), currencyUasset.toId()),
+            0,
+            "uAsset claims should be cleared immediately"
+        );
+        assertLt(uasset.totalSupply(), supplyBefore, "clearing uAsset claims should burn supply");
     }
 
     function test_doubleSwap_0_to_1() public returns (uint256 output) {
@@ -642,8 +779,8 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     function test_fiveSmallSwaps_vs_twoLargerSwaps_0_to_1() public {
         uint256 snap = vm.snapshot();
 
-        MockERC20 token0 = MockERC20(Currency.unwrap(poolKey.currency0));
-        MockERC20 token1 = MockERC20(Currency.unwrap(poolKey.currency1));
+        BlacklistWrappedAssetMock token0 = BlacklistWrappedAssetMock(Currency.unwrap(poolKey.currency0));
+        BlacklistWrappedAssetMock token1 = BlacklistWrappedAssetMock(Currency.unwrap(poolKey.currency1));
 
         console.log("token0:", address(token0));
         console.log("token1:", address(token1));
@@ -749,8 +886,8 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     function test_fiveSmallSwaps_vs_twoLargerSwaps_1_to_0() public {
         uint256 snap = vm.snapshot();
 
-        MockERC20 token0 = MockERC20(Currency.unwrap(poolKey.currency0));
-        MockERC20 token1 = MockERC20(Currency.unwrap(poolKey.currency1));
+        BlacklistWrappedAssetMock token0 = BlacklistWrappedAssetMock(Currency.unwrap(poolKey.currency0));
+        BlacklistWrappedAssetMock token1 = BlacklistWrappedAssetMock(Currency.unwrap(poolKey.currency1));
 
         console.log("token0:", address(token0));
         console.log("token1:", address(token1));
@@ -835,8 +972,8 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     function test_tenSmallSwaps_vs_oneLargeSwap_0_to_1() public {
         uint256 snap = vm.snapshot();
 
-        MockERC20 token0 = MockERC20(Currency.unwrap(poolKey.currency0));
-        MockERC20 token1 = MockERC20(Currency.unwrap(poolKey.currency1));
+        BlacklistWrappedAssetMock token0 = BlacklistWrappedAssetMock(Currency.unwrap(poolKey.currency0));
+        BlacklistWrappedAssetMock token1 = BlacklistWrappedAssetMock(Currency.unwrap(poolKey.currency1));
 
         console.log("token0:", address(token0));
         console.log("token1:", address(token1));
@@ -912,8 +1049,8 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     function test_tenSmallSwaps_vs_oneLargerSwaps_1_to_0() public {
         uint256 snap = vm.snapshot();
 
-        MockERC20 token0 = MockERC20(Currency.unwrap(poolKey.currency0));
-        MockERC20 token1 = MockERC20(Currency.unwrap(poolKey.currency1));
+        BlacklistWrappedAssetMock token0 = BlacklistWrappedAssetMock(Currency.unwrap(poolKey.currency0));
+        BlacklistWrappedAssetMock token1 = BlacklistWrappedAssetMock(Currency.unwrap(poolKey.currency1));
 
         console.log("token0:", address(token0));
         console.log("token1:", address(token1));
@@ -1028,8 +1165,8 @@ abstract contract UniversalJitHookTest is Test, Deployers {
 
     function _expectedSwapOut(bool zeroForOne, uint256 amountIn) internal returns (uint256) {
         uint256 snap = vm.snapshot();
-        MockERC20 token0 = MockERC20(Currency.unwrap(poolKey.currency0));
-        MockERC20 token1 = MockERC20(Currency.unwrap(poolKey.currency1));
+        BlacklistWrappedAssetMock token0 = BlacklistWrappedAssetMock(Currency.unwrap(poolKey.currency0));
+        BlacklistWrappedAssetMock token1 = BlacklistWrappedAssetMock(Currency.unwrap(poolKey.currency1));
 
         uint256 before0 = token0.balanceOf(USER);
         uint256 before1 = token1.balanceOf(USER);
@@ -1077,8 +1214,8 @@ contract UniversalJitHookZeroPair is Deployers, UniversalJitHookTest {
         deployMerchantController();
 
         (currencyUsdc, currencyUasset) = deployCurrencyPair();
-        usdc = MockERC20(Currency.unwrap(currencyUsdc));
-        uasset = MockERC20(Currency.unwrap(currencyUasset));
+        usdc = BlacklistWrappedAssetMock(Currency.unwrap(currencyUsdc));
+        uasset = BlacklistWrappedAssetMock(Currency.unwrap(currencyUasset));
 
         vm.label(address(usdc), "Currency0 (USDC)");
         vm.label(address(uasset), "Currency1 (uAsset)");
@@ -1160,8 +1297,8 @@ contract UniversalJitHookOnePair is Deployers, UniversalJitHookTest {
         deployMerchantController();
 
         (currencyUasset, currencyUsdc) = deployCurrencyPair();
-        uasset = MockERC20(Currency.unwrap(currencyUasset));
-        usdc = MockERC20(Currency.unwrap(currencyUsdc));
+        uasset = BlacklistWrappedAssetMock(Currency.unwrap(currencyUasset));
+        usdc = BlacklistWrappedAssetMock(Currency.unwrap(currencyUsdc));
 
         vm.label(address(uasset), "Currency0 (uAsset)");
         vm.label(address(usdc), "Currency1 (USDC)");
