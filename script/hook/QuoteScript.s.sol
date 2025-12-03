@@ -25,7 +25,7 @@ contract QuoteScript is Script {
         IV4Quoter.QuoteExactSingleParams memory params = IV4Quoter.QuoteExactSingleParams({
             poolKey: poolKey,
             zeroForOne: true,
-            exactAmount: 1_000_000,
+            exactAmount: 100000,
             hookData: bytes("")
         });
 
