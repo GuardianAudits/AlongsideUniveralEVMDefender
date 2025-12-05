@@ -41,7 +41,7 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     uint256 public constant MIN_FREQUENCY = 5 seconds;
     uint256 public constant STALE_THRESHOLD = 30 seconds;
     
-    int24 public immutable MAX_DELTA_TICK;
+    int24 public maxDeltaTick;
     
     /* ---- Errors ---- */
     error InvalidMaxDeltaTick();
@@ -63,10 +63,14 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     mapping(PoolId => OracleRound) private oracleReports;
 
     /* ---- Modifiers ---- */
-    constructor(int24 maxDeltaTick) {
-        MAX_DELTA_TICK = maxDeltaTick;
+    constructor(int24 _maxDeltaTick) {
+        maxDeltaTick = _maxDeltaTick;
 
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
+    }
+
+    function setMaxDeltaTick(int24 _maxDeltaTick) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        maxDeltaTick = _maxDeltaTick;
     }
 
     function setPrice(OracleUpdate memory update) external onlyRole(ORACLE_REPORTER_ROLE) {
@@ -118,10 +122,10 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
             revert PriceFrequency();
         }
 
-        // If not the first time being updated, check that the delta between the current and last tick price is less than MAX_DELTA_TICK
+        // If not the first time being updated, check that the delta between the current and last tick price is less than maxDeltaTick
         if (currentRound.timestamp != 0) {
             int24 delta = update.jitLowerTick - currentRound.jitLowerTick;
-            if (delta > MAX_DELTA_TICK || delta < -MAX_DELTA_TICK) {
+            if (delta > maxDeltaTick || delta < -maxDeltaTick) {
                 revert MaxDeltaTickExceeded();
             }
         }
