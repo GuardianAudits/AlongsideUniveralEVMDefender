@@ -59,6 +59,14 @@ contract UniversalJitHook is BaseHook, Ownable {
     error BlacklistedUser();
     error InvalidHook();
 
+    /// @notice Emitted when a JIT swap is executed.
+    /// @param poolId The pool ID.
+    /// @param zeroForOne Whether the swap is zero for one.
+    /// @param virtualSqrtPriceAfter The virtual sqrt price after the swap.
+    /// @param amountIn The amount in.
+    /// @param amountOut The amount out.
+    event JITSwapResult(PoolId poolId, bool zeroForOne, uint160 virtualSqrtPriceAfter, uint256 amountIn, uint256 amountOut);
+
     constructor(
         IPoolManager _poolManager,
         IMinimalJITOracle _oracle,
@@ -246,7 +254,9 @@ contract UniversalJitHook is BaseHook, Ownable {
             amountIn
         );
 
-        lowerVirtualPrice[key.toId()].updatePrice(sqrtPriceAfter);
+        PoolId poolId = key.toId();
+
+        lowerVirtualPrice[poolId].updatePrice(sqrtPriceAfter);
 
         delta = toBeforeSwapDelta(
             int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
@@ -261,6 +271,8 @@ contract UniversalJitHook is BaseHook, Ownable {
             _takeUAsset(key.currency0, amountIn);
             _settleUSDC(amount1Out);
         }
+
+        emit JITSwapResult(poolId, true, sqrtPriceAfter, amountIn, amount1Out);
     }
 
     function _exactOutputZeroToOne(
@@ -277,7 +289,9 @@ contract UniversalJitHook is BaseHook, Ownable {
             amountOut
         );
 
-        lowerVirtualPrice[key.toId()].updatePrice(sqrtPriceAfter);
+        PoolId poolId = key.toId();
+
+        lowerVirtualPrice[poolId].updatePrice(sqrtPriceAfter);
 
         delta = toBeforeSwapDelta(
             -int128(SafeCast.toInt128(amountOut)), // Specified amount (output provided by hook)
@@ -292,6 +306,8 @@ contract UniversalJitHook is BaseHook, Ownable {
             _takeUAsset(key.currency0, amount0In);
             _settleUSDC(amountOut);
         }
+
+        emit JITSwapResult(poolId, true, sqrtPriceAfter, amount0In, amountOut);
     }
 
     function _exactInputOneToZero(PoolKey calldata key, uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint128 liquidity, uint256 amountIn) internal returns (BeforeSwapDelta delta) {
@@ -302,7 +318,9 @@ contract UniversalJitHook is BaseHook, Ownable {
             amountIn
         );
 
-        upperVirtualPrice[key.toId()].updatePrice(sqrtPriceAfter);
+        PoolId poolId = key.toId();
+
+        upperVirtualPrice[poolId].updatePrice(sqrtPriceAfter);
 
         delta = toBeforeSwapDelta(
             int128(SafeCast.toInt128(amountIn)), // Specified amount (input delta)
@@ -317,6 +335,8 @@ contract UniversalJitHook is BaseHook, Ownable {
             _takeUAsset(key.currency1, amountIn);
             _settleUSDC(amount0Out);
         }
+
+        emit JITSwapResult(poolId, false, sqrtPriceAfter, amountIn, amount0Out);
     }
 
     function _exactOutputOneToZero(
@@ -332,7 +352,10 @@ contract UniversalJitHook is BaseHook, Ownable {
             sqrtPriceUpperX96,
             amountOut
         );
-        upperVirtualPrice[key.toId()].updatePrice(sqrtPriceAfter);
+
+        PoolId poolId = key.toId();    
+
+        upperVirtualPrice[poolId].updatePrice(sqrtPriceAfter);
 
         delta = toBeforeSwapDelta(
             -int128(SafeCast.toInt128(amountOut)), // Specified amount (output provided by hook)
@@ -347,6 +370,8 @@ contract UniversalJitHook is BaseHook, Ownable {
             _takeUAsset(key.currency1, amount1In);
             _settleUSDC(amountOut);
         }
+
+        emit JITSwapResult(poolId, false, sqrtPriceAfter, amount1In, amountOut);
     }
 
     function _takeUSDC(uint256 amount) internal {
