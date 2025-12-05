@@ -128,6 +128,11 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
             if (delta > maxDeltaTick || delta < -maxDeltaTick) {
                 revert MaxDeltaTickExceeded();
             }
+
+            delta = update.jitUpperTick - currentRound.jitUpperTick;
+            if (delta > maxDeltaTick || delta < -maxDeltaTick) {
+                revert MaxDeltaTickExceeded();
+            }
         }
 
         oracleReports[update.poolId] = OracleRound({
