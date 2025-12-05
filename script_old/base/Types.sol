@@ -14,7 +14,8 @@ enum UniversalChain {
     Avalanche,
     Polygon,
     World,
-    Katana
+    Katana,
+    Unichain
 }
 
 struct UniversalContracts {
