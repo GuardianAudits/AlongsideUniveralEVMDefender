@@ -1251,7 +1251,7 @@ contract UniversalJitHookZeroPair is Deployers, UniversalJitHookTest {
 
         // Deploy the hook to an address with the correct flags
         bytes memory constructorArgs =
-            abi.encode(poolManager, _oracleInterface(), merchantController, usdc, MERCHANT); // Add all the necessary constructor arguments from the hook
+            abi.encode(poolManager, _oracleInterface(), merchantController, usdc, msg.sender, MERCHANT); // Add all the necessary constructor arguments from the hook
         deployCodeTo("UniversalJitHook.sol:UniversalJitHook", constructorArgs, flags);
         hook = UniversalJitHook(flags);
 
@@ -1334,7 +1334,7 @@ contract UniversalJitHookOnePair is Deployers, UniversalJitHookTest {
 
         // Deploy the hook to an address with the correct flags
         bytes memory constructorArgs =
-            abi.encode(poolManager, _oracleInterface(), merchantController, usdc, MERCHANT); // Add all the necessary constructor arguments from the hook
+            abi.encode(poolManager, _oracleInterface(), merchantController, usdc, msg.sender, MERCHANT); // Add all the necessary constructor arguments from the hook
         deployCodeTo("UniversalJitHook.sol:UniversalJitHook", constructorArgs, flags);
         hook = UniversalJitHook(flags);
 

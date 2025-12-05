@@ -9,7 +9,7 @@ import {AccessControlDefaultAdminRules} from "openzeppelin-contracts/access/exte
 abstract contract MintLimiter is AccessControlDefaultAdminRules {
     struct Epoch {
         uint48 startTimestamp;
-        uint104 minted;
+        int104 minted;
     }
 
     // Note: both mint limit and minted should be denominated in 8 decimals precision
@@ -32,7 +32,7 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
     error ArrayLengthMismatch();
     error AssetNotWhitelisted();
     error InvalidPrice();
-    error MintLimitReached(uint256 limitValue, uint256 mintValue);
+    error MintLimitReached(uint256 limitValue, int256 mintValue);
     error ZeroAddress();
     error ZeroMintLimit();
 
@@ -67,21 +67,22 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
      *   External view functions
      * ============================== */
 
-    function getRemainingMintLimit(address account) external view returns (uint256) {
+    function getRemainingMintLimit(address account) external view returns (int256) {
         Actor memory actor = actors[account];
+        int104 mintLimit = SafeCastLib.toInt104(actor.mintLimit);
 
         if ((block.timestamp - actor.epoch.startTimestamp) / EPOCH_DURATION != 0) {
-            return actor.mintLimit;
+            return mintLimit;
         } else {
-            if (actor.mintLimit > actor.epoch.minted) {
-                return actor.mintLimit - actor.epoch.minted;
+            if (mintLimit > actor.epoch.minted) {
+                return mintLimit - actor.epoch.minted;
             } else {
                 return 0;
             }
         }
     }
 
-    function getMintedAmountLastEpoch(address account) external view returns (uint256) {
+    function getMintedAmountLastEpoch(address account) external view returns (int256) {
         if ((block.timestamp - actors[account].epoch.startTimestamp) / EPOCH_DURATION != 0) {
             return 0;
         } else {
@@ -137,21 +138,23 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
 
     function _increaseMintValue(address account, uint104 usdValue) internal {
         Actor memory actor = actors[account];
+        int104 usdValueInt = SafeCastLib.toInt104(usdValue);
+        int104 mintLimitInt = SafeCastLib.toInt104(actor.mintLimit);
 
         // If the epoch is over, reset it
         if ((block.timestamp - actor.epoch.startTimestamp) / EPOCH_DURATION != 0) {
-            if(usdValue > actor.mintLimit) {
-                revert MintLimitReached(actor.mintLimit, usdValue);
+            if(usdValueInt > mintLimitInt) {
+                revert MintLimitReached(actor.mintLimit, usdValueInt);
             }
 
             // Create new epoch
             actor.epoch.startTimestamp = SafeCastLib.toUint48(block.timestamp);
-            actor.epoch.minted = usdValue;
+            actor.epoch.minted = usdValueInt;
         } else {
             // If there is an existing epoch
             // Check if the value to mint + the minted value is greater than the limit
-            uint104 newMinted = actor.epoch.minted + usdValue;
-            if(newMinted > actor.mintLimit) {
+            int104 newMinted = actor.epoch.minted + usdValueInt;
+            if(newMinted > mintLimitInt) {
                 revert MintLimitReached(actor.mintLimit, newMinted);
             }
 
@@ -161,6 +164,21 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
         actors[account] = actor;
     }
 
+    function _decreaseMintValue(address account, uint104 usdValue) internal {
+        Actor memory actor = actors[account];
+        int104 usdValueInt = SafeCastLib.toInt104(usdValue);
+
+        // If the epoch is over, reset it and start with a negative balance (burn credit).
+        if ((block.timestamp - actor.epoch.startTimestamp) / EPOCH_DURATION != 0) {
+            actor.epoch.startTimestamp = SafeCastLib.toUint48(block.timestamp);
+            actor.epoch.minted = -usdValueInt;
+        } else {
+            actor.epoch.minted = actor.epoch.minted - usdValueInt;
+        }
+
+        actors[account] = actor;
+    }
+    
     function _isAssetWhitelisted(address asset) internal view returns (bool) {
         return assetPrices[asset] != 0;
     }

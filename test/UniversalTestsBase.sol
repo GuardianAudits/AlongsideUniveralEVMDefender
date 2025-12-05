@@ -101,7 +101,7 @@ abstract contract UniversalTestsBase is Test, PermitSignature {
         merchantController.grantRole(merchantController.MINT_LIMIT_ORACLE_UPDATER_ROLE(), MULTISIG);
         merchantController.setActorMintLimit(MERCHANT1, uint104(STARTING_MINT_LIMIT));
         merchantController.setActorMintLimit(MERCHANT2, uint104(STARTING_MINT_LIMIT));
-        merchantController.setActorMintLimit(WITNESS, type(uint104).max);
+        merchantController.setActorMintLimit(WITNESS, uint104(type(int104).max));
         vm.stopPrank();
 
         for (uint256 i; i < assets.length; ++i) {
