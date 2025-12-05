@@ -164,4 +164,8 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
     function _isAssetWhitelisted(address asset) internal view returns (bool) {
         return assetPrices[asset] != 0;
     }
+
+    function _isAssetActiveForActor(address asset, address account) internal view returns (bool) {
+        return assetPrices[asset] != 0 && actors[account].mintLimit != 0;
+    }
 }

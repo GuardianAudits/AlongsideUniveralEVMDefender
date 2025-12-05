@@ -74,6 +74,7 @@ contract MerchantController is MintLimiter, EIP712, Nonces, IMinimalMerchantCont
     error ThresholdTooHigh();
     error ZeroAmount();
     error ZeroThreshold();
+    error AssetNotActive();
 
     /* Events */
     event TokensBurnt(address indexed asset, address indexed burner, uint256 amount);
@@ -166,6 +167,7 @@ contract MerchantController is MintLimiter, EIP712, Nonces, IMinimalMerchantCont
      }
 
      function burnFromHook(address asset, address from, uint256 amount) external onlyHook {
+        if (!_isAssetActiveForActor(asset, HOOK_ADDRESS)) revert AssetNotActive();
         WrappedAssetV2(asset).burn(from, amount);
      }
 
@@ -214,7 +216,7 @@ contract MerchantController is MintLimiter, EIP712, Nonces, IMinimalMerchantCont
         // Calculate the value of the tokens to mint, this will revert if the asset is not whitelisted
         uint104 value = calculateMintValue(asset, amount);
 
-        // Increase the minted amount for the actors invovlved
+        // Increase the minted amount for the actors involved
         _increaseMintValue(merchant, value);
 
         uint256 witnessesLength = witnesses.length;
@@ -226,6 +228,8 @@ contract MerchantController is MintLimiter, EIP712, Nonces, IMinimalMerchantCont
     }
 
     function _burn(address asset, address account, uint256 amount) internal {
+        // Currently we are burning from the merchant (account argument) so the merchant is the actor we need to check
+        if (!_isAssetActiveForActor(asset, account)) revert AssetNotActive();
         WrappedAssetV2(asset).burn(account, amount);
         emit TokensBurnt(asset, account, amount);
     }
