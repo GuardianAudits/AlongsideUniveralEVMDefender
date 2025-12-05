@@ -169,6 +169,7 @@ contract MerchantController is MintLimiter, EIP712, Nonces, IMinimalMerchantCont
      function burnFromHook(address asset, address from, uint256 amount) external onlyHook {
         if (!_isAssetActiveForActor(asset, HOOK_ADDRESS)) revert AssetNotActive();
         WrappedAssetV2(asset).burn(from, amount);
+        emit TokensBurnt(asset, HOOK_ADDRESS, amount);
      }
 
     /**
