@@ -209,7 +209,7 @@ contract UniversalJitHook is BaseHook, Ownable {
 
     function _computeReportZeroForOne(PoolKey calldata key, OracleReport memory report) internal view returns (uint160, uint160, uint128) {
         // Compute the tick range based on the oracle report
-        int24 tickLower = report.jitLowerTick - int24(uint24(report.jitLowerRange));
+        int24 tickLower = report.jitLowerTick - int24(report.jitLowerRange);
         int24 tickUpper = report.jitLowerTick;
 
         uint160 sqrtPriceLowerX96 = TickMath.getSqrtPriceAtTick(tickLower);
@@ -228,7 +228,7 @@ contract UniversalJitHook is BaseHook, Ownable {
     function _computeReportOneForZero(PoolKey calldata key, OracleReport memory report) internal view returns (uint160, uint160, uint128) {
         // Compute the tick range based on the oracle report
         int24 tickLower = report.jitUpperTick;
-        int24 tickUpper = report.jitUpperTick + int24(uint24(report.jitUpperRange));
+        int24 tickUpper = report.jitUpperTick + int24(report.jitUpperRange);
 
         uint160 sqrtPriceLowerX96 = TickMath.getSqrtPriceAtTick(tickLower);
         uint160 sqrtPriceUpperX96 = TickMath.getSqrtPriceAtTick(tickUpper);
