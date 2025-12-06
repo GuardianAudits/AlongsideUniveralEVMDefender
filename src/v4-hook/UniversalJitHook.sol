@@ -120,7 +120,7 @@ contract UniversalJitHook is BaseHook, Ownable {
     // ===================================
     // ===== HOOK INTERNAL FUNCTIONS =====
     // ===================================
-    function _beforeInitialize(address, PoolKey calldata key, uint160) internal view override onlyPoolManager returns (bytes4) {
+    function _beforeInitialize(address, PoolKey calldata key, uint160) internal view override returns (bytes4) {
         // Check that at least one currency is PairCurrency and that the other is whitelisted as uAsset in MerchantController
         if (_isPairCurrency(key.currency0)) {
             if (!merchantController.isAssetWhitelisted(address(Currency.unwrap(key.currency1)))) revert AssetNotAllowed();
