@@ -45,13 +45,8 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     
     /* ---- Errors ---- */
     error InvalidMaxDeltaTick();
-    error InvalidTickSpacing();
     error MaxDeltaTickExceeded();
-    error NotHook();
-    error PriceOutOfBounds();
     error PriceFrequency();
-    error SpreadTooLarge();
-    error SpreadTooSmall();
     error StalePrice();
 
     error InvalidTicks();

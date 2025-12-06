@@ -63,7 +63,6 @@ contract MerchantController is MintLimiter, EIP712, Nonces, IMinimalMerchantCont
     address public immutable HOOK_ADDRESS;
 
     /* Errors */
-    error AccountPaused();
     error AssetNotSupported();
     error InvalidRole();
     error InvalidWitnessCount();
@@ -71,9 +70,7 @@ contract MerchantController is MintLimiter, EIP712, Nonces, IMinimalMerchantCont
     error NoOperations();
     error SignatureExpired();
     error SignatureTooFarInFuture();
-    error ThresholdTooHigh();
     error ZeroAmount();
-    error ZeroThreshold();
     error AssetNotActive();
 
     /* Events */
