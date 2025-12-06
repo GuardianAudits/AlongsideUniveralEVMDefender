@@ -20,7 +20,7 @@ contract WrapFactory is Ownable2Step {
         WrappedAsset.Operator[] calldata operators,
         uint256[] calldata chains
     ) external onlyOwner returns (address) {
-        bytes32 _salt = keccak256(abi.encodePacked(name, symbol));
+        bytes32 _salt = keccak256(abi.encode(name, symbol));
 
         bytes memory data =
             abi.encodeWithSelector(WrappedAsset.initialize.selector, name, symbol, multisig, operators, chains);
