@@ -398,7 +398,6 @@ contract UniversalJitHook is BaseHook, Ownable {
         if (remain > 0) {
             address assetAddress = Currency.unwrap(asset);
             merchantController.mintFromHook(assetAddress, address(this), remain);
-            IERC20(assetAddress).approve(address(poolManager), remain);
             asset.settle(poolManager, address(this), remain, false);
         }
     }
