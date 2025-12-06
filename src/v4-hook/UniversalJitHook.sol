@@ -48,7 +48,6 @@ contract UniversalJitHook is BaseHook, Ownable {
 
     mapping(PoolId => VirtualPrice) public upperVirtualPrice;
     mapping(PoolId => VirtualPrice) public lowerVirtualPrice;
-    mapping(PoolId => uint128) public liquidityLeft;
 
     error AssetNotAllowed();
     error PairCurrencyNotAllowed();
