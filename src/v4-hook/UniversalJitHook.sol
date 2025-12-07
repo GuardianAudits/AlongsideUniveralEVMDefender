@@ -263,15 +263,15 @@ contract UniversalJitHook is BaseHook, Ownable {
         );
 
         if (key.currency0 == PAIR_TOKEN) {
-            _takeUSDC(amountIn);
+            _takeUSDC(amount0InAfter);
             _settleUAsset(key.currency1, amount1Out);
 
         } else {
-            _takeUAsset(key.currency0, amountIn);
+            _takeUAsset(key.currency0, amount0InAfter);
             _settleUSDC(amount1Out);
         }
 
-        emit JITSwapResult(poolId, true, sqrtPriceAfter, amountIn, amount1Out);
+        emit JITSwapResult(poolId, true, sqrtPriceAfter, amount0InAfter, amount1Out);
     }
 
     function _exactOutputZeroToOne(
@@ -301,14 +301,14 @@ contract UniversalJitHook is BaseHook, Ownable {
 
         if (key.currency0 == PAIR_TOKEN) {
             _takeUSDC(amount0In);
-            _settleUAsset(key.currency1, amountOut);
+            _settleUAsset(key.currency1, amount1OutAfter);
 
         } else {
             _takeUAsset(key.currency0, amount0In);
-            _settleUSDC(amountOut);
+            _settleUSDC(amount1OutAfter);
         }
 
-        emit JITSwapResult(poolId, true, sqrtPriceAfter, amount0In, amountOut);
+        emit JITSwapResult(poolId, true, sqrtPriceAfter, amount0In, amount1OutAfter);
     }
 
     function _exactInputOneToZero(PoolKey calldata key, uint160 sqrtPriceLowerX96, uint160 sqrtPriceUpperX96, uint160 sqrtPriceLimitX96, uint128 liquidity, uint256 amountIn) internal returns (BeforeSwapDelta delta) {
@@ -338,7 +338,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             _settleUSDC(amount0Out);
         }
 
-        emit JITSwapResult(poolId, false, sqrtPriceAfter, amountIn, amount0Out);
+        emit JITSwapResult(poolId, false, sqrtPriceAfter, amount1InAfter, amount0Out);
     }
 
     function _exactOutputOneToZero(
@@ -375,7 +375,7 @@ contract UniversalJitHook is BaseHook, Ownable {
             _settleUSDC(amountOut);
         }
 
-        emit JITSwapResult(poolId, false, sqrtPriceAfter, amount1In, amountOut);
+        emit JITSwapResult(poolId, false, sqrtPriceAfter, amount1In, amount0OutAfter);
     }
 
     function _takeUSDC(uint256 amount) internal {
