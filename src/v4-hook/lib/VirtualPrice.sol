@@ -11,6 +11,7 @@ struct VirtualPrice {
 
 error InsufficientVirtualLiquidity();
 error InvalidVirtualRange();
+error InvalidSqrtPriceLimit();
 
 library VirtualPriceLibrary {
     function update(VirtualPrice storage virtualPrice, uint160 virtualSqrtPriceX96, uint48 timestamp) internal {
@@ -48,7 +49,7 @@ library VirtualPriceLibrary {
         uint160 sqrtPriceLower,
         uint256 amount0In
     ) internal pure returns (uint256 amount1Out, uint256 amount0InAfter, uint160 sqrtPriceAfter) {
-        if (liquidity == 0 || amount0In == 0) return (0, sqrtCurrent);
+        if (liquidity == 0 || amount0In == 0) return (0, 0, sqrtCurrent);
         if (sqrtPriceLower >= sqrtCurrent) revert InvalidVirtualRange();
 
         uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtPriceLower, sqrtCurrent, liquidity, false);
@@ -72,11 +73,11 @@ library VirtualPriceLibrary {
 
         if (sqrtPriceLimit > sqrtPriceLower && sqrtPriceLimit != 0) {
             // If the limit is above the lowest price and below the virtual price, we apply the limit
-            (amount1Out, amount0InAfter, sqrtPriceAfter) =
+            (amount1Out, amount1OutAfter, sqrtPriceAfter) =
                 quoteExactInputZeroForOne(liquidity, sqrtCurrent, sqrtPriceLimit, amount0In);
         } else {
             // If it's equal or below the lowest price or disabled by setting the limit to 0, we don't apply the limit
-            (amount1Out, amount0InAfter, sqrtPriceAfter) =
+            (amount1Out, amount1OutAfter, sqrtPriceAfter) =
                 quoteExactInputZeroForOne(liquidity, sqrtCurrent, sqrtPriceLower, amount0In);
         }
     }
@@ -87,7 +88,7 @@ library VirtualPriceLibrary {
         uint160 sqrtPriceLower,
         uint256 amount1Out
     ) internal pure returns (uint256 amount0In, uint256 amount1OutAfter, uint160 sqrtPriceAfter) {
-        if (liquidity == 0 || amount1Out == 0) return (0, sqrtCurrent);
+        if (liquidity == 0 || amount1Out == 0) return (0, 0, sqrtCurrent);
         if (sqrtPriceLower >= sqrtCurrent) revert InvalidVirtualRange();
 
         uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtPriceLower, sqrtCurrent, liquidity, false);
