@@ -30,7 +30,7 @@ library VirtualPriceLibrary {
         uint160 sqrtPriceLimit,
         uint256 amount0In
     ) internal pure returns (uint256 amount1Out, uint256 amount0InAfter, uint160 sqrtPriceAfter) {
-        if (sqrtPriceLimit >= sqrtCurrent) revert InvalidSqrtPriceLimit();
+        if (sqrtPriceLimit >= sqrtCurrent && sqrtPriceLimit != 0) revert InvalidSqrtPriceLimit();
 
         if (sqrtPriceLimit > sqrtPriceLower && sqrtPriceLimit != 0) {
             // If the limit is above the lowest price and below the virtual price, we apply the limit
@@ -68,23 +68,23 @@ library VirtualPriceLibrary {
         require(sqrtPriceAfter >= sqrtPriceLower, "INVARIANT: sqrtPriceAfter >= sqrtPriceLower");
     }
 
-    function quoteExactOutputZeroForOne(
+    function quoteExactOutputZeroForOneWithLimit(
         uint128 liquidity,
         uint160 sqrtCurrent,
         uint160 sqrtPriceLower,
         uint160 sqrtPriceLimit,
         uint256 amount1Out
     ) internal pure returns (uint256 amount0In, uint256 amount1OutAfter, uint160 sqrtPriceAfter) {
-        if (sqrtPriceLimit >= sqrtCurrent) revert InvalidSqrtPriceLimit();
+        if (sqrtPriceLimit >= sqrtCurrent && sqrtPriceLimit != 0) revert InvalidSqrtPriceLimit();
 
         if (sqrtPriceLimit > sqrtPriceLower && sqrtPriceLimit != 0) {
             // If the limit is above the lowest price and below the virtual price, we apply the limit
-            (amount1Out, amount1OutAfter, sqrtPriceAfter) =
-                quoteExactInputZeroForOne(liquidity, sqrtCurrent, sqrtPriceLimit, amount0In);
+            (amount0In, amount1OutAfter, sqrtPriceAfter) =
+                quoteExactOutputZeroForOne(liquidity, sqrtCurrent, sqrtPriceLimit, amount1Out);
         } else {
             // If it's equal or below the lowest price or disabled by setting the limit to 0, we don't apply the limit
-            (amount1Out, amount1OutAfter, sqrtPriceAfter) =
-                quoteExactInputZeroForOne(liquidity, sqrtCurrent, sqrtPriceLower, amount0In);
+            (amount0In, amount1OutAfter, sqrtPriceAfter) =
+                quoteExactOutputZeroForOne(liquidity, sqrtCurrent, sqrtPriceLower, amount1Out);
         }
     }
 
@@ -107,19 +107,43 @@ library VirtualPriceLibrary {
         require(sqrtPriceAfter >= sqrtPriceLower, "INVARIANT: sqrtPriceAfter >= sqrtPriceLower");
     }
 
+     function quoteExactInputOneForZeroWithLimit(
+        uint128 liquidity,
+        uint160 sqrtCurrent,
+        uint160 sqrtPriceUpper,
+        uint160 sqrtPriceLimit,
+        uint256 amount1In
+    ) internal pure returns (uint256 amount0Out, uint256 amount1InAfter, uint160 sqrtPriceAfter) {
+        if (sqrtPriceLimit <= sqrtCurrent && sqrtPriceLimit != 0) revert InvalidSqrtPriceLimit();
+
+        if (sqrtPriceLimit < sqrtPriceUpper && sqrtPriceLimit != 0) {
+            // If the limit is below the highest price and above the virtual price, we apply the limit
+            (amount0Out, amount1InAfter, sqrtPriceAfter) =
+                quoteExactInputOneForZero(liquidity, sqrtCurrent, sqrtPriceLimit, amount1In);
+
+            // TODO: Invariant, remove after testing
+            require(sqrtPriceAfter >= sqrtPriceLimit, "INVARIANT: sqrtPriceAfter >= sqrtPriceLimit");
+        } else {
+            // If it's equal or above the upper price or disabled by setting the limit to 0, we don't apply the limit
+            (amount0Out, amount1InAfter, sqrtPriceAfter) =
+                quoteExactInputOneForZero(liquidity, sqrtCurrent, sqrtPriceUpper, amount1In);
+
+            // TODO: Invariant, remove after testing
+            require(amount1InAfter == amount1In, "INVARIANT: amount1InAfter == amount1In");
+        }
+    }
+
     function quoteExactInputOneForZero(
         uint128 liquidity,
         uint160 sqrtCurrent,
         uint160 sqrtPriceUpper,
         uint256 amount1In
-    ) internal pure returns (uint256 amount0Out, uint160 sqrtPriceAfter) {
-        if (liquidity == 0 || amount1In == 0) return (0, sqrtCurrent);
+    ) internal pure returns (uint256 amount0Out, uint256 amount1InAfter, uint160 sqrtPriceAfter) {
+        if (liquidity == 0 || amount1In == 0) return (0, 0, sqrtCurrent);
         if (sqrtPriceUpper <= sqrtCurrent) revert InvalidVirtualRange();
 
         uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtPriceUpper, liquidity, false);
-        if (amount1In > maxAmount1) {
-            revert InsufficientVirtualLiquidity();
-        }
+        amount1InAfter = amount1In > maxAmount1 ? maxAmount1 : amount1In;
 
         sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount1In, false);
         amount0Out = SqrtPriceMath.getAmount0Delta(sqrtCurrent, sqrtPriceAfter, liquidity, false);
@@ -128,19 +152,43 @@ library VirtualPriceLibrary {
         require(sqrtPriceAfter <= sqrtPriceUpper, "INVARIANT: sqrtPriceAfter <= sqrtPriceUpper");
     }
 
+     function quoteExactOutputOneForZeroWithLimit(
+        uint128 liquidity,
+        uint160 sqrtCurrent,
+        uint160 sqrtPriceUpper,
+        uint160 sqrtPriceLimit,
+        uint256 amount0Out
+    ) internal pure returns (uint256 amount1In, uint256 amount0OutAfter, uint160 sqrtPriceAfter) {
+        if (sqrtPriceLimit <= sqrtCurrent && sqrtPriceLimit != 0) revert InvalidSqrtPriceLimit();
+
+        if (sqrtPriceLimit < sqrtPriceUpper && sqrtPriceLimit != 0) {
+            // If the limit is below the highest price and above the virtual price, we apply the limit
+            (amount1In, amount0OutAfter, sqrtPriceAfter) =
+                quoteExactOutputOneForZero(liquidity, sqrtCurrent, sqrtPriceLimit, amount0Out);
+
+            // TODO: Invariant, remove after testing
+            require(sqrtPriceAfter >= sqrtPriceLimit, "INVARIANT: sqrtPriceAfter >= sqrtPriceLimit");
+        } else {
+            // If it's equal or above the upper price or disabled by setting the limit to 0, we don't apply the limit
+            (amount1In, amount0OutAfter, sqrtPriceAfter) =
+                quoteExactOutputOneForZero(liquidity, sqrtCurrent, sqrtPriceUpper, amount0Out);
+
+            // TODO: Invariant, remove after testing
+            require(amount0OutAfter == amount0Out, "INVARIANT: amount0OutAfter == amount0Out");
+        }
+    }
+
     function quoteExactOutputOneForZero(
         uint128 liquidity,
         uint160 sqrtCurrent,
         uint160 sqrtPriceUpper,
         uint256 amount0Out
-    ) internal pure returns (uint256 amount1In, uint160 sqrtPriceAfter) {
-        if (liquidity == 0 || amount0Out == 0) return (0, sqrtCurrent);
+    ) internal pure returns (uint256 amount1In, uint256 amount0OutAfter, uint160 sqrtPriceAfter) {
+        if (liquidity == 0 || amount0Out == 0) return (0, 0, sqrtCurrent);
         if (sqrtPriceUpper <= sqrtCurrent) revert InvalidVirtualRange();
 
         uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtCurrent, sqrtPriceUpper, liquidity, false);
-        if (amount0Out > maxAmount0) {
-            revert InsufficientVirtualLiquidity();
-        }
+        amount0OutAfter = amount0Out > maxAmount0 ? maxAmount0 : amount0Out;
 
         sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromOutput(sqrtCurrent, liquidity, amount0Out, false);
         amount1In = SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtPriceAfter, liquidity, true);
