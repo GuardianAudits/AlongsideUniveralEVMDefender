@@ -100,7 +100,7 @@ library VirtualPriceLibrary {
         uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtPriceLower, sqrtCurrent, liquidity, false);
         amount1OutAfter = amount1Out > maxAmount1 ? maxAmount1 : amount1Out;
 
-        sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromOutput(sqrtCurrent, liquidity, amount1Out, true);
+        sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromOutput(sqrtCurrent, liquidity, amount1OutAfter, true);
         amount0In = SqrtPriceMath.getAmount0Delta(sqrtPriceAfter, sqrtCurrent, liquidity, true);
 
         // TODO: Invariant, remove after testing
@@ -145,7 +145,7 @@ library VirtualPriceLibrary {
         uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtPriceUpper, liquidity, false);
         amount1InAfter = amount1In > maxAmount1 ? maxAmount1 : amount1In;
 
-        sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount1In, false);
+        sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount1InAfter, false);
         amount0Out = SqrtPriceMath.getAmount0Delta(sqrtCurrent, sqrtPriceAfter, liquidity, false);
 
         // TODO: Invariant, remove after testing
@@ -190,7 +190,7 @@ library VirtualPriceLibrary {
         uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtCurrent, sqrtPriceUpper, liquidity, false);
         amount0OutAfter = amount0Out > maxAmount0 ? maxAmount0 : amount0Out;
 
-        sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromOutput(sqrtCurrent, liquidity, amount0Out, false);
+        sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromOutput(sqrtCurrent, liquidity, amount0OutAfter, false);
         amount1In = SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtPriceAfter, liquidity, true);
 
         // TODO: Invariant, remove after testing
