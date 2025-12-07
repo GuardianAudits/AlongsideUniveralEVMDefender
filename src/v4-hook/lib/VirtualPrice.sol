@@ -22,22 +22,39 @@ library VirtualPriceLibrary {
         virtualPrice.virtualSqrtPriceX96 = virtualSqrtPriceX96;
     }
 
+    function quoteExactInputZeroForOneWithLimit(
+        uint128 liquidity,
+        uint160 sqrtCurrent,
+        uint160 sqrtPriceLower,
+        uint160 sqrtPriceLimit,
+        uint256 amount0In
+    ) internal pure returns (uint256 amount1Out, uint256 amount0InAfter, uint160 sqrtPriceAfter) {
+        if (sqrtPriceLimit >= sqrtCurrent) revert InvalidSqrtPriceLimit();
+
+        if (sqrtPriceLimit > sqrtPriceLower && sqrtPriceLimit != 0) {
+            // If the limit is above the lowest price and below the virtual price, we apply the limit
+            (amount1Out, amount0InAfter, sqrtPriceAfter) =
+                quoteExactInputZeroForOne(liquidity, sqrtCurrent, sqrtPriceLimit, amount0In);
+        } else {
+            // If it's equal or below the lowest price or disabled by setting the limit to 0, we don't apply the limit
+            (amount1Out, amount0InAfter, sqrtPriceAfter) =
+                quoteExactInputZeroForOne(liquidity, sqrtCurrent, sqrtPriceLower, amount0In);
+        }
+    }
+
     function quoteExactInputZeroForOne(
         uint128 liquidity,
         uint160 sqrtCurrent,
         uint160 sqrtPriceLower,
         uint256 amount0In
-    ) internal pure returns (uint256 amount1Out, uint160 sqrtPriceAfter) {
+    ) internal pure returns (uint256 amount1Out, uint256 amount0InAfter, uint160 sqrtPriceAfter) {
         if (liquidity == 0 || amount0In == 0) return (0, sqrtCurrent);
         if (sqrtPriceLower >= sqrtCurrent) revert InvalidVirtualRange();
 
         uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtPriceLower, sqrtCurrent, liquidity, false);
-        if (amount0In > maxAmount0) {
-            // NOTE: Maybe in the future we can return the max amount and adjust with the delta, for now we just revert
-            revert InsufficientVirtualLiquidity();
-        }
+        amount0InAfter = amount0In > maxAmount0 ? maxAmount0 : amount0In;
 
-        sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount0In, true);
+        sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount0InAfter, true);
         amount1Out = SqrtPriceMath.getAmount1Delta(sqrtPriceAfter, sqrtCurrent, liquidity, false);
 
         // TODO: Invariant, remove after testing
@@ -48,15 +65,33 @@ library VirtualPriceLibrary {
         uint128 liquidity,
         uint160 sqrtCurrent,
         uint160 sqrtPriceLower,
+        uint160 sqrtPriceLimit,
         uint256 amount1Out
-    ) internal pure returns (uint256 amount0In, uint160 sqrtPriceAfter) {
+    ) internal pure returns (uint256 amount0In, uint256 amount1OutAfter, uint160 sqrtPriceAfter) {
+        if (sqrtPriceLimit >= sqrtCurrent) revert InvalidSqrtPriceLimit();
+
+        if (sqrtPriceLimit > sqrtPriceLower && sqrtPriceLimit != 0) {
+            // If the limit is above the lowest price and below the virtual price, we apply the limit
+            (amount1Out, amount0InAfter, sqrtPriceAfter) =
+                quoteExactInputZeroForOne(liquidity, sqrtCurrent, sqrtPriceLimit, amount0In);
+        } else {
+            // If it's equal or below the lowest price or disabled by setting the limit to 0, we don't apply the limit
+            (amount1Out, amount0InAfter, sqrtPriceAfter) =
+                quoteExactInputZeroForOne(liquidity, sqrtCurrent, sqrtPriceLower, amount0In);
+        }
+    }
+
+    function quoteExactOutputZeroForOne(
+        uint128 liquidity,
+        uint160 sqrtCurrent,
+        uint160 sqrtPriceLower,
+        uint256 amount1Out
+    ) internal pure returns (uint256 amount0In, uint256 amount1OutAfter, uint160 sqrtPriceAfter) {
         if (liquidity == 0 || amount1Out == 0) return (0, sqrtCurrent);
         if (sqrtPriceLower >= sqrtCurrent) revert InvalidVirtualRange();
 
         uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtPriceLower, sqrtCurrent, liquidity, false);
-        if (amount1Out > maxAmount1) {
-            revert InsufficientVirtualLiquidity();
-        }
+        amount1OutAfter = amount1Out > maxAmount1 ? maxAmount1 : amount1Out;
 
         sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromOutput(sqrtCurrent, liquidity, amount1Out, true);
         amount0In = SqrtPriceMath.getAmount0Delta(sqrtPriceAfter, sqrtCurrent, liquidity, true);
@@ -86,7 +121,7 @@ library VirtualPriceLibrary {
         require(sqrtPriceAfter <= sqrtPriceUpper, "INVARIANT: sqrtPriceAfter <= sqrtPriceUpper");
     }
 
-     function quoteExactOutputOneForZero(
+    function quoteExactOutputOneForZero(
         uint128 liquidity,
         uint160 sqrtCurrent,
         uint160 sqrtPriceUpper,
