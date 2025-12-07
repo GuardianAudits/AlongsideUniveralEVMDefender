@@ -36,10 +36,16 @@ library VirtualPriceLibrary {
             // If the limit is above the lowest price and below the virtual price, we apply the limit
             (amount1Out, amount0InAfter, sqrtPriceAfter) =
                 quoteExactInputZeroForOne(liquidity, sqrtCurrent, sqrtPriceLimit, amount0In);
+
+            // TODO: Invariant, remove after testing
+            require(sqrtPriceAfter >= sqrtPriceLimit, "INVARIANT: sqrtPriceAfter >= sqrtPriceLimit");
         } else {
             // If it's equal or below the lowest price or disabled by setting the limit to 0, we don't apply the limit
             (amount1Out, amount0InAfter, sqrtPriceAfter) =
                 quoteExactInputZeroForOne(liquidity, sqrtCurrent, sqrtPriceLower, amount0In);
+
+            // TODO: Invariant, remove after testing
+            require(amount0InAfter == amount0In, "INVARIANT: amount0InAfter == amount0In");
         }
     }
 
