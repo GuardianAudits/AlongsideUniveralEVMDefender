@@ -29,3 +29,6 @@
 [submodule "lib/v4-router"]
 	path = lib/v4-router
 	url = https://github.com/hookmate/v4-router
+[submodule "lib/universal-router"]
+	path = lib/universal-router
+	url = https://github.com/Uniswap/universal-router
