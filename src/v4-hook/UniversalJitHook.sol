@@ -40,10 +40,10 @@ contract UniversalJITHook is BaseHook, Ownable {
     using VirtualPriceLibrary for VirtualPrice;
 
     Currency public immutable PAIR_TOKEN;
-    address public immutable MERCHANT;
 
     IMinimalJITOracle public oracle;
     IMinimalMerchantController public merchantController;
+    address public merchant;
 
     mapping(PoolId => VirtualPrice) public upperVirtualPrice;
     mapping(PoolId => VirtualPrice) public lowerVirtualPrice;
@@ -79,15 +79,14 @@ contract UniversalJITHook is BaseHook, Ownable {
         // Set the oracle and merchant controller
         _setOracle(_oracle);
         _setMerchantController(_merchantController);
+        _setMerchant(_merchant);
 
         // Check for zero addresses
         if (address(_poolManager) == address(0)) revert ZeroAddress();
         if (address(_pairToken) == address(0)) revert ZeroAddress();
-        if (_merchant == address(0)) revert ZeroAddress();
 
         // Initialize the immutable variables
         PAIR_TOKEN = Currency.wrap(address(_pairToken));
-        MERCHANT = _merchant;
     }
 
     function setOracle(IMinimalJITOracle _oracle) external onlyOwner {
@@ -96,6 +95,10 @@ contract UniversalJITHook is BaseHook, Ownable {
 
     function setMerchantController(IMinimalMerchantController _merchantController) external onlyOwner {
         _setMerchantController(_merchantController);
+    }
+
+    function setMerchant(address _merchant) external onlyOwner {
+        _setMerchant(_merchant);
     }
 
     function getHookPermissions() public pure override returns (Hooks.Permissions memory) {
@@ -386,8 +389,8 @@ contract UniversalJITHook is BaseHook, Ownable {
         uint256 remain = amount - settled;
 
         if (remain > 0) {
-            if (remain > PAIR_TOKEN.balanceOf(address(MERCHANT))) revert NotEnoughLiquidityUSDC();
-            PAIR_TOKEN.settle(poolManager, MERCHANT, remain, false);
+            if (remain > PAIR_TOKEN.balanceOf(address(merchant))) revert NotEnoughLiquidityUSDC();
+            PAIR_TOKEN.settle(poolManager, merchant, remain, false);
         }
     }
 
@@ -423,7 +426,7 @@ contract UniversalJITHook is BaseHook, Ownable {
     function _clearCurrencyClaims(Currency currency, uint256 amount) internal {
         poolManager.burn(address(this), currency.toId(), amount);
         if (_isPairCurrency(currency)) {
-            currency.take(poolManager, MERCHANT, amount, false);
+            currency.take(poolManager, merchant, amount, false);
         } else {
             currency.take(poolManager, address(this), amount, false);
             merchantController.burnFromHook(Currency.unwrap(currency), address(this), amount);
@@ -464,11 +467,11 @@ contract UniversalJITHook is BaseHook, Ownable {
             merchantController.burnFromHook(Currency.unwrap(wrappedCurrency), address(this), wrappedClaims);
         }
 
-        // Move USDC claims to MERCHANT
+        // Move USDC claims to merchant
         uint256 pairClaims = poolManager.balanceOf(address(this), pairCurrency.toId());
         if (pairClaims > 0) {
             poolManager.burn(address(this), pairCurrency.toId(), pairClaims);
-            pairCurrency.take(poolManager, MERCHANT, pairClaims, false);
+            pairCurrency.take(poolManager, merchant, pairClaims, false);
         }
 
         return "";
@@ -485,6 +488,11 @@ contract UniversalJITHook is BaseHook, Ownable {
     function _setMerchantController(IMinimalMerchantController _merchantController) private {
         if (address(_merchantController) == address(0)) revert ZeroAddress();
         merchantController = _merchantController;
+    }
+
+    function _setMerchant(address _merchant) private {
+        if (_merchant == address(0)) revert ZeroAddress();
+        merchant = _merchant;
     }
 
     function _isPairCurrency(Currency currency) private view returns (bool) {

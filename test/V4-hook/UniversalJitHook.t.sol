@@ -22,6 +22,7 @@ import {Deployers} from "../Helpers/utils/Deployers.sol";
 
 import {UniversalJITOracle} from "src/v4-hook/UniversalJITOracle.sol";
 import {UniversalJITHook} from "src/v4-hook/UniversalJITHook.sol";
+import {Ownable} from "solady/auth/Ownable.sol";
 import {BlacklistWrappedAssetMock} from "../Mocks/BlacklistWrappedAssetMock.sol";
 import {IMinimalJITOracle, OracleReport} from "src/v4-hook/interfaces/IMinimalJITOracle.sol";
 import {MockMerchantController} from "../Helpers/utils/mocks/MockMerchantController.sol";
@@ -524,6 +525,25 @@ abstract contract UniversalJITHookTest is Test, Deployers {
             "uAsset claims should be cleared immediately"
         );
         assertLt(uasset.totalSupply(), supplyBefore, "clearing uAsset claims should burn supply");
+    }
+
+    function test_setMerchant_onlyOwner_and_updates() public {
+        address newMerchant = makeAddr("NEW_MERCHANT");
+        vm.prank(hook.owner());
+        hook.setMerchant(newMerchant);
+        assertEq(hook.merchant(), newMerchant, "merchant should update");
+    }
+
+    function test_setMerchant_reverts_for_non_owner_or_zero() public {
+        address newMerchant = makeAddr("OTHER_MERCHANT");
+
+        vm.prank(USER);
+        vm.expectRevert(Ownable.Unauthorized.selector);
+        hook.setMerchant(newMerchant);
+
+        vm.prank(hook.owner());
+        vm.expectRevert(UniversalJITHook.ZeroAddress.selector);
+        hook.setMerchant(address(0));
     }
 
     function test_doubleSwap_0_to_1() public returns (uint256 output) {
