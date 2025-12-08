@@ -92,7 +92,6 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
     }
 
     function safeGetPrice(PoolId poolId) external view returns (OracleReport memory report) {
-        OracleRound memory round = oracleReports[poolId];
         report = getPrice(poolId);
 
         if (report.uAssetLiquidity == 0 || report.usdcLiquidity == 0) revert ZeroLiquidity();
