@@ -7,7 +7,7 @@ import {console2 as console} from "forge-std/console2.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 import {Hooks} from "@uniswap/v4-core/src/libraries/Hooks.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
-import {IPoolManager, ModifyLiquidityParams} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
+import {IPoolManager, ModifyLiquidityParams, SwapParams} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
@@ -1192,7 +1192,293 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         return outAmount;
     }
 
+    // ============ sqrtPriceLimit Tests ============
 
+    function test_swapWithSqrtPriceLimit_zeroForOne_exactInput_respectsLimit() public {
+        uint256 amountIn = _getNominalAmountIn(1e18, true);
+        (uint160 sqrtPriceBefore,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        // Set a price limit that's lower than current price (for zeroForOne, price decreases)
+        // Use a price that's about 5% lower
+        uint160 sqrtPriceLimit = uint160((uint256(sqrtPriceBefore) * 95) / 100);
+        
+        // Ensure limit is valid (must be > MIN_SQRT_PRICE for zeroForOne)
+        if (sqrtPriceLimit <= TickMath.MIN_SQRT_PRICE) {
+            sqrtPriceLimit = TickMath.MIN_SQRT_PRICE + 1;
+        }
+
+        vm.startPrank(USER);
+        unlocker.unlockSwap(
+            poolKey,
+            SwapParams({
+                zeroForOne: true,
+                amountSpecified: -int256(amountIn),
+                sqrtPriceLimitX96: sqrtPriceLimit
+            }),
+            ""
+        );
+        vm.stopPrank();
+
+        (uint160 sqrtPriceAfter,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        // Price should not go below the limit
+        assertGe(sqrtPriceAfter, sqrtPriceLimit, "Price should respect limit");
+        assertLt(sqrtPriceAfter, sqrtPriceBefore, "Price should decrease for zeroForOne");
+        
+        console.log("SqrtPrice before:", uint256(sqrtPriceBefore));
+        console.log("SqrtPrice limit:", uint256(sqrtPriceLimit));
+        console.log("SqrtPrice after:", uint256(sqrtPriceAfter));
+    }
+
+    function test_swapWithSqrtPriceLimit_oneForZero_exactInput_respectsLimit() public {
+        uint256 amountIn = _getNominalAmountIn(1e18, false);
+        (uint160 sqrtPriceBefore,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        // Set a price limit that's higher than current price (for oneForZero, price increases)
+        // Use a price that's about 5% higher
+        uint160 sqrtPriceLimit = uint160((uint256(sqrtPriceBefore) * 105) / 100);
+        
+        // Ensure limit is valid (must be < MAX_SQRT_PRICE for oneForZero)
+        if (sqrtPriceLimit >= TickMath.MAX_SQRT_PRICE) {
+            sqrtPriceLimit = TickMath.MAX_SQRT_PRICE - 1;
+        }
+
+        vm.startPrank(USER);
+        unlocker.unlockSwap(
+            poolKey,
+            SwapParams({
+                zeroForOne: false,
+                amountSpecified: -int256(amountIn),
+                sqrtPriceLimitX96: sqrtPriceLimit
+            }),
+            ""
+        );
+        vm.stopPrank();
+
+        (uint160 sqrtPriceAfter,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        // Price should not go above the limit
+        assertLe(sqrtPriceAfter, sqrtPriceLimit, "Price should respect limit");
+        assertGt(sqrtPriceAfter, sqrtPriceBefore, "Price should increase for oneForZero");
+        
+        console.log("SqrtPrice before:", uint256(sqrtPriceBefore));
+        console.log("SqrtPrice limit:", uint256(sqrtPriceLimit));
+        console.log("SqrtPrice after:", uint256(sqrtPriceAfter));
+    }
+
+    function test_swapWithSqrtPriceLimit_zeroForOne_exactOutput_respectsLimit() public {
+        uint256 amountOut = _getNominalAmountOut(1e18, true);
+        (uint160 sqrtPriceBefore,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        // Set a price limit that's lower than current price
+        uint160 sqrtPriceLimit = uint160((uint256(sqrtPriceBefore) * 95) / 100);
+        if (sqrtPriceLimit <= TickMath.MIN_SQRT_PRICE) {
+            sqrtPriceLimit = TickMath.MIN_SQRT_PRICE + 1;
+        }
+
+        vm.startPrank(USER);
+        unlocker.unlockSwap(
+            poolKey,
+            SwapParams({
+                zeroForOne: true,
+                amountSpecified: int256(amountOut),
+                sqrtPriceLimitX96: sqrtPriceLimit
+            }),
+            ""
+        );
+        vm.stopPrank();
+
+        (uint160 sqrtPriceAfter,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        assertGe(sqrtPriceAfter, sqrtPriceLimit, "Price should respect limit");
+        assertLt(sqrtPriceAfter, sqrtPriceBefore, "Price should decrease for zeroForOne");
+        
+        console.log("SqrtPrice before:", uint256(sqrtPriceBefore));
+        console.log("SqrtPrice limit:", uint256(sqrtPriceLimit));
+        console.log("SqrtPrice after:", uint256(sqrtPriceAfter));
+    }
+
+    function test_swapWithSqrtPriceLimit_oneForZero_exactOutput_respectsLimit() public {
+        uint256 amountOut = _getNominalAmountOut(1e18, false);
+        (uint160 sqrtPriceBefore,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        // Set a price limit that's higher than current price
+        uint160 sqrtPriceLimit = uint160((uint256(sqrtPriceBefore) * 105) / 100);
+        if (sqrtPriceLimit >= TickMath.MAX_SQRT_PRICE) {
+            sqrtPriceLimit = TickMath.MAX_SQRT_PRICE - 1;
+        }
+
+        vm.startPrank(USER);
+        unlocker.unlockSwap(
+            poolKey,
+            SwapParams({
+                zeroForOne: false,
+                amountSpecified: int256(amountOut),
+                sqrtPriceLimitX96: sqrtPriceLimit
+            }),
+            ""
+        );
+        vm.stopPrank();
+
+        (uint160 sqrtPriceAfter,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        assertLe(sqrtPriceAfter, sqrtPriceLimit, "Price should respect limit");
+        assertGt(sqrtPriceAfter, sqrtPriceBefore, "Price should increase for oneForZero");
+        
+        console.log("SqrtPrice before:", uint256(sqrtPriceBefore));
+        console.log("SqrtPrice limit:", uint256(sqrtPriceLimit));
+        console.log("SqrtPrice after:", uint256(sqrtPriceAfter));
+    }
+
+    function test_swapWithSqrtPriceLimit_zeroForOne_hitsLimit() public {
+        uint256 amountIn = _getNominalAmountIn(10e18, true); // Large amount to hit limit
+        (uint160 sqrtPriceBefore,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        // Set a restrictive price limit
+        uint160 sqrtPriceLimit = uint160((uint256(sqrtPriceBefore) * 90) / 100);
+        if (sqrtPriceLimit <= TickMath.MIN_SQRT_PRICE) {
+            sqrtPriceLimit = TickMath.MIN_SQRT_PRICE + 1;
+        }
+
+        vm.startPrank(USER);
+        unlocker.unlockSwap(
+            poolKey,
+            SwapParams({
+                zeroForOne: true,
+                amountSpecified: -int256(amountIn),
+                sqrtPriceLimitX96: sqrtPriceLimit
+            }),
+            ""
+        );
+        vm.stopPrank();
+
+        (uint160 sqrtPriceAfter,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        // Price should be at or very close to the limit
+        assertGe(sqrtPriceAfter, sqrtPriceLimit, "Price should be at or above limit");
+        // Allow small rounding differences
+        assertLe(sqrtPriceAfter, sqrtPriceLimit + 100, "Price should be close to limit");
+        
+        console.log("SqrtPrice before:", uint256(sqrtPriceBefore));
+        console.log("SqrtPrice limit:", uint256(sqrtPriceLimit));
+        console.log("SqrtPrice after:", uint256(sqrtPriceAfter));
+    }
+
+    function test_swapWithSqrtPriceLimit_oneForZero_hitsLimit() public {
+        uint256 amountIn = _getNominalAmountIn(10e18, false); // Large amount to hit limit
+        (uint160 sqrtPriceBefore,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        // Set a restrictive price limit
+        uint160 sqrtPriceLimit = uint160((uint256(sqrtPriceBefore) * 110) / 100);
+        if (sqrtPriceLimit >= TickMath.MAX_SQRT_PRICE) {
+            sqrtPriceLimit = TickMath.MAX_SQRT_PRICE - 1;
+        }
+
+        vm.startPrank(USER);
+        unlocker.unlockSwap(
+            poolKey,
+            SwapParams({
+                zeroForOne: false,
+                amountSpecified: -int256(amountIn),
+                sqrtPriceLimitX96: sqrtPriceLimit
+            }),
+            ""
+        );
+        vm.stopPrank();
+
+        (uint160 sqrtPriceAfter,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        // Price should be at or very close to the limit
+        assertLe(sqrtPriceAfter, sqrtPriceLimit, "Price should be at or below limit");
+        // Allow small rounding differences
+        assertGe(sqrtPriceAfter, sqrtPriceLimit - 100, "Price should be close to limit");
+        
+        console.log("SqrtPrice before:", uint256(sqrtPriceBefore));
+        console.log("SqrtPrice limit:", uint256(sqrtPriceLimit));
+        console.log("SqrtPrice after:", uint256(sqrtPriceAfter));
+    }
+
+    function test_swapWithSqrtPriceLimit_zeroForOne_noLimit_vs_withLimit() public {
+        uint256 amountIn = _getNominalAmountIn(1e18, true);
+        (uint160 sqrtPriceBefore,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        // Take snapshot before first swap
+        uint256 snapshot = vm.snapshot();
+        
+        // First swap without limit (using very low limit that won't be hit)
+        vm.startPrank(USER);
+        unlocker.unlockSwap(
+            poolKey,
+            SwapParams({
+                zeroForOne: true,
+                amountSpecified: -int256(amountIn),
+                sqrtPriceLimitX96: TickMath.MIN_SQRT_PRICE + 1 // Effectively no limit
+            }),
+            ""
+        );
+        vm.stopPrank();
+        
+        (uint160 sqrtPriceAfterNoLimit,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        // Reset pool state for second swap using snapshot
+        bool ok = vm.revertTo(snapshot);
+        require(ok, "snapshot revert failed");
+        
+        // Second swap with restrictive limit
+        uint160 sqrtPriceLimit = uint160((uint256(sqrtPriceBefore) * 98) / 100);
+        if (sqrtPriceLimit <= TickMath.MIN_SQRT_PRICE) {
+            sqrtPriceLimit = TickMath.MIN_SQRT_PRICE + 1;
+        }
+        
+        vm.startPrank(USER);
+        unlocker.unlockSwap(
+            poolKey,
+            SwapParams({
+                zeroForOne: true,
+                amountSpecified: -int256(amountIn),
+                sqrtPriceLimitX96: sqrtPriceLimit
+            }),
+            ""
+        );
+        vm.stopPrank();
+        
+        (uint160 sqrtPriceAfterWithLimit,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        // With limit, price should be higher (less movement)
+        assertGt(sqrtPriceAfterWithLimit, sqrtPriceAfterNoLimit, "Price with limit should be higher");
+        assertGe(sqrtPriceAfterWithLimit, sqrtPriceLimit, "Price should respect limit");
+        
+        console.log("SqrtPrice after no limit:", uint256(sqrtPriceAfterNoLimit));
+        console.log("SqrtPrice limit:", uint256(sqrtPriceLimit));
+        console.log("SqrtPrice after with limit:", uint256(sqrtPriceAfterWithLimit));
+    }
+
+    function test_swapWithSqrtPriceLimit_disabledLimit() public {
+        uint256 amountIn = _getNominalAmountIn(1e18, true);
+        (uint160 sqrtPriceBefore,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        // Swap with limit set to 0 (disabled)
+        vm.startPrank(USER);
+        unlocker.unlockSwap(
+            poolKey,
+            SwapParams({
+                zeroForOne: true,
+                amountSpecified: -int256(amountIn),
+                sqrtPriceLimitX96: 0 // Disabled limit
+            }),
+            ""
+        );
+        vm.stopPrank();
+
+        (uint160 sqrtPriceAfter,,,) = poolManager.getSlot0(poolKey.toId());
+        
+        // Should execute normally without limit constraint
+        assertLt(sqrtPriceAfter, sqrtPriceBefore, "Price should decrease");
+        assertGt(sqrtPriceAfter, TickMath.MIN_SQRT_PRICE, "Price should be valid");
+        
+        console.log("SqrtPrice before:", uint256(sqrtPriceBefore));
+        console.log("SqrtPrice after (no limit):", uint256(sqrtPriceAfter));
+    }
 
     function _token0isPairToken() internal virtual pure returns (bool);
 }
@@ -1368,13 +1654,15 @@ contract Unlocker {
 
     enum Action {
         Modify,
-        Donate
+        Donate,
+        Swap
     }
 
     struct Cmd {
         Action action;
         PoolKey key;
         ModifyLiquidityParams params;
+        SwapParams swapParams;
         uint256 amount0;
         uint256 amount1;
         bytes hookData;
@@ -1385,13 +1673,21 @@ contract Unlocker {
     }
 
     function unlockModify(PoolKey calldata key, ModifyLiquidityParams calldata params, bytes calldata hookData) external {
-        pm.unlock(abi.encode(Cmd({action: Action.Modify, key: key, params: params, amount0: 0, amount1: 0, hookData: hookData})));
+        pm.unlock(abi.encode(Cmd({action: Action.Modify, key: key, params: params, swapParams: SwapParams({zeroForOne: false, amountSpecified: 0, sqrtPriceLimitX96: 0}), amount0: 0, amount1: 0, hookData: hookData})));
     }
 
     function unlockDonate(PoolKey calldata key, uint256 amount0, uint256 amount1, bytes calldata hookData) external {
         ModifyLiquidityParams memory emptyParams =
             ModifyLiquidityParams({tickLower: 0, tickUpper: 0, liquidityDelta: 0, salt: 0});
-        pm.unlock(abi.encode(Cmd({action: Action.Donate, key: key, params: emptyParams, amount0: amount0, amount1: amount1, hookData: hookData})));
+        pm.unlock(abi.encode(Cmd({action: Action.Donate, key: key, params: emptyParams, swapParams: SwapParams({zeroForOne: false, amountSpecified: 0, sqrtPriceLimitX96: 0}), amount0: amount0, amount1: amount1, hookData: hookData})));
+    }
+
+    function unlockSwap(PoolKey calldata key, SwapParams calldata swapParams, bytes calldata hookData) external returns (BalanceDelta) {
+        bytes memory data = abi.encode(Cmd({action: Action.Swap, key: key, params: ModifyLiquidityParams({tickLower: 0, tickUpper: 0, liquidityDelta: 0, salt: 0}), swapParams: swapParams, amount0: 0, amount1: 0, hookData: hookData}));
+        pm.unlock(data);
+        // Note: BalanceDelta is returned via the hook's beforeSwap hook, but we can't easily retrieve it here
+        // The caller should check balances or use events if needed
+        return BalanceDelta.wrap(0);
     }
 
     function unlockCallback(bytes calldata data) external returns (bytes memory) {
@@ -1401,6 +1697,8 @@ contract Unlocker {
             pm.modifyLiquidity(cmd.key, cmd.params, cmd.hookData);
         } else if (cmd.action == Action.Donate) {
             pm.donate(cmd.key, cmd.amount0, cmd.amount1, cmd.hookData);
+        } else if (cmd.action == Action.Swap) {
+            pm.swap(cmd.key, cmd.swapParams, cmd.hookData);
         } else {
             revert("unknown action");
         }
