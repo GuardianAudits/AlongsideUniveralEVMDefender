@@ -330,11 +330,11 @@ contract UniversalJitHook is BaseHook, Ownable {
         );
 
         if (key.currency1 == PAIR_TOKEN) {
-            _takeUSDC(amountIn);
+            _takeUSDC(amount1InAfter);
             _settleUAsset(key.currency0, amount0Out);
 
         } else {
-            _takeUAsset(key.currency1, amountIn);
+            _takeUAsset(key.currency1, amount1InAfter);
             _settleUSDC(amount0Out);
         }
 
@@ -368,11 +368,11 @@ contract UniversalJitHook is BaseHook, Ownable {
 
         if (key.currency1 == PAIR_TOKEN) {
             _takeUSDC(amount1In);
-            _settleUAsset(key.currency0, amountOut);
+            _settleUAsset(key.currency0, amount0OutAfter);
 
         } else {
             _takeUAsset(key.currency1, amount1In);
-            _settleUSDC(amountOut);
+            _settleUSDC(amount0OutAfter);
         }
 
         emit JITSwapResult(poolId, false, sqrtPriceAfter, amount1In, amount0OutAfter);
