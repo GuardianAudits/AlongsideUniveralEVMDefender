@@ -6,7 +6,7 @@ import {console} from "forge-std/console.sol";
 import {
     HookMiner
 } from "lib/uniswap-hooks/lib/v4-periphery/src/utils/HookMiner.sol";
-import {UniversalJitHook} from "../src/v4-hook/UniversalJitHook.sol";
+import {UniversalJITHook} from "../src/v4-hook/UniversalJITHook.sol";
 import {Hooks} from "@uniswap/v4-core/src/libraries/Hooks.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {
@@ -39,7 +39,7 @@ contract MineHook is Script {
         // IMPORTANT: These must match the actual deployment arguments for the salt to be valid!
         // Using vm.envOr to allow overriding via environment variables, otherwise using dummy values.
         address poolManager = UNICHAIN_POOL_MANAGER;
-        address oracle = address(0x52F3780851f9E1E3f2af2610B3E8fd713e9c5466);
+        address oracle = address(0x706972300a7213d723F5a6F1BC4041cfA812cc71);
         address merchantController = vm.envOr(
             "MERCHANT_CONTROLLER",
             address(0x1)
@@ -69,7 +69,7 @@ contract MineHook is Script {
         (address hookAddress, bytes32 salt) = HookMiner.find(
             0x4e59b44847b379578588920cA78FbF26c0B4956C, // CREATE2 Deployer Proxy
             flags,
-            type(UniversalJitHook).creationCode,
+            type(UniversalJITHook).creationCode,
             constructorArgs
         );
 

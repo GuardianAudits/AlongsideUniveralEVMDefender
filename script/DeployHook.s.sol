@@ -6,12 +6,12 @@ import {console} from "forge-std/console.sol";
 import {Hooks} from "@uniswap/v4-core/src/libraries/Hooks.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {HookMiner} from "lib/uniswap-hooks/lib/v4-periphery/src/utils/HookMiner.sol";
-import {UniversalJitHook} from "../src/v4-hook/UniversalJitHook.sol";
+import {UniversalJITHook} from "../src/v4-hook/UniversalJITHook.sol";
 import {IMinimalJITOracle} from "../src/v4-hook/interfaces/IMinimalJITOracle.sol";
 import {IMinimalMerchantController} from "../src/v4-hook/interfaces/IMinimalMerchantController.sol";
 import {IERC20} from "@openzeppelin/uniswap-hooks/src/utils/CurrencySettler.sol";
 
-/// @notice Deploys the UniversalJitHook contract using CREATE2 with a pre-mined salt
+/// @notice Deploys the UniversalJITHook contract using CREATE2 with a pre-mined salt
 contract DeployHook is Script {
     address constant CREATE2_DEPLOYER = address(0x4e59b44847b379578588920cA78FbF26c0B4956C);
     address constant UNICHAIN_POOL_MANAGER = address(0x1F98400000000000000000000000000000000004);
@@ -30,7 +30,7 @@ contract DeployHook is Script {
 
         // Get constructor arguments (must match MineHook.s.sol)
         address poolManager = UNICHAIN_POOL_MANAGER;
-        address oracle = address(0x52F3780851f9E1E3f2af2610B3E8fd713e9c5466);
+        address oracle = address(0x706972300a7213d723F5a6F1BC4041cfA812cc71);
         address merchantController = vm.envOr(
             "MERCHANT_CONTROLLER",
             address(0x1)
@@ -39,7 +39,7 @@ contract DeployHook is Script {
         address merchant = TEST_WALLET;
 
         // Get salt from environment variable (required)
-        bytes32 salt = bytes32(0x0000000000000000000000000000000000000000000000000000000000001c9b);
+        bytes32 salt = bytes32(0x00000000000000000000000000000000000000000000000000000000000037d3);
         require(salt != bytes32(0), "DeployHook: SALT environment variable must be set");
 
         // Encode constructor arguments (must match MineHook.s.sol exactly)
@@ -54,7 +54,7 @@ contract DeployHook is Script {
 
         // Compute expected address using HookMiner
         bytes memory creationCodeWithArgs = abi.encodePacked(
-            type(UniversalJitHook).creationCode,
+            type(UniversalJITHook).creationCode,
             constructorArgs
         );
         address expectedAddress = HookMiner.computeAddress(
@@ -82,7 +82,7 @@ contract DeployHook is Script {
 
         // Prepare creation code with constructor arguments
         bytes memory creationCode = abi.encodePacked(
-            type(UniversalJitHook).creationCode,
+            type(UniversalJITHook).creationCode,
             constructorArgs
         );
 
@@ -91,7 +91,7 @@ contract DeployHook is Script {
         // accepts bytecode and salt, and deploys using CREATE2
         vm.broadcast();
         // Deploy Hook
-        UniversalJitHook hook = new UniversalJitHook{salt: salt}(IPoolManager(poolManager), IMinimalJITOracle(oracle), IMinimalMerchantController(merchantController), IERC20(pairToken), merchant, merchant);
+        UniversalJITHook hook = new UniversalJITHook{salt: salt}(IPoolManager(poolManager), IMinimalJITOracle(oracle), IMinimalMerchantController(merchantController), IERC20(pairToken), merchant, merchant);
 
         // Validate deployed address matches expected address
         require(

@@ -16,8 +16,10 @@ import {AddressConstants} from "hookmate/constants/AddressConstants.sol";
 /// HOOK, FEE (uint24, default 0), TICK_SPACING (int24, default 1),
 /// POOL_MANAGER optional: if unset, resolved from AddressConstants for current chain.
 contract InitPool is Script {
-    address internal constant CURRENCY0 = 0x4298005F8613A036AB635C26Cc01A2A06220E322;
-    address internal constant CURRENCY1 = 0x7b4fc7D0d96fcfB134836a7C420542583e3B558E;
+    address internal constant CURRENCY0 = 0x0Ec3441C895Db45a93AA554780B6653E4C7da2c6;
+    address internal constant CURRENCY1 = 0x4298005F8613A036AB635C26Cc01A2A06220E322;   // mUSDC
+    //address internal constant CURRENCY0 = 0x4298005F8613A036AB635C26Cc01A2A06220E322;
+    //address internal constant CURRENCY1 = 0x7b4fc7D0d96fcfB134836a7C420542583e3B558E;
     uint256 internal constant SQRT_PRICE = Constants.SQRT_PRICE_1_1;
 
     function run() external {

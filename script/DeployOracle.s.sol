@@ -4,7 +4,7 @@ pragma solidity ^0.8.26;
 import {Script} from "forge-std/Script.sol";
 import {console} from "forge-std/console.sol";
 import {UniversalJITOracle} from "../src/v4-hook/UniversalJITOracle.sol";
-import {UniversalJitHook} from "../src/v4-hook/UniversalJitHook.sol";
+import {UniversalJITHook} from "../src/v4-hook/UniversalJITHook.sol";
 
 /// @notice Deploys the UniversalJITOracle contract and optionally updates the hook's oracle address
 contract DeployOracle is Script {
@@ -34,7 +34,7 @@ contract DeployOracle is Script {
         if (hookAddress != address(0)) {
             vm.startBroadcast(deployerKey);
 
-            // UniversalJitHook hook = UniversalJitHook(hookAddress);
+            // UniversalJITHook hook = UniversalJITHook(hookAddress);
             // hook.setOracle(oracle);
 
             vm.stopBroadcast();

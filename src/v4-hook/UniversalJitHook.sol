@@ -32,7 +32,7 @@ import {VirtualPrice, VirtualPriceLibrary} from "./lib/VirtualPrice.sol";
 
 import {Ownable} from "solady/auth/Ownable.sol";
 
-contract UniversalJitHook is BaseHook, Ownable {
+contract UniversalJITHook is BaseHook, Ownable {
     using PoolIdLibrary for PoolKey;
     using CurrencySettler for Currency;
     using CurrencyLibrary for Currency;

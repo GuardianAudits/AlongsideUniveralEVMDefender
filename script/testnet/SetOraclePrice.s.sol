@@ -14,8 +14,11 @@ import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 /// - PRIVATE_KEY (uint256): reporter key with ORACLE_REPORTER_ROLE
 /// - POOL_ID (bytes32) OR set USE_POOL_KEY=true plus CURRENCY0, CURRENCY1, HOOK, FEE (uint24), TICK_SPACING (int24)
 contract SetOraclePrice is Script {
-    address internal constant CURRENCY0 = 0x4298005F8613A036AB635C26Cc01A2A06220E322;
-    address internal constant CURRENCY1 = 0x7b4fc7D0d96fcfB134836a7C420542583e3B558E;
+    // address internal constant CURRENCY0 = 0x4298005F8613A036AB635C26Cc01A2A06220E322;
+    // address internal constant CURRENCY1 = 0x75Ef3eb106a0803830DE95ccb23abBbbEB544a84;
+    address internal constant CURRENCY0 = 0x0Ec3441C895Db45a93AA554780B6653E4C7da2c6;
+    address internal constant CURRENCY1 = 0x4298005F8613A036AB635C26Cc01A2A06220E322;   // mUSDC
+
 
     function run() external {
         address oracleAddr = vm.envAddress("ORACLE");
