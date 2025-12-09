@@ -8,7 +8,7 @@ import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {IV4Quoter} from "@uniswap/v4-periphery/src/interfaces/IV4Quoter.sol";
 
 // Universal Contracts
-import {UniversalJitHook} from "src/v4-hook/UniversalJitHook.sol";
+import {UniversalJITHook} from "src/v4-hook/UniversalJITHook.sol";
 import {UniversalJITOracle} from "src/v4-hook/UniversalJITOracle.sol";
 
 
@@ -25,5 +25,5 @@ IPoolManager constant UNISWAP_V4_POOL_MANAGER = IPoolManager(UNISWAP_V4_POOL_MAN
 IV4Quoter constant UNISWAP_V4_QUOTER = IV4Quoter(UNISWAP_V4_QUOTER_ADDRESS);
 
 // Universal Contracts
-UniversalJitHook constant UNIVERSRAL_HOOK = UniversalJitHook(UNIVERSRAL_HOOK_ADDRESS);
+UniversalJITHook constant UNIVERSRAL_HOOK = UniversalJITHook(UNIVERSRAL_HOOK_ADDRESS);
 UniversalJITOracle constant UNIVERSAL_JIT_ORACLE = UniversalJITOracle(UNIVERSAL_JIT_ORACLE_ADDRESS);

@@ -24,7 +24,8 @@ import {EasyPosm} from "../Helpers/utils/libraries/EasyPosm.sol";
 import {Deployers} from "../Helpers/utils/Deployers.sol";
 
 import {UniversalJITOracle} from "src/v4-hook/UniversalJITOracle.sol";
-import {UniversalJitHook} from "src/v4-hook/UniversalJitHook.sol";
+import {UniversalJITHook} from "src/v4-hook/UniversalJITHook.sol";
+import {Ownable} from "solady/auth/Ownable.sol";
 import {BlacklistWrappedAssetMock} from "../Mocks/BlacklistWrappedAssetMock.sol";
 import {IMinimalJITOracle, OracleReport} from "src/v4-hook/interfaces/IMinimalJITOracle.sol";
 import {MockMerchantController} from "../Helpers/utils/mocks/MockMerchantController.sol";
@@ -51,7 +52,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
 
     PoolKey poolKey;
 
-    UniversalJitHook hook;
+    UniversalJITHook hook;
     PoolId poolId;
 
     BlacklistWrappedAssetMock usdc;
@@ -376,6 +377,25 @@ abstract contract UniversalJitHookTest is Test, Deployers {
             "uAsset claims should be cleared immediately"
         );
         assertLt(uasset.totalSupply(), supplyBefore, "clearing uAsset claims should burn supply");
+    }
+
+    function test_setMerchant_onlyOwner_and_updates() public {
+        address newMerchant = makeAddr("NEW_MERCHANT");
+        vm.prank(hook.owner());
+        hook.setMerchant(newMerchant);
+        assertEq(hook.merchant(), newMerchant, "merchant should update");
+    }
+
+    function test_setMerchant_reverts_for_non_owner_or_zero() public {
+        address newMerchant = makeAddr("OTHER_MERCHANT");
+
+        vm.prank(USER);
+        vm.expectRevert(Ownable.Unauthorized.selector);
+        hook.setMerchant(newMerchant);
+
+        vm.prank(hook.owner());
+        vm.expectRevert(UniversalJITHook.ZeroAddress.selector);
+        hook.setMerchant(address(0));
     }
 
     function test_doubleSwap_0_to_1() public returns (uint256 output) {
@@ -1906,7 +1926,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     function _token0isPairToken() internal virtual pure returns (bool);
 }
 
-contract UniversalJitHookZeroPair is Deployers, UniversalJitHookTest {
+contract UniversalJITHookZeroPair is Deployers, UniversalJITHookTest {
     function _token0isPairToken() internal override pure returns (bool) {
         return true;
     }
@@ -1967,8 +1987,8 @@ contract UniversalJitHookZeroPair is Deployers, UniversalJitHookTest {
         // Deploy the hook to an address with the correct flags
         bytes memory constructorArgs =
             abi.encode(poolManager, _oracleInterface(), merchantController, usdc, msg.sender, MERCHANT); // Add all the necessary constructor arguments from the hook
-        deployCodeTo("UniversalJitHook.sol:UniversalJitHook", constructorArgs, flags);
-        hook = UniversalJitHook(flags);
+        deployCodeTo("UniversalJITHook.sol:UniversalJITHook", constructorArgs, flags);
+        hook = UniversalJITHook(flags);
 
         vm.startPrank(MERCHANT);
         usdc.approve(address(hook), type(uint256).max);
@@ -1999,7 +2019,7 @@ contract UniversalJitHookZeroPair is Deployers, UniversalJitHookTest {
     }
 }
 
-contract UniversalJitHookOnePair is Deployers, UniversalJitHookTest {
+contract UniversalJITHookOnePair is Deployers, UniversalJITHookTest {
     function _token0isPairToken() internal override pure returns (bool) {
         return false;
     }
@@ -2060,8 +2080,8 @@ contract UniversalJitHookOnePair is Deployers, UniversalJitHookTest {
         // Deploy the hook to an address with the correct flags
         bytes memory constructorArgs =
             abi.encode(poolManager, _oracleInterface(), merchantController, usdc, msg.sender, MERCHANT); // Add all the necessary constructor arguments from the hook
-        deployCodeTo("UniversalJitHook.sol:UniversalJitHook", constructorArgs, flags);
-        hook = UniversalJitHook(flags);
+        deployCodeTo("UniversalJITHook.sol:UniversalJITHook", constructorArgs, flags);
+        hook = UniversalJITHook(flags);
 
         vm.startPrank(MERCHANT);
         usdc.approve(address(hook), type(uint256).max);

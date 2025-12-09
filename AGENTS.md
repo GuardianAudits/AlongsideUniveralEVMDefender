@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 - `src/` holds primary Solidity contracts, including the V4 hook (`src/v4-hook`) and supporting libraries.
-- `test/` mirrors the source layout with Foundry-based tests (e.g., `test/V4-hook/UniversalJitHook.t.sol`).
+- `test/` mirrors the source layout with Foundry-based tests (e.g., `test/V4-hook/UniversalJITHook.t.sol`).
 - External dependencies live under `lib/`, notably Uniswap v4 core/periphery, Hookmate artifacts, and helper tooling.
 
 ## Build, Test, and Development Commands

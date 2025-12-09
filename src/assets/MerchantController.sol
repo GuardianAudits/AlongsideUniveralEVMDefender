@@ -46,8 +46,6 @@ contract MerchantController is MintLimiter, EIP712, Nonces, IMinimalMerchantCont
     /* Constants */
     bytes32 public constant MERCHANT_ROLE = keccak256("MERCHANT_ROLE");
     bytes32 public constant WITNESS_ROLE = keccak256("WITNESS_ROLE");
-    bytes32 public constant EXECUTOR_ROLE = keccak256("EXECUTOR_ROLE");
-    bytes32 public constant RESPONDER_ROLE = keccak256("RESPONDER_ROLE");
 
     uint48 internal constant ADMIN_TRANSFER_DELAY = 1 days;
 

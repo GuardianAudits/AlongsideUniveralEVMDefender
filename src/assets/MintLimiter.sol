@@ -33,6 +33,7 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
     error AssetNotWhitelisted();
     error InvalidPrice();
     error MintLimitReached(uint256 limitValue, int256 mintValue);
+    error InvalidMintValue(uint256 amount, uint256 price);
     error ZeroAddress();
     error ZeroMintLimit();
 
@@ -106,7 +107,9 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
         uint256 price = assetPrices[asset];
         if(price == 0) revert AssetNotWhitelisted();
 
-        return SafeCastLib.toUint104(FixedPointMathLib.mulWad(amount, price));
+        uint104 value = SafeCastLib.toUint104(FixedPointMathLib.mulWad(amount, price));
+        if(value == 0) revert InvalidMintValue(amount, price);
+        return value;
     }
 
 
