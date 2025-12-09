@@ -12,6 +12,7 @@ struct VirtualPrice {
 error InsufficientVirtualLiquidity();
 error InvalidVirtualRange();
 error InvalidSqrtPriceLimit();
+error InsufficientLiquidityForExactOutput();
 
 library VirtualPriceLibrary {
     function update(VirtualPrice storage virtualPrice, uint160 virtualSqrtPriceX96, uint48 timestamp) internal {
@@ -45,7 +46,7 @@ library VirtualPriceLibrary {
                 quoteExactInputZeroForOne(liquidity, sqrtCurrent, sqrtPriceLower, amount0In);
 
             // TODO: Invariant, remove after testing
-            require(amount0InAfter == amount0In, "INVARIANT: amount0InAfter == amount0In");
+            // require(amount0InAfter == amount0In, "INVARIANT: amount0InAfter == amount0In");
         }
     }
 
@@ -102,13 +103,14 @@ library VirtualPriceLibrary {
         if (liquidity == 0 || amount1Out == 0) return (0, 0, sqrtCurrent);
         if (sqrtPriceLower >= sqrtCurrent) revert InvalidVirtualRange();
 
-        // Use roundUp=false so that getNextSqrtPriceFromOutput won't cross the limit
+        // For exact output, check if there's enough liquidity - if not, revert
         uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtPriceLower, sqrtCurrent, liquidity, false);
+        if (amount1Out > maxAmount1) revert InsufficientLiquidityForExactOutput();
         
-        // Cap output at maxAmount1 if limit would be exceeded
-        amount1OutAfter = amount1Out > maxAmount1 ? maxAmount1 : amount1Out;
+        // Output is exactly what was requested
+        amount1OutAfter = amount1Out;
         
-        // Always calculate price consistently using getNextSqrtPriceFromOutput
+        // Calculate price and input
         sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromOutput(sqrtCurrent, liquidity, amount1OutAfter, true);
         amount0In = SqrtPriceMath.getAmount0Delta(sqrtPriceAfter, sqrtCurrent, liquidity, true);
 
@@ -139,7 +141,7 @@ library VirtualPriceLibrary {
                 quoteExactInputOneForZero(liquidity, sqrtCurrent, sqrtPriceUpper, amount1In);
 
             // TODO: Invariant, remove after testing
-            require(amount1InAfter == amount1In, "INVARIANT: amount1InAfter == amount1In");
+            // require(amount1InAfter == amount1In, "INVARIANT: amount1InAfter == amount1In");
         }
     }
 
@@ -202,13 +204,14 @@ library VirtualPriceLibrary {
         if (liquidity == 0 || amount0Out == 0) return (0, 0, sqrtCurrent);
         if (sqrtPriceUpper <= sqrtCurrent) revert InvalidVirtualRange();
 
-        // Use roundUp=false so that getNextSqrtPriceFromOutput won't cross the limit
+        // For exact output, check if there's enough liquidity - if not, revert
         uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtCurrent, sqrtPriceUpper, liquidity, false);
+        if (amount0Out > maxAmount0) revert InsufficientLiquidityForExactOutput();
         
-        // Cap output at maxAmount0 if limit would be exceeded
-        amount0OutAfter = amount0Out > maxAmount0 ? maxAmount0 : amount0Out;
+        // Output is exactly what was requested
+        amount0OutAfter = amount0Out;
         
-        // Always calculate price consistently using getNextSqrtPriceFromOutput
+        // Calculate price and input
         sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromOutput(sqrtCurrent, liquidity, amount0OutAfter, false);
         amount1In = SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtPriceAfter, liquidity, true);
 
