@@ -1523,6 +1523,11 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertLt(actualAmountIn, requestedAmountIn, "Actual amount in should be less than requested due to limit");
         assertGt(actualAmountOut, 0, "Should have received some output tokens");
         
+        // Since limit was set at 50% of price movement, actual input should be <= 50% of requested
+        // (conservative rounding means we may use slightly less)
+        assertLe(actualAmountIn, requestedAmountIn / 2 + 1, "Actual amount should be <= 50% of requested");
+        assertApproxEqRel(actualAmountIn, requestedAmountIn / 2, 1e16, "Actual amount should be ~50% of requested");
+        
         console.log("Requested amount in:", requestedAmountIn);
         console.log("Actual amount in:", actualAmountIn);
         console.log("Amount saved by limit:", requestedAmountIn - actualAmountIn);
@@ -1586,9 +1591,102 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertLt(actualAmountIn, requestedAmountIn, "Actual amount in should be less than requested due to limit");
         assertGt(actualAmountOut, 0, "Should have received some output tokens");
         
+        // Since limit was set at 50% of price movement, actual input should be <= 50% of requested
+        // (conservative rounding means we may use slightly less)
+        assertLe(actualAmountIn, requestedAmountIn / 2 + 1, "Actual amount should be <= 50% of requested");
+        assertApproxEqRel(actualAmountIn, requestedAmountIn / 2, 1e16, "Actual amount should be ~50% of requested");
+        
         console.log("Requested amount in:", requestedAmountIn);
         console.log("Actual amount in:", actualAmountIn);
         console.log("Amount saved by limit:", requestedAmountIn - actualAmountIn);
+        console.log("Actual amount out:", actualAmountOut);
+    }
+
+    /// @notice Test that verifies token amounts are correct for EXACT OUTPUT when sqrtPriceLimit is hit (zeroForOne)
+    function test_swapWithSqrtPriceLimit_zeroForOne_exactOutput_verifyTokenAmounts() public {
+        uint256 requestedAmountOut = _getNominalAmountOut(1e18, true);
+        OracleReport memory report = universalOracle.getPrice(poolId);
+        uint160 sqrtVirtual = TickMath.getSqrtPriceAtTick(report.jitLowerTick);
+        
+        uint256 snapshot = vm.snapshot();
+        
+        // === SWAP WITHOUT LIMIT ===
+        uint256[2] memory balBefore = [poolKey.currency0.balanceOf(USER), poolKey.currency1.balanceOf(USER)];
+        vm.startPrank(USER);
+        swapUnlocker.swap(poolKey, SwapParams(true, int256(requestedAmountOut), TickMath.MIN_SQRT_PRICE + 1), "");
+        vm.stopPrank();
+        
+        uint256 amountInNoLimit = balBefore[0] - poolKey.currency0.balanceOf(USER);
+        (, uint160 priceAfterNoLimit) = hook.lowerVirtualPrice(poolId);
+        
+        vm.revertTo(snapshot);
+        
+        // === SWAP WITH LIMIT at 50% of price movement ===
+        uint160 sqrtPriceLimit = sqrtVirtual - uint160((sqrtVirtual - priceAfterNoLimit) / 2);
+        balBefore = [poolKey.currency0.balanceOf(USER), poolKey.currency1.balanceOf(USER)];
+        
+        vm.startPrank(USER);
+        swapUnlocker.swap(poolKey, SwapParams(true, int256(requestedAmountOut), sqrtPriceLimit), "");
+        vm.stopPrank();
+
+        uint256 actualAmountIn = balBefore[0] - poolKey.currency0.balanceOf(USER);
+        uint256 actualAmountOut = poolKey.currency1.balanceOf(USER) - balBefore[1];
+        
+        // Assertions
+        assertLt(actualAmountOut, requestedAmountOut, "Output should be less than requested");
+        assertLt(actualAmountIn, amountInNoLimit, "Input should be less than no-limit case");
+        assertApproxEqRel(actualAmountOut, requestedAmountOut / 2, 1e16, "Output should be ~50%");
+        // Input should be <= half (conservative rounding means we may use slightly less)
+        assertLe(actualAmountIn, amountInNoLimit / 2 + 1, "Input should be <= 50% of no-limit");
+        assertApproxEqRel(actualAmountIn, amountInNoLimit / 2, 1e16, "Input should be ~50% of no-limit");
+        
+        console.log("Amount in (no limit):", amountInNoLimit);
+        console.log("Actual amount in:", actualAmountIn);
+        console.log("Input saved:", amountInNoLimit - actualAmountIn);
+        console.log("Actual amount out:", actualAmountOut);
+    }
+
+    /// @notice Test that verifies token amounts are correct for EXACT OUTPUT when sqrtPriceLimit is hit (oneForZero)
+    function test_swapWithSqrtPriceLimit_oneForZero_exactOutput_verifyTokenAmounts() public {
+        uint256 requestedAmountOut = _getNominalAmountOut(1e18, false);
+        OracleReport memory report = universalOracle.getPrice(poolId);
+        uint160 sqrtVirtual = TickMath.getSqrtPriceAtTick(report.jitUpperTick);
+        
+        uint256 snapshot = vm.snapshot();
+        
+        // === SWAP WITHOUT LIMIT ===
+        uint256[2] memory balBefore = [poolKey.currency0.balanceOf(USER), poolKey.currency1.balanceOf(USER)];
+        vm.startPrank(USER);
+        swapUnlocker.swap(poolKey, SwapParams(false, int256(requestedAmountOut), TickMath.MAX_SQRT_PRICE - 1), "");
+        vm.stopPrank();
+        
+        uint256 amountInNoLimit = balBefore[1] - poolKey.currency1.balanceOf(USER);
+        (, uint160 priceAfterNoLimit) = hook.upperVirtualPrice(poolId);
+        
+        vm.revertTo(snapshot);
+        
+        // === SWAP WITH LIMIT at 50% of price movement ===
+        uint160 sqrtPriceLimit = sqrtVirtual + uint160((priceAfterNoLimit - sqrtVirtual) / 2);
+        balBefore = [poolKey.currency0.balanceOf(USER), poolKey.currency1.balanceOf(USER)];
+        
+        vm.startPrank(USER);
+        swapUnlocker.swap(poolKey, SwapParams(false, int256(requestedAmountOut), sqrtPriceLimit), "");
+        vm.stopPrank();
+
+        uint256 actualAmountIn = balBefore[1] - poolKey.currency1.balanceOf(USER);
+        uint256 actualAmountOut = poolKey.currency0.balanceOf(USER) - balBefore[0];
+        
+        // Assertions
+        assertLt(actualAmountOut, requestedAmountOut, "Output should be less than requested");
+        assertLt(actualAmountIn, amountInNoLimit, "Input should be less than no-limit case");
+        assertApproxEqRel(actualAmountOut, requestedAmountOut / 2, 1e16, "Output should be ~50%");
+        // Input should be <= half (conservative rounding means we may use slightly less)
+        assertLe(actualAmountIn, amountInNoLimit / 2 + 1, "Input should be <= 50% of no-limit");
+        assertApproxEqRel(actualAmountIn, amountInNoLimit / 2, 1e16, "Input should be ~50% of no-limit");
+        
+        console.log("Amount in (no limit):", amountInNoLimit);
+        console.log("Actual amount in:", actualAmountIn);
+        console.log("Input saved:", amountInNoLimit - actualAmountIn);
         console.log("Actual amount out:", actualAmountOut);
     }
 
