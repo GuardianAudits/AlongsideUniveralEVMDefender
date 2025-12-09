@@ -33,6 +33,12 @@ interface IPermit2 {
     function approve(address token, address spender, uint160 amount, uint48 expiration) external;
 }
 
+struct SwapResult {
+    uint256 input;
+    uint256 output;
+    uint160 price;
+}
+
 abstract contract UniversalJitHookTest is Test, Deployers {
     using StateLibrary for IPoolManager;
 
@@ -1085,137 +1091,47 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     /// @notice Test that verifies token amounts are correct when sqrtPriceLimit is hit
     function test_swapWithSqrtPriceLimit_zeroForOne_verifyTokenAmounts() public {
         uint256 requestedAmountIn = _getNominalAmountIn(1e18, true);
-        OracleReport memory report = universalOracle.getPrice(poolId);
-        uint160 sqrtVirtual = TickMath.getSqrtPriceAtTick(report.jitLowerTick);
+        uint160 sqrtVirtual = TickMath.getSqrtPriceAtTick(universalOracle.getPrice(poolId).jitLowerTick);
         
-        // First, find out how much price moves without limit
+        // Find price drop without limit
         uint256 snapshot = vm.snapshot();
+        SwapResult memory noLimitResult = _doSwapZeroForOne(requestedAmountIn, TickMath.MIN_SQRT_PRICE + 1, true);
+        uint160 sqrtPriceLimit = sqrtVirtual - uint160((sqrtVirtual - noLimitResult.price) / 2);
         
-        vm.startPrank(USER);
-        swapUnlocker.swap(
-            poolKey,
-            SwapParams({
-                zeroForOne: true,
-                amountSpecified: -int256(requestedAmountIn),
-                sqrtPriceLimitX96: TickMath.MIN_SQRT_PRICE + 1
-            }),
-            ""
-        );
-        vm.stopPrank();
-        
-        (, uint160 priceAfterNoLimit) = hook.lowerVirtualPrice(poolId);
-        uint256 priceDropNoLimit = sqrtVirtual - priceAfterNoLimit;
-        
+        // Swap with limit at 50% of price movement
         vm.revertTo(snapshot);
+        SwapResult memory limitResult = _doSwapZeroForOne(requestedAmountIn, sqrtPriceLimit, true);
         
-        // Set a limit that will cut the swap in HALF
-        uint160 sqrtPriceLimit = sqrtVirtual - uint160(priceDropNoLimit / 2);
+        // Verify limit was hit: actual input < requested
+        assertLt(limitResult.input, requestedAmountIn, "Actual amount in should be less than requested");
+        assertGt(limitResult.output, 0, "Should have received some output tokens");
+        assertLe(limitResult.input, requestedAmountIn / 2 + 1, "Actual amount should be <= 50%");
+        assertApproxEqRel(limitResult.input, requestedAmountIn / 2, 1e16, "Actual amount should be ~50%");
         
-        // Get balances before
-        uint256 userToken0Before = poolKey.currency0.balanceOf(USER);
-        uint256 userToken1Before = poolKey.currency1.balanceOf(USER);
-
-        vm.startPrank(USER);
-        swapUnlocker.swap(
-            poolKey,
-            SwapParams({
-                zeroForOne: true,
-                amountSpecified: -int256(requestedAmountIn),
-                sqrtPriceLimitX96: sqrtPriceLimit
-            }),
-            ""
-        );
-        vm.stopPrank();
-
-        // Get balances after
-        uint256 userToken0After = poolKey.currency0.balanceOf(USER);
-        uint256 userToken1After = poolKey.currency1.balanceOf(USER);
-        
-        // Calculate actual amounts
-        uint256 actualAmountIn = userToken0Before - userToken0After;
-        uint256 actualAmountOut = userToken1After - userToken1Before;
-        
-        // The actual amount in should be LESS than requested (because limit was hit)
-        assertLt(actualAmountIn, requestedAmountIn, "Actual amount in should be less than requested due to limit");
-        assertGt(actualAmountOut, 0, "Should have received some output tokens");
-        
-        // Since limit was set at 50% of price movement, actual input should be <= 50% of requested
-        // (conservative rounding means we may use slightly less)
-        assertLe(actualAmountIn, requestedAmountIn / 2 + 1, "Actual amount should be <= 50% of requested");
-        assertApproxEqRel(actualAmountIn, requestedAmountIn / 2, 1e16, "Actual amount should be ~50% of requested");
-        
-        console.log("Requested amount in:", requestedAmountIn);
-        console.log("Actual amount in:", actualAmountIn);
-        console.log("Amount saved by limit:", requestedAmountIn - actualAmountIn);
-        console.log("Actual amount out:", actualAmountOut);
+        console.log("Requested:", requestedAmountIn, "Actual:", limitResult.input);
     }
 
     /// @notice Test that verifies token amounts are correct when sqrtPriceLimit is hit for oneForZero
     function test_swapWithSqrtPriceLimit_oneForZero_verifyTokenAmounts() public {
         uint256 requestedAmountIn = _getNominalAmountIn(1e18, false);
-        OracleReport memory report = universalOracle.getPrice(poolId);
-        uint160 sqrtVirtual = TickMath.getSqrtPriceAtTick(report.jitUpperTick);
+        uint160 sqrtVirtual = TickMath.getSqrtPriceAtTick(universalOracle.getPrice(poolId).jitUpperTick);
         
-        // First, find out how much price moves without limit
+        // Find price rise without limit
         uint256 snapshot = vm.snapshot();
+        SwapResult memory noLimitResult = _doSwapOneForZero(requestedAmountIn, TickMath.MAX_SQRT_PRICE - 1, true);
+        uint160 sqrtPriceLimit = sqrtVirtual + uint160((noLimitResult.price - sqrtVirtual) / 2);
         
-        vm.startPrank(USER);
-        swapUnlocker.swap(
-            poolKey,
-            SwapParams({
-                zeroForOne: false,
-                amountSpecified: -int256(requestedAmountIn),
-                sqrtPriceLimitX96: TickMath.MAX_SQRT_PRICE - 1
-            }),
-            ""
-        );
-        vm.stopPrank();
-        
-        (, uint160 priceAfterNoLimit) = hook.upperVirtualPrice(poolId);
-        uint256 priceRiseNoLimit = priceAfterNoLimit - sqrtVirtual;
-        
+        // Swap with limit at 50% of price movement
         vm.revertTo(snapshot);
+        SwapResult memory limitResult = _doSwapOneForZero(requestedAmountIn, sqrtPriceLimit, true);
         
-        // Set a limit that will cut the swap in HALF
-        uint160 sqrtPriceLimit = sqrtVirtual + uint160(priceRiseNoLimit / 2);
+        // Verify limit was hit: actual input < requested
+        assertLt(limitResult.input, requestedAmountIn, "Actual amount in should be less than requested");
+        assertGt(limitResult.output, 0, "Should have received some output tokens");
+        assertLe(limitResult.input, requestedAmountIn / 2 + 1, "Actual amount should be <= 50%");
+        assertApproxEqRel(limitResult.input, requestedAmountIn / 2, 1e16, "Actual amount should be ~50%");
         
-        // Get balances before
-        uint256 userToken0Before = poolKey.currency0.balanceOf(USER);
-        uint256 userToken1Before = poolKey.currency1.balanceOf(USER);
-
-        vm.startPrank(USER);
-        swapUnlocker.swap(
-            poolKey,
-            SwapParams({
-                zeroForOne: false,
-                amountSpecified: -int256(requestedAmountIn),
-                sqrtPriceLimitX96: sqrtPriceLimit
-            }),
-            ""
-        );
-        vm.stopPrank();
-
-        // Get balances after
-        uint256 userToken0After = poolKey.currency0.balanceOf(USER);
-        uint256 userToken1After = poolKey.currency1.balanceOf(USER);
-        
-        // Calculate actual amounts
-        uint256 actualAmountIn = userToken1Before - userToken1After;
-        uint256 actualAmountOut = userToken0After - userToken0Before;
-        
-        // The actual amount in should be LESS than requested (because limit was hit)
-        assertLt(actualAmountIn, requestedAmountIn, "Actual amount in should be less than requested due to limit");
-        assertGt(actualAmountOut, 0, "Should have received some output tokens");
-        
-        // Since limit was set at 50% of price movement, actual input should be <= 50% of requested
-        // (conservative rounding means we may use slightly less)
-        assertLe(actualAmountIn, requestedAmountIn / 2 + 1, "Actual amount should be <= 50% of requested");
-        assertApproxEqRel(actualAmountIn, requestedAmountIn / 2, 1e16, "Actual amount should be ~50% of requested");
-        
-        console.log("Requested amount in:", requestedAmountIn);
-        console.log("Actual amount in:", actualAmountIn);
-        console.log("Amount saved by limit:", requestedAmountIn - actualAmountIn);
-        console.log("Actual amount out:", actualAmountOut);
+        console.log("Requested:", requestedAmountIn, "Actual:", limitResult.input);
     }
 
     /// @notice Test that verifies token amounts are correct for EXACT OUTPUT when sqrtPriceLimit is hit (zeroForOne)
@@ -1944,6 +1860,32 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertEq(priceWithLimit, priceNoLimit, "Price should be identical");
     }
 
+    // HELPER FUNCTIONS FOR LIMIT VS NORMAL TESTS
+    function _doSwapZeroForOne(uint256 amount, uint160 sqrtPriceLimit, bool isExactInput) internal returns (SwapResult memory result) {
+        uint256 token0Before = poolKey.currency0.balanceOf(USER);
+        uint256 token1Before = poolKey.currency1.balanceOf(USER);
+        
+        vm.startPrank(USER);
+        swapUnlocker.swap(poolKey, SwapParams(true, isExactInput ? -int256(amount) : int256(amount), sqrtPriceLimit), "");
+        vm.stopPrank();
+        
+        result.input = token0Before - poolKey.currency0.balanceOf(USER);
+        result.output = poolKey.currency1.balanceOf(USER) - token1Before;
+        (, result.price) = hook.lowerVirtualPrice(poolId);
+    }
+    
+    function _doSwapOneForZero(uint256 amount, uint160 sqrtPriceLimit, bool isExactInput) internal returns (SwapResult memory result) {
+        uint256 token0Before = poolKey.currency0.balanceOf(USER);
+        uint256 token1Before = poolKey.currency1.balanceOf(USER);
+        
+        vm.startPrank(USER);
+        swapUnlocker.swap(poolKey, SwapParams(false, isExactInput ? -int256(amount) : int256(amount), sqrtPriceLimit), "");
+        vm.stopPrank();
+        
+        result.input = token1Before - poolKey.currency1.balanceOf(USER);
+        result.output = poolKey.currency0.balanceOf(USER) - token0Before;
+        (, result.price) = hook.upperVirtualPrice(poolId);
+    }
     
     // UTIL FUNCTIONS
     function _swapRouterExactInput(uint256 amountIn, bool zeroForOne) internal returns (BalanceDelta) {
