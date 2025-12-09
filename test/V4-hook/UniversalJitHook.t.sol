@@ -41,7 +41,7 @@ struct SwapResult {
     uint160 price;
 }
 
-abstract contract UniversalJitHookTest is Test, Deployers {
+abstract contract UniversalJITHookTest is Test, Deployers {
     using StateLibrary for IPoolManager;
 
     address immutable MERCHANT;
