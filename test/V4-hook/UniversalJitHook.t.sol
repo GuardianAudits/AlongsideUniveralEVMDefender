@@ -2123,7 +2123,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
     }
 
     function _swapRouterExactOutput(uint256 amountOut, bool zeroForOne) internal returns (BalanceDelta) {
-        uint256 nominalAmountOut = _getNominalAmountIn(amountOut, zeroForOne);
+        uint256 nominalAmountOut = _getNominalAmountOut(amountOut, zeroForOne);
 
         console.log(" - Swapping Exact Output -");
         console.log("Zero for one:", zeroForOne);
