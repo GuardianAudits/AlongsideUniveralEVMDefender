@@ -2,7 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {Script, console2 as console} from "forge-std/Script.sol";
-import {UNISWAP_V4_QUOTER, DEV_UNIVERSRAL_HOOK_ADDRESS} from "script/base/ScriptConstants.s.sol";
+import {UNISWAP_V4_QUOTER, UNIVERSRAL_HOOK_ADDRESS} from "script/base/ScriptConstants.s.sol";
 
 import {IV4Quoter} from "@uniswap/v4-periphery/src/interfaces/IV4Quoter.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
@@ -19,7 +19,7 @@ contract QuoteScript is Script {
             currency1: currency1,
             fee: 0,
             tickSpacing: 1,
-            hooks: IHooks(DEV_UNIVERSRAL_HOOK_ADDRESS)
+            hooks: IHooks(UNIVERSRAL_HOOK_ADDRESS)
         });
 
         IV4Quoter.QuoteExactSingleParams memory params = IV4Quoter.QuoteExactSingleParams({

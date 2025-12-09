@@ -1708,7 +1708,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
 
     /// @notice Compare: swap WITH limit vs swap WITHOUT limit using same input amount
     /// @dev Key question: Does limiting produce same output as a normal swap with that amount?
-    function test_swapWithSqrtPriceLimit_limitedVsNormalSameInput() public {
+    function test_swapWithSqrtPriceLimit_limitedVsNormalSameInput_zeroForOne_exactInput() public {
         uint256 largeAmountIn = _getNominalAmountIn(100e18, true);
         OracleReport memory report = universalOracle.getPrice(poolId);
         uint160 sqrtVirtual = TickMath.getSqrtPriceAtTick(report.jitLowerTick);
@@ -1751,24 +1751,194 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         uint256 outputNoLimit = poolKey.currency1.balanceOf(USER) - token1Before;
         (, uint160 priceNoLimit) = hook.lowerVirtualPrice(poolId);
         
-        console.log("=== SWAP WITH LIMIT (large amount, stopped at limit) ===");
+        console.log("=== zeroForOne exactInput: WITH LIMIT ===");
         console.log("Input consumed:", inputWithLimit);
         console.log("Output received:", outputWithLimit);
         console.log("Price after:", uint256(priceWithLimit));
         
-        console.log("=== SWAP WITHOUT LIMIT (same input amount) ===");
+        console.log("=== zeroForOne exactInput: WITHOUT LIMIT ===");
         console.log("Input consumed:", inputNoLimit);
         console.log("Output received:", outputNoLimit);
         console.log("Price after:", uint256(priceNoLimit));
         
-        console.log("=== COMPARISON ===");
-        console.log("Input diff:", inputWithLimit > inputNoLimit ? inputWithLimit - inputNoLimit : inputNoLimit - inputWithLimit);
-        console.log("Output diff:", outputWithLimit > outputNoLimit ? outputWithLimit - outputNoLimit : outputNoLimit - outputWithLimit);
-        console.log("Price diff:", uint256(priceWithLimit) > uint256(priceNoLimit) 
-            ? uint256(priceWithLimit) - uint256(priceNoLimit) 
-            : uint256(priceNoLimit) - uint256(priceWithLimit));
+        // They should be EXACTLY identical
+        assertEq(inputWithLimit, inputNoLimit, "Input should be identical");
+        assertEq(outputWithLimit, outputNoLimit, "Output should be identical");
+        assertEq(priceWithLimit, priceNoLimit, "Price should be identical");
+    }
+
+    function test_swapWithSqrtPriceLimit_limitedVsNormalSameInput_oneForZero_exactInput() public {
+        uint256 largeAmountIn = _getNominalAmountIn(100e18, false);
+        OracleReport memory report = universalOracle.getPrice(poolId);
+        uint160 sqrtVirtual = TickMath.getSqrtPriceAtTick(report.jitUpperTick);
         
-        // They should be EXACTLY identical now
+        uint256 snapshot = vm.snapshot();
+        
+        // === First: find where limit would stop us ===
+        vm.startPrank(USER);
+        swapUnlocker.swap(poolKey, SwapParams(false, -int256(largeAmountIn), TickMath.MAX_SQRT_PRICE - 1), "");
+        vm.stopPrank();
+        (, uint160 priceAfterFull) = hook.upperVirtualPrice(poolId);
+        uint160 sqrtPriceLimit = sqrtVirtual + uint160((uint256(priceAfterFull) - uint256(sqrtVirtual)) / 2);
+        
+        // === SWAP 1: WITH limit - large amount, stopped by limit ===
+        vm.revertTo(snapshot);
+        snapshot = vm.snapshot();
+        
+        uint256 token0Before = poolKey.currency0.balanceOf(USER);
+        uint256 token1Before = poolKey.currency1.balanceOf(USER);
+        
+        vm.startPrank(USER);
+        swapUnlocker.swap(poolKey, SwapParams(false, -int256(largeAmountIn), sqrtPriceLimit), "");
+        vm.stopPrank();
+        
+        uint256 inputWithLimit = token1Before - poolKey.currency1.balanceOf(USER);
+        uint256 outputWithLimit = poolKey.currency0.balanceOf(USER) - token0Before;
+        (, uint160 priceWithLimit) = hook.upperVirtualPrice(poolId);
+        
+        // === SWAP 2: WITHOUT limit - using exact input consumed by limited swap ===
+        vm.revertTo(snapshot);
+        
+        token0Before = poolKey.currency0.balanceOf(USER);
+        token1Before = poolKey.currency1.balanceOf(USER);
+        
+        vm.startPrank(USER);
+        swapUnlocker.swap(poolKey, SwapParams(false, -int256(inputWithLimit), TickMath.MAX_SQRT_PRICE - 1), "");
+        vm.stopPrank();
+        
+        uint256 inputNoLimit = token1Before - poolKey.currency1.balanceOf(USER);
+        uint256 outputNoLimit = poolKey.currency0.balanceOf(USER) - token0Before;
+        (, uint160 priceNoLimit) = hook.upperVirtualPrice(poolId);
+        
+        console.log("=== oneForZero exactInput: WITH LIMIT ===");
+        console.log("Input consumed:", inputWithLimit);
+        console.log("Output received:", outputWithLimit);
+        console.log("Price after:", uint256(priceWithLimit));
+        
+        console.log("=== oneForZero exactInput: WITHOUT LIMIT ===");
+        console.log("Input consumed:", inputNoLimit);
+        console.log("Output received:", outputNoLimit);
+        console.log("Price after:", uint256(priceNoLimit));
+        
+        // They should be EXACTLY identical
+        assertEq(inputWithLimit, inputNoLimit, "Input should be identical");
+        assertEq(outputWithLimit, outputNoLimit, "Output should be identical");
+        assertEq(priceWithLimit, priceNoLimit, "Price should be identical");
+    }
+
+    function test_swapWithSqrtPriceLimit_limitedVsNormalSameOutput_zeroForOne_exactOutput() public {
+        uint256 largeAmountOut = _getNominalAmountOut(100e18, true);
+        OracleReport memory report = universalOracle.getPrice(poolId);
+        uint160 sqrtVirtual = TickMath.getSqrtPriceAtTick(report.jitLowerTick);
+        
+        uint256 snapshot = vm.snapshot();
+        
+        // === First: find where limit would stop us ===
+        vm.startPrank(USER);
+        swapUnlocker.swap(poolKey, SwapParams(true, int256(largeAmountOut), TickMath.MIN_SQRT_PRICE + 1), "");
+        vm.stopPrank();
+        (, uint160 priceAfterFull) = hook.lowerVirtualPrice(poolId);
+        uint160 sqrtPriceLimit = sqrtVirtual - uint160((uint256(sqrtVirtual) - uint256(priceAfterFull)) / 2);
+        
+        // === SWAP 1: WITH limit - large amount, stopped by limit ===
+        vm.revertTo(snapshot);
+        snapshot = vm.snapshot();
+        
+        uint256 token0Before = poolKey.currency0.balanceOf(USER);
+        uint256 token1Before = poolKey.currency1.balanceOf(USER);
+        
+        vm.startPrank(USER);
+        swapUnlocker.swap(poolKey, SwapParams(true, int256(largeAmountOut), sqrtPriceLimit), "");
+        vm.stopPrank();
+        
+        uint256 inputWithLimit = token0Before - poolKey.currency0.balanceOf(USER);
+        uint256 outputWithLimit = poolKey.currency1.balanceOf(USER) - token1Before;
+        (, uint160 priceWithLimit) = hook.lowerVirtualPrice(poolId);
+        
+        // === SWAP 2: WITHOUT limit - using exact output received by limited swap ===
+        vm.revertTo(snapshot);
+        
+        token0Before = poolKey.currency0.balanceOf(USER);
+        token1Before = poolKey.currency1.balanceOf(USER);
+        
+        vm.startPrank(USER);
+        swapUnlocker.swap(poolKey, SwapParams(true, int256(outputWithLimit), TickMath.MIN_SQRT_PRICE + 1), "");
+        vm.stopPrank();
+        
+        uint256 inputNoLimit = token0Before - poolKey.currency0.balanceOf(USER);
+        uint256 outputNoLimit = poolKey.currency1.balanceOf(USER) - token1Before;
+        (, uint160 priceNoLimit) = hook.lowerVirtualPrice(poolId);
+        
+        console.log("=== zeroForOne exactOutput: WITH LIMIT ===");
+        console.log("Input consumed:", inputWithLimit);
+        console.log("Output received:", outputWithLimit);
+        console.log("Price after:", uint256(priceWithLimit));
+        
+        console.log("=== zeroForOne exactOutput: WITHOUT LIMIT ===");
+        console.log("Input consumed:", inputNoLimit);
+        console.log("Output received:", outputNoLimit);
+        console.log("Price after:", uint256(priceNoLimit));
+        
+        // They should be EXACTLY identical
+        assertEq(inputWithLimit, inputNoLimit, "Input should be identical");
+        assertEq(outputWithLimit, outputNoLimit, "Output should be identical");
+        assertEq(priceWithLimit, priceNoLimit, "Price should be identical");
+    }
+
+    function test_swapWithSqrtPriceLimit_limitedVsNormalSameOutput_oneForZero_exactOutput() public {
+        uint256 largeAmountOut = _getNominalAmountOut(100e18, false);
+        OracleReport memory report = universalOracle.getPrice(poolId);
+        uint160 sqrtVirtual = TickMath.getSqrtPriceAtTick(report.jitUpperTick);
+        
+        uint256 snapshot = vm.snapshot();
+        
+        // === First: find where limit would stop us ===
+        vm.startPrank(USER);
+        swapUnlocker.swap(poolKey, SwapParams(false, int256(largeAmountOut), TickMath.MAX_SQRT_PRICE - 1), "");
+        vm.stopPrank();
+        (, uint160 priceAfterFull) = hook.upperVirtualPrice(poolId);
+        uint160 sqrtPriceLimit = sqrtVirtual + uint160((uint256(priceAfterFull) - uint256(sqrtVirtual)) / 2);
+        
+        // === SWAP 1: WITH limit - large amount, stopped by limit ===
+        vm.revertTo(snapshot);
+        snapshot = vm.snapshot();
+        
+        uint256 token0Before = poolKey.currency0.balanceOf(USER);
+        uint256 token1Before = poolKey.currency1.balanceOf(USER);
+        
+        vm.startPrank(USER);
+        swapUnlocker.swap(poolKey, SwapParams(false, int256(largeAmountOut), sqrtPriceLimit), "");
+        vm.stopPrank();
+        
+        uint256 inputWithLimit = token1Before - poolKey.currency1.balanceOf(USER);
+        uint256 outputWithLimit = poolKey.currency0.balanceOf(USER) - token0Before;
+        (, uint160 priceWithLimit) = hook.upperVirtualPrice(poolId);
+        
+        // === SWAP 2: WITHOUT limit - using exact output received by limited swap ===
+        vm.revertTo(snapshot);
+        
+        token0Before = poolKey.currency0.balanceOf(USER);
+        token1Before = poolKey.currency1.balanceOf(USER);
+        
+        vm.startPrank(USER);
+        swapUnlocker.swap(poolKey, SwapParams(false, int256(outputWithLimit), TickMath.MAX_SQRT_PRICE - 1), "");
+        vm.stopPrank();
+        
+        uint256 inputNoLimit = token1Before - poolKey.currency1.balanceOf(USER);
+        uint256 outputNoLimit = poolKey.currency0.balanceOf(USER) - token0Before;
+        (, uint160 priceNoLimit) = hook.upperVirtualPrice(poolId);
+        
+        console.log("=== oneForZero exactOutput: WITH LIMIT ===");
+        console.log("Input consumed:", inputWithLimit);
+        console.log("Output received:", outputWithLimit);
+        console.log("Price after:", uint256(priceWithLimit));
+        
+        console.log("=== oneForZero exactOutput: WITHOUT LIMIT ===");
+        console.log("Input consumed:", inputNoLimit);
+        console.log("Output received:", outputNoLimit);
+        console.log("Price after:", uint256(priceNoLimit));
+        
+        // They should be EXACTLY identical
         assertEq(inputWithLimit, inputNoLimit, "Input should be identical");
         assertEq(outputWithLimit, outputNoLimit, "Output should be identical");
         assertEq(priceWithLimit, priceNoLimit, "Price should be identical");
