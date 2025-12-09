@@ -25,165 +25,129 @@ contract SwapScript is Script {
     // Global Permit2 address (same on many chains, including Unichain)
     address constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
 
+    // Config struct to reduce local variables
+    struct SwapConfig {
+        address universalRouterAddress;
+        address currency0Address;
+        address currency1Address;
+        uint24 fee;
+        int24 tickSpacing;
+        address hookAddress;
+        uint256 amountIn;
+        uint256 amountOutMin;
+        bool zeroForOne;
+        uint256 deadline;
+    }
+
     function run() external {
-        // --------------------------------------------------
-        // 1. Basic config (Unichain mainnet)
-        // --------------------------------------------------
-
-        // Universal Router on Unichain mainnet
-        // You can override with env var UNIVERSAL_ROUTER if needed
-        address universalRouterAddress = vm.envOr(
-            "UNIVERSAL_ROUTER",
-            address(0xEf740bf23aCaE26f6492B10de645D6B98dC8Eaf3)
-        );
-
-        // Pool configuration
-        // IMPORTANT: v4 requires currency0 < currency1 by address
-        // Here we assume this order is already correct
-        address currency0Address = address(0x4298005F8613A036AB635C26Cc01A2A06220E322); // USDC (example)
-        address currency1Address = address(0xBe311BabB872da9E9D40b967efCa3DaaF1d72C1c); // other token (example)
-        uint24 fee = 0;
-        int24 tickSpacing = 1;
-        address hookAddress = address(0xfab906bce2c66C552B3348c78c92547931136Aa8);
-
-        // Swap configuration
-        uint256 amountIn = 1_000_000;      // 1 USDC if 6 decimals
-        uint256 amountOutMin = 0;          // you should set a real minOut based on a quote
-        bool zeroForOne = true;           // true: currency0 -> currency1, false: currency1 -> currency0
-        uint256 deadline = block.timestamp + 3600;
-
-        // Start broadcasting as the EOA
+        SwapConfig memory cfg = _getConfig();
+        
         vm.startBroadcast();
-
-        // During broadcast, msg.sender is the EOA that is sending the tx
+        _executeSwap(cfg);
+        vm.stopBroadcast();
+    }
+    
+    function _getConfig() internal view returns (SwapConfig memory) {
+        return SwapConfig({
+            universalRouterAddress: vm.envOr("UNIVERSAL_ROUTER", address(0xEf740bf23aCaE26f6492B10de645D6B98dC8Eaf3)),
+            currency0Address: address(0x4298005F8613A036AB635C26Cc01A2A06220E322),
+            currency1Address: address(0xBe311BabB872da9E9D40b967efCa3DaaF1d72C1c),
+            fee: 0,
+            tickSpacing: 1,
+            hookAddress: address(0xfab906bce2c66C552B3348c78c92547931136Aa8),
+            amountIn: 1_000_000,
+            amountOutMin: 0,
+            zeroForOne: true,
+            deadline: block.timestamp + 3600
+        });
+    }
+    
+    function _executeSwap(SwapConfig memory cfg) internal {
         address user = msg.sender;
-
-        IUniversalRouter universalRouter = IUniversalRouter(universalRouterAddress);
+        IUniversalRouter universalRouter = IUniversalRouter(cfg.universalRouterAddress);
         IPermit2 permit2 = IPermit2(PERMIT2);
 
-        IERC20 tokenIn = IERC20(zeroForOne ? currency0Address : currency1Address);
-        IERC20 tokenOut = IERC20(zeroForOne ? currency1Address : currency0Address);
+        IERC20 tokenIn = IERC20(cfg.zeroForOne ? cfg.currency0Address : cfg.currency1Address);
+        IERC20 tokenOut = IERC20(cfg.zeroForOne ? cfg.currency1Address : cfg.currency0Address);
 
-        // Create pool key
         PoolKey memory poolKey = PoolKey({
-            currency0: Currency.wrap(currency0Address),
-            currency1: Currency.wrap(currency1Address),
-            fee: fee,
-            tickSpacing: tickSpacing,
-            hooks: IHooks(hookAddress)
+            currency0: Currency.wrap(cfg.currency0Address),
+            currency1: Currency.wrap(cfg.currency1Address),
+            fee: cfg.fee,
+            tickSpacing: cfg.tickSpacing,
+            hooks: IHooks(cfg.hookAddress)
         });
 
-        console.log("=== Swap Configuration (Unichain) ===");
-        console.log("Universal Router:", universalRouterAddress);
-        console.log("Permit2:", PERMIT2);
-        console.log("User (broadcaster):", user);
-        console.log("Currency0:", currency0Address);
-        console.log("Currency1:", currency1Address);
-        console.log("Hook Address:", hookAddress);
-        console.log("Amount In:", amountIn);
-        console.log("Amount Out Min:", amountOutMin);
-        console.log("Zero For One:", zeroForOne);
-        console.log("Deadline:", deadline);
-        console.logBytes32(PoolId.unwrap(poolKey.toId()));
-
-        // --------------------------------------------------
-        // 2. Balances & approvals (Permit2 + Universal Router)
-        // --------------------------------------------------
-
+        _logConfig(cfg, user, poolKey);
+        
         uint256 tokenInBalanceBefore = tokenIn.balanceOf(user);
         uint256 tokenOutBalanceBefore = tokenOut.balanceOf(user);
+        
+        _logBalancesBefore(tokenInBalanceBefore, tokenOutBalanceBefore);
+        require(tokenInBalanceBefore >= cfg.amountIn, "Not enough input token balance");
 
+        _setupApprovals(tokenIn, permit2, cfg.universalRouterAddress, cfg.amountIn, user);
+        
+        bytes[] memory inputs = _buildSwapInputs(poolKey, cfg);
+
+        console.log("\n=== Executing Swap via UniversalRouter (Unichain) ===");
+        universalRouter.execute(abi.encodePacked(bytes1(V4_CALL_COMMAND)), inputs, cfg.deadline);
+
+        _logResults(tokenIn, tokenOut, user, tokenInBalanceBefore, tokenOutBalanceBefore);
+    }
+    
+    function _logConfig(SwapConfig memory cfg, address user, PoolKey memory poolKey) internal view {
+        console.log("=== Swap Configuration (Unichain) ===");
+        console.log("Universal Router:", cfg.universalRouterAddress);
+        console.log("User (broadcaster):", user);
+        console.log("Amount In:", cfg.amountIn);
+        console.log("Zero For One:", cfg.zeroForOne);
+        console.logBytes32(PoolId.unwrap(poolKey.toId()));
+    }
+    
+    function _logBalancesBefore(uint256 tokenInBal, uint256 tokenOutBal) internal pure {
         console.log("\n=== Balances Before Swap ===");
-        console.log("Token In Balance (user):", tokenInBalanceBefore);
-        console.log("Token Out Balance (user):", tokenOutBalanceBefore);
-
-        require(tokenInBalanceBefore >= amountIn, "Not enough input token balance");
-
-        // 2.1 Approve Permit2 to pull tokenIn from the user
-        if (tokenIn.allowance(user, address(permit2)) < amountIn) {
-            console.log("Approving Permit2 to spend tokenIn from user...");
-            // msg.sender is the user during broadcast, so this sets allowance: user -> Permit2
+        console.log("Token In Balance:", tokenInBal);
+        console.log("Token Out Balance:", tokenOutBal);
+    }
+    
+    function _setupApprovals(IERC20 tokenIn, IPermit2 permit2, address router, uint256 amount, address user) internal {
+        if (tokenIn.allowance(user, address(permit2)) < amount) {
             tokenIn.approve(address(permit2), type(uint256).max);
         }
-
-        // 2.2 Approve Universal Router inside Permit2 (user -> UniversalRouter for tokenIn)
-        console.log("Granting Permit2 approval to UniversalRouter...");
-        permit2.approve(
-            address(tokenIn),
-            universalRouterAddress,
-            uint160(amountIn),                 // max amount for this approval
-            uint48(block.timestamp + 1 days)   // approval expiration
-        );
-
-        // --------------------------------------------------
-        // 3. Build Universal Router v4 swap payload
-        // --------------------------------------------------
-
-        // Command: V4 swap (same as Commands.V4_SWAP = 0x10)
-        bytes memory commands = abi.encodePacked(bytes1(V4_CALL_COMMAND));
-
-        // Actions: exact-in single pool -> settle all -> take all
+        permit2.approve(address(tokenIn), router, uint160(amount), uint48(block.timestamp + 1 days));
+    }
+    
+    function _buildSwapInputs(PoolKey memory poolKey, SwapConfig memory cfg) internal pure returns (bytes[] memory inputs) {
         bytes memory actions = abi.encodePacked(
             bytes1(uint8(Actions.SWAP_EXACT_IN_SINGLE)),
             bytes1(uint8(Actions.SETTLE_ALL)),
             bytes1(uint8(Actions.TAKE_ALL))
         );
 
-        // Decide input/output currencies based on zeroForOne
-        Currency currencyIn = zeroForOne ? poolKey.currency0 : poolKey.currency1;
-        Currency currencyOut = zeroForOne ? poolKey.currency1 : poolKey.currency0;
+        Currency currencyIn = cfg.zeroForOne ? poolKey.currency0 : poolKey.currency1;
+        Currency currencyOut = cfg.zeroForOne ? poolKey.currency1 : poolKey.currency0;
 
-        // Params array for the three actions
         bytes[] memory params = new bytes[](3);
+        params[0] = abi.encode(IV4Router.ExactInputSingleParams({
+            poolKey: poolKey,
+            zeroForOne: cfg.zeroForOne,
+            amountIn: uint128(cfg.amountIn),
+            amountOutMinimum: uint128(cfg.amountOutMin),
+            hookData: bytes("")
+        }));
+        params[1] = abi.encode(currencyIn, cfg.amountIn);
+        params[2] = abi.encode(currencyOut, cfg.amountOutMin);
 
-        // 3.1 Params for SWAP_EXACT_IN_SINGLE
-        // struct ExactInputSingleParams {
-        //   PoolKey poolKey;
-        //   bool zeroForOne;
-        //   uint128 amountIn;
-        //   uint128 amountOutMinimum;
-        //   bytes hookData;
-        // }
-        params[0] = abi.encode(
-            IV4Router.ExactInputSingleParams({
-                poolKey: poolKey,
-                zeroForOne: zeroForOne,
-                amountIn: uint128(amountIn),
-                amountOutMinimum: uint128(amountOutMin),
-                hookData: bytes("") // hookData (no extra hook data)
-            })
-        );
-
-        // 3.2 Params for SETTLE_ALL
-        // (Currency currency, uint256 maxAmount)
-        params[1] = abi.encode(currencyIn, amountIn);
-
-        // 3.3 Params for TAKE_ALL
-        // (Currency currency, uint256 minAmount)
-        params[2] = abi.encode(currencyOut, amountOutMin);
-
-        // 3.4 Wrap actions + params as the single input for V4_SWAP
-        bytes[] memory inputs = new bytes[](1);
+        inputs = new bytes[](1);
         inputs[0] = abi.encode(actions, params);
-
-        // --------------------------------------------------
-        // 4. Execute swap via Universal Router
-        // --------------------------------------------------
-        console.log("\n=== Executing Swap via UniversalRouter (Unichain) ===");
-        universalRouter.execute(commands, inputs, deadline);
-
-        // --------------------------------------------------
-        // 5. Post-swap balances and logs
-        // --------------------------------------------------
-        uint256 tokenInBalanceAfter = tokenIn.balanceOf(user);
-        uint256 tokenOutBalanceAfter = tokenOut.balanceOf(user);
-
+    }
+    
+    function _logResults(IERC20 tokenIn, IERC20 tokenOut, address user, uint256 inBefore, uint256 outBefore) internal view {
+        uint256 inAfter = tokenIn.balanceOf(user);
+        uint256 outAfter = tokenOut.balanceOf(user);
         console.log("\n=== Swap Results ===");
-        console.log("Token In Balance (user) - After:", tokenInBalanceAfter);
-        console.log("Token Out Balance (user) - After:", tokenOutBalanceAfter);
-        console.log("Token In Spent:", tokenInBalanceBefore - tokenInBalanceAfter);
-        console.log("Token Out Received:", tokenOutBalanceAfter - tokenOutBalanceBefore);
-
-        vm.stopBroadcast();
+        console.log("Token In Spent:", inBefore - inAfter);
+        console.log("Token Out Received:", outAfter - outBefore);
     }
 }
