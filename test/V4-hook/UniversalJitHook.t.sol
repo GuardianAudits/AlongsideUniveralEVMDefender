@@ -58,6 +58,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         USER = makeAddr("USER");
     }
 
+    // Ok
     function test_blacklisted_user_cannot_swap_zero_for_one() public {
         // Blacklist the USER on the uAsset token (non-pair token)
         uasset.setUserBlacklist(USER, true);
@@ -78,6 +79,7 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         vm.stopPrank();
     }
 
+    // Ok
     function test_blacklisted_user_cannot_swap_one_for_zero() public {
         // Blacklist the USER on the uAsset token (non-pair token)
         uasset.setUserBlacklist(USER, true);
@@ -98,24 +100,11 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         vm.stopPrank();
     }
 
-
+    // Ok
     function test_normalSwap_0_to_1_exactInput() public returns (uint256 output) {
         // Perform a test swap
-        uint256 amountIn = _getNominalAmountIn(1e18, true);
-
-        console.log("Amount in:", amountIn);
-
-        vm.startPrank(USER);
-        BalanceDelta swapDelta = swapRouter.swapExactTokensForTokens({
-            amountIn: amountIn,
-            amountOutMin: 0, // Very bad, but we want to allow for unlimited price impact
-            zeroForOne: true,
-            poolKey: poolKey,
-            hookData: Constants.ZERO_BYTES,
-            receiver: USER,
-            deadline: block.timestamp + 1
-        });
-        vm.stopPrank();
+        uint256 amountIn = 1e18;
+        BalanceDelta swapDelta = _swapRouterExactInput(amountIn, true);
 
         // Verify the swap completed successfully
         console.log("--------------------------------");
@@ -129,19 +118,8 @@ abstract contract UniversalJitHookTest is Test, Deployers {
 
     function test_normalSwap_0_to_1_exactOutput() public {
         // Perform a test swap
-        uint256 amountOut = _getNominalAmountOut(1e18, true);
-
-        vm.startPrank(USER);
-        BalanceDelta swapDelta = swapRouter.swapTokensForExactTokens({
-            amountOut: amountOut,
-            amountInMax: type(uint256).max, // Very bad, but we want to allow for unlimited price impact
-            zeroForOne: true,
-            poolKey: poolKey,
-            hookData: Constants.ZERO_BYTES,
-            receiver: USER,
-            deadline: block.timestamp + 1
-        });
-        vm.stopPrank();
+        uint256 amountOut = 1e18;
+        BalanceDelta swapDelta = _swapRouterExactOutput(amountOut, true);
 
         // Verify the swap completed successfully
         console.log("--------------------------------");
@@ -153,19 +131,8 @@ abstract contract UniversalJitHookTest is Test, Deployers {
 
     function test_normalSwap_1_to_0_exactInput() public returns (uint256) {
         // Perform a test swap
-        uint256 amountIn = _getNominalAmountIn(1e18, false);
-
-        vm.startPrank(USER);
-        BalanceDelta swapDelta = swapRouter.swapExactTokensForTokens({
-            amountIn: amountIn,
-            amountOutMin: 0, // Very bad, but we want to allow for unlimited price impact
-            zeroForOne: false,
-            poolKey: poolKey,
-            hookData: Constants.ZERO_BYTES,
-            receiver: USER,
-            deadline: block.timestamp + 1
-        });
-        vm.stopPrank();
+        uint256 amountIn = 1e18;
+        BalanceDelta swapDelta = _swapRouterExactInput(amountIn, false);
 
         // Verify the swap completed successfully
         console.log("--------------------------------");
@@ -179,24 +146,13 @@ abstract contract UniversalJitHookTest is Test, Deployers {
 
     function test_normalSwap_1_to_0_exactOutput() public {
         // Perform a test swap
-        uint256 amountOut = _getNominalAmountOut(1e18, false);
-
-        vm.startPrank(USER);
-        BalanceDelta swapDelta = swapRouter.swapTokensForExactTokens({
-            amountOut: amountOut,
-            amountInMax: type(uint256).max, // Very bad, but we want to allow for unlimited price impact
-            zeroForOne: false,
-            poolKey: poolKey,
-            hookData: Constants.ZERO_BYTES,
-            receiver: USER,
-            deadline: block.timestamp + 1
-        });
-        vm.stopPrank();
+        uint256 amountOut = 1e18;
+        BalanceDelta swapDelta = _swapRouterExactOutput(amountOut, false);
 
         // Verify the swap completed successfully
         console.log("--------------------------------");
         console.log("Swap completed successfully!");
-        console.log("Swap delta amount0:", int256(swapDelta.amount0()));
+        console.log("Swap delta amount0:", int256(swapDelta.amount0())); 
         console.log("Swap delta amount1:", int256(swapDelta.amount1()));
         console.log("--------------------------------");
     }
@@ -208,26 +164,9 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         uint256 bal0Before = token0.balanceOf(USER);
         uint256 bal1Before = token1.balanceOf(USER);
 
-        vm.startPrank(USER);
-        BalanceDelta swap01 = swapRouter.swapExactTokensForTokens({
-            amountIn: _getNominalAmountIn(1e18, true),
-            amountOutMin: 0,
-            zeroForOne: true,
-            poolKey: poolKey,
-            hookData: Constants.ZERO_BYTES,
-            receiver: USER,
-            deadline: block.timestamp + 1
-        });
-        BalanceDelta swap10 = swapRouter.swapExactTokensForTokens({
-            amountIn: _getNominalAmountIn(2e18, false),
-            amountOutMin: 0,
-            zeroForOne: false,
-            poolKey: poolKey,
-            hookData: Constants.ZERO_BYTES,
-            receiver: USER,
-            deadline: block.timestamp + 1
-        });
-        vm.stopPrank();
+
+        BalanceDelta swap01 = _swapRouterExactInput(1e18, true);
+        BalanceDelta swap10 = _swapRouterExactInput(2e18, false);
 
         console.log("Swap 0->1 delta0:", int256(swap01.amount0()));
         console.log("Swap 0->1 delta1:", int256(swap01.amount1()));
@@ -2058,6 +1997,53 @@ abstract contract UniversalJitHookTest is Test, Deployers {
         assertEq(inputWithLimit, inputNoLimit, "Input should be identical");
         assertEq(outputWithLimit, outputNoLimit, "Output should be identical");
         assertEq(priceWithLimit, priceNoLimit, "Price should be identical");
+    }
+
+    
+    // UTIL FUNCTIONS
+    function _swapRouterExactInput(uint256 amountIn, bool zeroForOne) internal returns (BalanceDelta) {
+        uint256 nominalAmountIn = _getNominalAmountIn(amountIn, zeroForOne);
+
+        console.log(" - Swapping Exact Input -");
+        console.log("Zero for one:", zeroForOne);
+        console.log("Amount in:", amountIn);
+        console.log("Nominal amount in:", nominalAmountIn);
+
+        vm.startPrank(USER);
+        BalanceDelta swapDelta = swapRouter.swapExactTokensForTokens({
+            amountIn: nominalAmountIn,
+            amountOutMin: 0, // Very bad, but we want to allow for unlimited price impact
+            zeroForOne: zeroForOne,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        return swapDelta;
+    }
+
+    function _swapRouterExactOutput(uint256 amountOut, bool zeroForOne) internal returns (BalanceDelta) {
+        uint256 nominalAmountOut = _getNominalAmountIn(amountOut, zeroForOne);
+
+        console.log(" - Swapping Exact Output -");
+        console.log("Zero for one:", zeroForOne);
+        console.log("Amount out:", amountOut);
+        console.log("Nominal amount out:", nominalAmountOut);
+
+        BalanceDelta swapDelta = swapRouter.swapTokensForExactTokens({
+            amountOut: nominalAmountOut,
+            amountInMax: type(uint256).max, // Very bad, but we want to allow for unlimited price impact
+            zeroForOne: zeroForOne,
+            poolKey: poolKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: USER,
+            deadline: block.timestamp + 1
+        });
+        vm.stopPrank();
+
+        return swapDelta;
     }
 
     function _token0isPairToken() internal virtual pure returns (bool);
