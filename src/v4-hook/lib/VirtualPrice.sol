@@ -58,19 +58,15 @@ library VirtualPriceLibrary {
         if (liquidity == 0 || amount0In == 0) return (0, 0, sqrtCurrent);
         if (sqrtPriceLower >= sqrtCurrent) revert InvalidVirtualRange();
 
-        // Use roundUp=true to get the actual max amount needed to reach sqrtPriceLower
-        uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtPriceLower, sqrtCurrent, liquidity, true);
+        // Use roundUp=false so that getNextSqrtPriceFromInput won't cross the limit
+        uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtPriceLower, sqrtCurrent, liquidity, false);
         
-        if (amount0In >= maxAmount0) {
-            // Limit reached - price goes exactly to sqrtPriceLower
-            sqrtPriceAfter = sqrtPriceLower;
-            amount0InAfter = maxAmount0;
-        } else {
-            // Normal case - calculate price based on input amount
-            sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount0In, true);
-            amount0InAfter = amount0In;
-        }
+        // Cap input at maxAmount0 if limit would be exceeded
+        amount0InAfter = amount0In > maxAmount0 ? maxAmount0 : amount0In;
         
+        // Always calculate price consistently using getNextSqrtPriceFromInput
+        // This ensures output is identical whether limit is hit or not for same input
+        sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount0InAfter, true);
         amount1Out = SqrtPriceMath.getAmount1Delta(sqrtPriceAfter, sqrtCurrent, liquidity, false);
 
         // TODO: Invariant, remove after testing
@@ -106,19 +102,14 @@ library VirtualPriceLibrary {
         if (liquidity == 0 || amount1Out == 0) return (0, 0, sqrtCurrent);
         if (sqrtPriceLower >= sqrtCurrent) revert InvalidVirtualRange();
 
-        // Use roundUp=true to get the actual max output available down to sqrtPriceLower
-        uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtPriceLower, sqrtCurrent, liquidity, true);
+        // Use roundUp=false so that getNextSqrtPriceFromOutput won't cross the limit
+        uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtPriceLower, sqrtCurrent, liquidity, false);
         
-        if (amount1Out >= maxAmount1) {
-            // Limit reached - price goes exactly to sqrtPriceLower
-            sqrtPriceAfter = sqrtPriceLower;
-            amount1OutAfter = maxAmount1;
-        } else {
-            // Normal case - calculate price based on output amount
-            sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromOutput(sqrtCurrent, liquidity, amount1Out, true);
-            amount1OutAfter = amount1Out;
-        }
+        // Cap output at maxAmount1 if limit would be exceeded
+        amount1OutAfter = amount1Out > maxAmount1 ? maxAmount1 : amount1Out;
         
+        // Always calculate price consistently using getNextSqrtPriceFromOutput
+        sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromOutput(sqrtCurrent, liquidity, amount1OutAfter, true);
         amount0In = SqrtPriceMath.getAmount0Delta(sqrtPriceAfter, sqrtCurrent, liquidity, true);
 
         // TODO: Invariant, remove after testing
@@ -161,19 +152,14 @@ library VirtualPriceLibrary {
         if (liquidity == 0 || amount1In == 0) return (0, 0, sqrtCurrent);
         if (sqrtPriceUpper <= sqrtCurrent) revert InvalidVirtualRange();
 
-        // Use roundUp=true to get the actual max amount needed to reach sqrtPriceUpper
-        uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtPriceUpper, liquidity, true);
+        // Use roundUp=false so that getNextSqrtPriceFromInput won't cross the limit
+        uint256 maxAmount1 = SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtPriceUpper, liquidity, false);
         
-        if (amount1In >= maxAmount1) {
-            // Limit reached - price goes exactly to sqrtPriceUpper
-            sqrtPriceAfter = sqrtPriceUpper;
-            amount1InAfter = maxAmount1;
-        } else {
-            // Normal case - calculate price based on input amount
-            sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount1In, false);
-            amount1InAfter = amount1In;
-        }
+        // Cap input at maxAmount1 if limit would be exceeded
+        amount1InAfter = amount1In > maxAmount1 ? maxAmount1 : amount1In;
         
+        // Always calculate price consistently using getNextSqrtPriceFromInput
+        sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromInput(sqrtCurrent, liquidity, amount1InAfter, false);
         amount0Out = SqrtPriceMath.getAmount0Delta(sqrtCurrent, sqrtPriceAfter, liquidity, false);
 
         // TODO: Invariant, remove after testing
@@ -216,19 +202,14 @@ library VirtualPriceLibrary {
         if (liquidity == 0 || amount0Out == 0) return (0, 0, sqrtCurrent);
         if (sqrtPriceUpper <= sqrtCurrent) revert InvalidVirtualRange();
 
-        // Use roundUp=true to get the actual max output available up to sqrtPriceUpper
-        uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtCurrent, sqrtPriceUpper, liquidity, true);
+        // Use roundUp=false so that getNextSqrtPriceFromOutput won't cross the limit
+        uint256 maxAmount0 = SqrtPriceMath.getAmount0Delta(sqrtCurrent, sqrtPriceUpper, liquidity, false);
         
-        if (amount0Out >= maxAmount0) {
-            // Limit reached - price goes exactly to sqrtPriceUpper
-            sqrtPriceAfter = sqrtPriceUpper;
-            amount0OutAfter = maxAmount0;
-        } else {
-            // Normal case - calculate price based on output amount
-            sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromOutput(sqrtCurrent, liquidity, amount0Out, false);
-            amount0OutAfter = amount0Out;
-        }
+        // Cap output at maxAmount0 if limit would be exceeded
+        amount0OutAfter = amount0Out > maxAmount0 ? maxAmount0 : amount0Out;
         
+        // Always calculate price consistently using getNextSqrtPriceFromOutput
+        sqrtPriceAfter = SqrtPriceMath.getNextSqrtPriceFromOutput(sqrtCurrent, liquidity, amount0OutAfter, false);
         amount1In = SqrtPriceMath.getAmount1Delta(sqrtCurrent, sqrtPriceAfter, liquidity, true);
 
         // TODO: Invariant, remove after testing
