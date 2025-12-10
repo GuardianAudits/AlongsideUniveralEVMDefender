@@ -233,8 +233,6 @@ contract MerchantController is MintLimiter, EIP712, Nonces, IMinimalMerchantCont
         if (!_isAssetActiveForActor(asset, account)) revert AssetNotActive();
 
         uint104 value = calculateMintValue(asset, amount);
-        // Decrease the minted amount for the actors involved
-        _decreaseMintValue(account, value);
 
         WrappedAssetV2(asset).burn(account, amount);
         emit TokensBurnt(asset, account, amount);

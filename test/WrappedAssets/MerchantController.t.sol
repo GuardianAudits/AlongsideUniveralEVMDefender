@@ -542,13 +542,12 @@ contract MerchantControllerTests is UniversalTestsBase {
         assertEq(merchantController.getMintedAmountLastEpoch(params.account), mintValue);
 
         _burnTokens(params.account, params.asset, 40, 2);
-        int256 burnValue = int256(uint256(merchantController.calculateMintValue(params.asset, 40)));
-
         int256 mintedAfterBurn = merchantController.getMintedAmountLastEpoch(params.account);
-        assertEq(mintedAfterBurn, mintValue - burnValue);
+        // Burns via requests no longer adjust mint accounting
+        assertEq(mintedAfterBurn, mintValue);
 
         int256 remaining = merchantController.getRemainingMintLimit(params.account);
-        assertEq(remaining, int256(200) - mintedAfterBurn);
+        assertEq(remaining, int256(200) - mintValue);
     }
 
     function testBurnBelowZeroExpandsLimit() public {
@@ -560,19 +559,23 @@ contract MerchantControllerTests is UniversalTestsBase {
         vm.prank(MULTISIG);
         merchantController.adminMint(params.asset, params.account, 150);
 
-        // Burn more than the accounted minted amount (none so far) to push minted negative
+        // Burns via requests do not impact mint accounting anymore
         _burnTokens(params.account, params.asset, 90, 1);
-        int256 burnValue = int256(uint256(merchantController.calculateMintValue(params.asset, 90)));
 
         int256 mintedAfter = merchantController.getMintedAmountLastEpoch(params.account);
-        assertLt(mintedAfter, 0);
-        assertEq(mintedAfter, -burnValue);
+        assertEq(mintedAfter, 0);
 
-        _mintTokens(params.account, params.asset, 120, 2);
-        int256 newMintValue = int256(uint256(merchantController.calculateMintValue(params.asset, 120)));
-        int256 finalMinted = merchantController.getMintedAmountLastEpoch(params.account);
-        assertEq(finalMinted, -burnValue + newMintValue);
-        assertLe(finalMinted, int256(100));
+        MerchantController.Operation[] memory operations = _createOperation(
+            MerchantController.OperationType.Mint, params.asset, 120
+        );
+        MerchantController.Request memory request = _createRequest(operations, params.account, 1 hours, 2);
+        bytes[] memory sigs = new bytes[](1);
+        sigs[0] = _sign(WITNESS_KEY, merchantController.hashRequest(request));
+
+        vm.startPrank(params.account);
+        vm.expectRevert(abi.encodeWithSelector(MintLimiter.MintLimitReached.selector, 100, int256(120)));
+        merchantController.request(request, sigs);
+        vm.stopPrank();
     }
 
     function testFlashLoanMintAndBurnRestoresLimit() public {
@@ -587,8 +590,10 @@ contract MerchantControllerTests is UniversalTestsBase {
         int256 mintedAfter = merchantController.getMintedAmountLastEpoch(params.account);
         int256 remaining = merchantController.getRemainingMintLimit(params.account);
 
-        assertEq(mintedAfter, 0, "minted should reset after full burn");
-        assertEq(remaining, 500, "limit should be fully restored");
+        // Burns via requests no longer reset mint accounting; limit remains consumed
+        int256 mintValue = int256(uint256(merchantController.calculateMintValue(params.asset, 500)));
+        assertEq(mintedAfter, mintValue, "minted should remain after burn");
+        assertEq(remaining, 0, "limit should remain consumed");
     }
 
     function testZeroAmountOperationReverts() public {
