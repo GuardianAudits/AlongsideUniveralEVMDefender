@@ -23,7 +23,7 @@ contract WrapFactoryV2 is Ownable2Step {
     {
         if (multisig == address(0)) revert ZeroAddress();
 
-        bytes32 _salt = keccak256(abi.encodePacked(name, symbol));
+        bytes32 _salt = keccak256(abi.encode(name, symbol));
 
         bytes memory data = abi.encodeWithSelector(WrappedAssetV2.initialize.selector, name, symbol, multisig);
         return address(new BeaconProxy{salt: _salt}(address(beacon), data));
