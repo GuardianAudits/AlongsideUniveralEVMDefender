@@ -232,8 +232,6 @@ contract MerchantController is MintLimiter, EIP712, Nonces, IMinimalMerchantCont
         // Currently we are burning from the merchant (account argument) so the merchant is the actor we need to check
         if (!_isAssetActiveForActor(asset, account)) revert AssetNotActive();
 
-        uint104 value = calculateMintValue(asset, amount);
-
         WrappedAssetV2(asset).burn(account, amount);
         emit TokensBurnt(asset, account, amount);
     }
