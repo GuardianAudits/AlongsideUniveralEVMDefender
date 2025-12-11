@@ -81,7 +81,7 @@ contract WrappedAssetV2 is Initializable, ERC20PermitUpgradeable, AccessControlD
 
     /// @notice Blacklist/Whitelist a user from transfering the tokens.
     /// @dev This function can only be called by the admin, by default all users are whitelisted
-    /// @param user The chain to blacklist/whitelist
+    /// @param user The user to blacklist/whitelist
     /// @param blacklist Whether to blacklist or whitelist the user
     function setUserBlacklist(address user, bool blacklist) external onlyRole(RESPONDER_ROLE) {
         if (user == address(0)) revert ZeroAddress();
