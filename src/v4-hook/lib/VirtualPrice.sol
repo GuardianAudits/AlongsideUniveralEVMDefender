@@ -39,7 +39,7 @@ library VirtualPriceLibrary {
                 quoteExactInputZeroForOne(liquidity, sqrtCurrent, sqrtPriceLimit, amount0In);
 
             // TODO: Invariant, remove after testing
-            require(sqrtPriceAfter >= sqrtPriceLimit, "INVARIANT: sqrtPriceAfter >= sqrtPriceLimit");
+            // require(sqrtPriceAfter >= sqrtPriceLimit, "INVARIANT: sqrtPriceAfter >= sqrtPriceLimit");
         } else {
             // If it's equal or below the lowest price or disabled by setting the limit to 0, we don't apply the limit
             (amount1Out, amount0InAfter, sqrtPriceAfter) =
@@ -134,7 +134,7 @@ library VirtualPriceLibrary {
 
             // TODO: Invariant, remove after testing
             // For oneForZero, price increases, so sqrtPriceAfter must be <= sqrtPriceLimit
-            require(sqrtPriceAfter <= sqrtPriceLimit, "INVARIANT: sqrtPriceAfter <= sqrtPriceLimit");
+            // require(sqrtPriceAfter <= sqrtPriceLimit, "INVARIANT: sqrtPriceAfter <= sqrtPriceLimit");
         } else {
             // If it's equal or above the upper price or disabled by setting the limit to 0, we don't apply the limit
             (amount0Out, amount1InAfter, sqrtPriceAfter) =
@@ -184,7 +184,7 @@ library VirtualPriceLibrary {
 
             // TODO: Invariant, remove after testing
             // For oneForZero, price increases, so sqrtPriceAfter must be <= sqrtPriceLimit
-            require(sqrtPriceAfter <= sqrtPriceLimit, "INVARIANT: sqrtPriceAfter <= sqrtPriceLimit");
+            // require(sqrtPriceAfter <= sqrtPriceLimit, "INVARIANT: sqrtPriceAfter <= sqrtPriceLimit");
         } else {
             // If it's equal or above the upper price or disabled by setting the limit to 0, we don't apply the limit
             (amount1In, amount0OutAfter, sqrtPriceAfter) =
