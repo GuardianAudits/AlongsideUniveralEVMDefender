@@ -59,12 +59,14 @@ contract UniversalJITOracle is AccessControl, IMinimalJITOracle {
 
     /* ---- Modifiers ---- */
     constructor(int24 _maxDeltaTick) {
+        if (_maxDeltaTick <= 0) revert InvalidMaxDeltaTick();
         maxDeltaTick = _maxDeltaTick;
 
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
     }
 
     function setMaxDeltaTick(int24 _maxDeltaTick) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        if (_maxDeltaTick <= 0) revert InvalidMaxDeltaTick();
         maxDeltaTick = _maxDeltaTick;
     }
 

@@ -140,6 +140,16 @@ contract UniversalJITOracleTest is Test {
         }
     }
 
+    function test_setMaxDeltaTick_revertsOnZero() public {
+        vm.expectRevert(UniversalJITOracle.InvalidMaxDeltaTick.selector);
+        oracle.setMaxDeltaTick(0);
+    }
+
+    function test_setMaxDeltaTick_revertsOnNegative() public {
+        vm.expectRevert(UniversalJITOracle.InvalidMaxDeltaTick.selector);
+        oracle.setMaxDeltaTick(-1);
+    }
+
     function _assertReportMatches(
         OracleReport memory rpt,
         UniversalJITOracle.OracleUpdate memory expected,
