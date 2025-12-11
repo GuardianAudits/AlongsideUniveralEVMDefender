@@ -389,7 +389,11 @@ contract MerchantControllerTests is UniversalTestsBase {
 
         // Deploy an isolated controller with hook set
         MerchantController.Operator[] memory operators = new MerchantController.Operator[](1);
-        operators[0] = MerchantController.Operator({role: merchantController.MERCHANT_ROLE(), operator: hook, mintLimit: 1_000_000 ether});
+        operators[0] = MerchantController.Operator({
+            role: merchantController.MERCHANT_ROLE(),
+            operator: hook,
+            mintLimit: int104(int256(1_000_000 ether))
+        });
         MerchantController controller =
             new MerchantController(MULTISIG, operators, new address[](0), new uint256[](0), 1, hook);
 
@@ -424,6 +428,24 @@ contract MerchantControllerTests is UniversalTestsBase {
         vm.prank(USER);
         vm.expectRevert();
         merchantController.setActorMintLimit(params.account, 1);
+    }
+
+    function testSetActorMintLimitZeroReverts() public {
+        TestParameters memory params = _setupBaseTestParams();
+
+        vm.startPrank(MULTISIG);
+        vm.expectRevert(MintLimiter.InvalidMintLimit.selector);
+        merchantController.setActorMintLimit(params.account, 0);
+        vm.stopPrank();
+    }
+
+    function testSetActorMintLimitNegativeReverts() public {
+        TestParameters memory params = _setupBaseTestParams();
+
+        vm.startPrank(MULTISIG);
+        vm.expectRevert(MintLimiter.InvalidMintLimit.selector);
+        merchantController.setActorMintLimit(params.account, -1);
+        vm.stopPrank();
     }
 
     function testSetMintLimitPriceRequiresUpdater() public {

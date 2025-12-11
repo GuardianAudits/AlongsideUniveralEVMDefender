@@ -14,7 +14,7 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
 
     // Note: both mint limit and minted should be denominated in 8 decimals precision
     struct Actor {
-        uint104 mintLimit;
+        int104 mintLimit;
         Epoch epoch;
     }
 
@@ -32,10 +32,10 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
     error ArrayLengthMismatch();
     error AssetNotWhitelisted();
     error InvalidPrice();
-    error MintLimitReached(uint256 limitValue, int256 mintValue);
+    error MintLimitReached(int256 limitValue, int256 mintValue);
     error InvalidMintValue(uint256 amount, uint256 price);
     error ZeroAddress();
-    error ZeroMintLimit();
+    error InvalidMintLimit();
 
     constructor(uint48 adminTransferDelay, address multisig) AccessControlDefaultAdminRules(adminTransferDelay, multisig) {
     }
@@ -43,7 +43,7 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
     /* ==============================
      *   External permissioned functions
      * ============================== */
-    function setActorMintLimit(address account, uint104 mintLimit) external onlyRole(DEFAULT_ADMIN_ROLE) {
+    function setActorMintLimit(address account, int104 mintLimit) external onlyRole(DEFAULT_ADMIN_ROLE) {
         _setActorMintLimit(account, mintLimit);
     }
 
@@ -70,7 +70,7 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
 
     function getRemainingMintLimit(address account) external view returns (int256) {
         Actor memory actor = actors[account];
-        int104 mintLimit = SafeCastLib.toInt104(actor.mintLimit);
+        int104 mintLimit = actor.mintLimit;
 
         if ((block.timestamp - actor.epoch.startTimestamp) / EPOCH_DURATION != 0) {
             return mintLimit;
@@ -117,8 +117,8 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
      *   Internal functions
      * ============================== */
 
-    function _setActorMintLimit(address account, uint104 mintLimit) internal {
-        if(mintLimit == 0) revert ZeroMintLimit();
+    function _setActorMintLimit(address account, int104 mintLimit) internal {
+        if (mintLimit <= 0) revert InvalidMintLimit();
 
         actors[account].mintLimit = mintLimit;
     }
@@ -142,12 +142,12 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
     function _increaseMintValue(address account, uint104 usdValue) internal {
         Actor memory actor = actors[account];
         int104 usdValueInt = SafeCastLib.toInt104(usdValue);
-        int104 mintLimitInt = SafeCastLib.toInt104(actor.mintLimit);
+        int104 mintLimitInt = actor.mintLimit;
 
         // If the epoch is over, reset it
         if ((block.timestamp - actor.epoch.startTimestamp) / EPOCH_DURATION != 0) {
             if(usdValueInt > mintLimitInt) {
-                revert MintLimitReached(actor.mintLimit, usdValueInt);
+                revert MintLimitReached(mintLimitInt, usdValueInt);
             }
 
             // Create new epoch
@@ -158,7 +158,7 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
             // Check if the value to mint + the minted value is greater than the limit
             int104 newMinted = actor.epoch.minted + usdValueInt;
             if(newMinted > mintLimitInt) {
-                revert MintLimitReached(actor.mintLimit, newMinted);
+                revert MintLimitReached(mintLimitInt, newMinted);
             }
 
             actor.epoch.minted = newMinted;

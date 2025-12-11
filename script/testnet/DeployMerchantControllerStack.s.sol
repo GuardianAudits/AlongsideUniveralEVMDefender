@@ -66,12 +66,12 @@ contract DeployMerchantControllerStack is Script {
         ops[0] = MerchantController.Operator({
             role: MERCHANT_ROLE,
             operator: cfg.merchant,
-            mintLimit: uint104(cfg.merchantLimit)
+            mintLimit: int104(int256(cfg.merchantLimit))
         });
         ops[1] = MerchantController.Operator({
             role: WITNESS_ROLE,
             operator: cfg.witness,
-            mintLimit: uint104(cfg.witnessLimit)
+            mintLimit: int104(int256(cfg.witnessLimit))
         });
 
         address[] memory assets = new address[](0);

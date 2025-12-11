@@ -40,7 +40,7 @@ contract MerchantController is MintLimiter, EIP712, Nonces, IMinimalMerchantCont
     struct Operator {
         bytes32 role;
         address operator;
-        uint104 mintLimit;
+        int104 mintLimit;
     }
 
     /* Constants */
