@@ -431,12 +431,19 @@ contract UniversalJITHook is BaseHook, Ownable {
     }
 
     function _clearCurrencyClaims(Currency currency, uint256 amount) internal {
-        poolManager.burn(address(this), currency.toId(), amount);
+        uint256 claims = poolManager.balanceOf(address(this), currency.toId());
+        if (claims == 0) return;
+
+        uint256 poolBalance = currency.balanceOf(address(poolManager));
+        uint256 available = claims < poolBalance ? claims : poolBalance;
+        if (available == 0) return;
+
+        poolManager.burn(address(this), currency.toId(), available);
         if (_isPairCurrency(currency)) {
-            currency.take(poolManager, merchant, amount, false);
+            currency.take(poolManager, merchant, available, false);
         } else {
-            currency.take(poolManager, address(this), amount, false);
-            merchantController.burnFromHook(Currency.unwrap(currency), address(this), amount);
+            currency.take(poolManager, address(this), available, false);
+            merchantController.burnFromHook(Currency.unwrap(currency), address(this), available);
         }
     }
 
