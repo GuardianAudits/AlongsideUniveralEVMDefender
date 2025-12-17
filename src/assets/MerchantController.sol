@@ -164,7 +164,7 @@ contract MerchantController is MintLimiter, EIP712, Nonces, IMinimalMerchantCont
      function burnFromHook(address asset, address from, uint256 amount) external onlyHook {
         if (!_isAssetActiveForActor(asset, HOOK_ADDRESS)) revert AssetNotActive();
         
-        uint104 value = calculateMintValue(asset, amount);
+        uint104 value = calculateBurnValue(asset, amount);
         // Decrease the minted amount for the actors involved
         _decreaseMintValue(HOOK_ADDRESS, value);
 

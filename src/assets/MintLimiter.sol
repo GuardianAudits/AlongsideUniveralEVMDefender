@@ -107,11 +107,16 @@ abstract contract MintLimiter is AccessControlDefaultAdminRules {
         uint256 price = assetPrices[asset];
         if(price == 0) revert AssetNotWhitelisted();
 
-        uint104 value = SafeCastLib.toUint104(FixedPointMathLib.mulWad(amount, price));
-        if(value == 0) revert InvalidMintValue(amount, price);
-        return value;
+        return SafeCastLib.toUint104(FixedPointMathLib.mulWadUp(amount, price));
     }
 
+    function calculateBurnValue(address asset, uint256 amount) public view returns (uint104) {
+        uint256 price = assetPrices[asset];
+        if(price == 0) revert AssetNotWhitelisted();
+
+        // Rounding down
+        return SafeCastLib.toUint104(FixedPointMathLib.mulWad(amount, price));
+    }
 
     /* ==============================
      *   Internal functions
